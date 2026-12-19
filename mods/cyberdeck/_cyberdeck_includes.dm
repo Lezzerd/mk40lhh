@@ -1,0 +1,13 @@
+
+#include "_cyberdeck.dm"
+#include "code\augments.dm"
+#include "code\datajack.dm"
+#include "code\web_core.dm"
+#include "code\web_nodes.dm"
+#include "code\web_channels.dm"
+#include "code\web_decor.dm"
+#include "code\web_render.dm"
+#include "code\scripts.dm"
+#include "code\avatar.dm"
+#include "code\hacking.dm"
+#include "code\loadout.dm"
