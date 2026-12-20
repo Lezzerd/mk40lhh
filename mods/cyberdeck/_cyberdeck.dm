@@ -106,9 +106,9 @@
 #define CYBER_CUTAWAY_ICON      'mods/cyberdeck/icons/cyber_cutaways.dmi'
 #define CYBER_CUTAWAY_W         320
 #define CYBER_CUTAWAY_H         180
-#define CYBER_CUTAWAY_MIN       (40 SECONDS)   // смена фоновой картинки
+#define CYBER_CUTAWAY_MIN       (40 SECONDS)   // перебивка фоном под полом
 #define CYBER_CUTAWAY_MAX       (90 SECONDS)
-#define CYBER_CUTAWAY_ALPHA     95
+#define CYBER_CUTAWAY_ALPHA     85
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_LOADING_ICON      'mods/cyberdeck/icons/cyber_loading.dmi'
 #define CYBER_LOADING_W         300

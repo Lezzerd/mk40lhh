@@ -463,8 +463,8 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 // ---------------------------------------------------------------------------
-// Фон Веба: кадры чужих экранов (диск загрузки, бегущий код) постоянно просвечивают
-// под полом. Раз в 40-90 с картинка с глитчем сменяется другой.
+// Фон Веба: кадры чужих экранов (диск загрузки, бегущий код) изредка проступают
+// под полом на 2-3 с -- перебивкой раз в 40-90 с, потом гаснут.
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_cutaway
 	name = ""
@@ -487,26 +487,29 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	last_view = C.view
 	cyber_cover(src, C, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
 
-/// Плавно проявить фон (после экрана загрузки).
+/// После экрана загрузки фон пуст: кадры проступают только перебивками.
 /obj/screen/cyber_cutaway/proc/reveal()
-	animate(src, alpha = CYBER_CUTAWAY_ALPHA, time = 20, flags = ANIMATION_PARALLEL)
+	alpha = 0
 
-/obj/screen/cyber_cutaway/proc/swap_to(state)
+/// Перебивка: рывок помех, кадр проступает на 2-3 с и гаснет.
+/obj/screen/cyber_cutaway/proc/flash(state)
 	if (QDELETED(src))
 		return
 	icon_state = state
+	var/hold = rand(15, 30)
 	animate(src, alpha = CYBER_CUTAWAY_ALPHA * 2, time = 1, flags = ANIMATION_PARALLEL)
 	animate(alpha = 20, time = 1)
-	animate(alpha = CYBER_CUTAWAY_ALPHA, time = 6)
+	animate(alpha = CYBER_CUTAWAY_ALPHA, time = 3)
+	animate(time = hold)
+	animate(alpha = 40, time = 1)
+	animate(alpha = CYBER_CUTAWAY_ALPHA, time = 1)
+	animate(alpha = 0, time = 6)
 
 /mob/observer/cyberspace/proc/cutaway_tick()
 	if (!hud_cutaway || world.time < next_cutaway)
 		return
 	next_cutaway = world.time + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
-	var/list/states = list("bg_disc1", "bg_disc2", "bg_code1", "bg_code2") - hud_cutaway.icon_state
-	animate(hud_cutaway, alpha = 200, time = 1, flags = ANIMATION_PARALLEL)   // рывок помех перед сменой
-	animate(alpha = 0, time = 2)
-	addtimer(new Callback(hud_cutaway, TYPE_PROC_REF(/obj/screen/cyber_cutaway, swap_to), pick(states)), 3)
+	hud_cutaway.flash(pick(list("bg_disc1", "bg_disc2", "bg_code1", "bg_code2") - hud_cutaway.icon_state))
 
 
 // ---------------------------------------------------------------------------
@@ -518,7 +521,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 #define CYBER_LOADING_LAYER (HUD_ABOVE_ITEM_LAYER + 2)
 #define CYBER_POSTER_LILAC  "#dccff0"
 #define CYBER_POSTER_CORAL  "#f28c6b"
-#define CYBER_POSTER_DY     24          // постер чуть выше центра: снизу место под прогресс
+#define CYBER_POSTER_FILL   1.02        // постер по высоте экрана (чуть с запасом)
 
 /// Статический шум: 4 кадра случайных серых точек, тайлится на весь экран.
 /proc/cyber_static_icon()
@@ -539,13 +542,15 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/obj/screen/cyber_fx/loading_poster_glitch
 	var/obj/screen/cyber_fx/loading_static
 	var/list/loading_tears
+	var/loading_scale = 1
 
 /mob/observer/cyberspace/proc/loading_poster_part(state, layer_add)
 	var/obj/screen/cyber_fx/P = new
 	P.icon = CYBER_LOADING_ICON
 	P.icon_state = state
 	P.layer = CYBER_LOADING_LAYER + layer_add
-	cyber_center(P, CYBER_LOADING_W, CYBER_LOADING_H, 0, CYBER_POSTER_DY)
+	cyber_center(P, CYBER_LOADING_W, CYBER_LOADING_H)
+	P.transform = matrix(loading_scale, 0, 0, 0, loading_scale, 0)
 	loading_fx += P
 	return P
 
@@ -570,6 +575,19 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	loading_static.alpha = 120
 	animate(loading_static, alpha = 25, time = 12)
 	loading_fx += loading_static
+	// постер на всю высоту экрана; поля по бокам -- его же размытая затемнённая копия
+	var/list/vs = cyber_view_size(client)
+	loading_scale = (vs[2] + 1) * world.icon_size * CYBER_POSTER_FILL / CYBER_LOADING_H
+	var/obj/screen/cyber_fx/fill = new
+	fill.icon = CYBER_LOADING_ICON
+	fill.icon_state = "poster"
+	fill.layer = CYBER_LOADING_LAYER + 0.1
+	fill.color = list(0.45, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0)
+	fill.filters = filter(type = "blur", size = 3)
+	cyber_cover(fill, client, CYBER_LOADING_W, CYBER_LOADING_H, 1.15)
+	loading_fx += fill
+	animate(fill, pixel_y = 6, time = 30, loop = -1, easing = SINE_EASING)
+	animate(pixel_y = -6, time = 30, easing = SINE_EASING)
 	// постер: чистый, глитч-кадры поверх, цветовые копии для разъезда каналов
 	loading_poster = loading_poster_part("poster", 0.2)
 	loading_poster.alpha = 0
@@ -732,7 +750,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	loading_glitch_hit(TRUE)
 	for (var/obj/screen/cyber_fx/F in list(loading_poster, loading_poster_glitch, loading_red, loading_cyan))
 		animate(F, color = "#ffffff", time = 2)
-		animate(transform = matrix(1.05, 0, 0, 0, 0.02, 0), time = 3, easing = QUAD_EASING | EASE_IN)
+		animate(transform = matrix(loading_scale * 1.05, 0, 0, 0, 0.02, 0), time = 3, easing = QUAD_EASING | EASE_IN)
 		animate(transform = matrix(0.01, 0, 0, 0, 0.02, 0), alpha = 0, time = 2)
 	animate(loading_static, alpha = 200, time = 4)
 	animate(alpha = 0, time = 3)
@@ -762,7 +780,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 #undef CYBER_LOADING_LAYER
 #undef CYBER_POSTER_LILAC
 #undef CYBER_POSTER_CORAL
-#undef CYBER_POSTER_DY
+#undef CYBER_POSTER_FILL
 
 
 /// Пульс сетки: от раннера по полу расходится тусклая волна.
