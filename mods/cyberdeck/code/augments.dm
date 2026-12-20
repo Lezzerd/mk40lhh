@@ -7,12 +7,12 @@
 	desc = "A cranial cyberdeck: a neural processor with three script bays that lets its owner dive into the Web."
 	action_button_name = "Cyberdeck scripts"
 	augment_slots = AUGMENT_HEAD
-	augment_flags = AUGMENT_MECHANICAL | AUGMENT_SCANNABLE
+	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
 	origin_tech = list(TECH_DATA = 4, TECH_MAGNET = 3, TECH_ENGINEERING = 3, TECH_ESOTERIC = 2)
 	/// Скрипты в слотах: null или /singleton/cyber_script.
 	var/list/scripts
 	/// Что стоит в слотах при создании деки.
-	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy)
+	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy, /singleton/cyber_script/breach)
 	var/heat = 0
 	var/max_heat = 100
 	/// Множитель мощности взлома.
@@ -132,7 +132,7 @@
 	action_button_name = "Deploy datajack"
 	augment_slots = AUGMENT_ARM
 	item = /obj/item/cyber_datajack
-	augment_flags = AUGMENT_MECHANICAL | AUGMENT_SCANNABLE
+	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
 	origin_tech = list(TECH_DATA = 3, TECH_MAGNET = 3, TECH_ENGINEERING = 2)
 
 
@@ -148,3 +148,6 @@
 	var/obj/item/organ/internal/augment/active/item/neuroport/N = locate() in internal_organs
 	if (N && !N.is_broken())
 		return N
+
+/obj/item/cyber_script_chip/breach
+	script_type = /singleton/cyber_script/breach

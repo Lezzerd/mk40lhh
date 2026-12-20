@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // ПРОКСИ. Взлом в Вебе устроен так:
 //   1. PING раскрывает устройства (на 10 с, видно всем раннерам);
-//   2. скрипт PROXY ставит прокси на КОНСОЛЬ или APC;
+//   2. скрипт BREACH (soft -- тихо и долго, hard -- быстро и шумно) снимает файрвол
+//      КОНСОЛИ или APC; затем скрипт PROXY ставит на него прокси;
 //   3. прокси даёт право устанавливать соединения с устройствами в его зоне:
 //      консоль -- радиус CYBER_PROXY_RADIUS, APC -- весь отсек этого APC;
 //   4. соединение (клик по раскрытому устройству, небольшой кулдаун) открывает
@@ -71,32 +72,42 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/begin_proxy(obj/O)
 	job_target = O
+	job_kind = "proxy"
 	job_steps = 0
-	to_chat(src, SPAN_NOTICE("<b>PROXY:</b> injecting a relay into \the [O]. Stay within range."))
+	console_print("PROXY: injecting a relay into [web.nid_of(O)]. Stay within range.")
 
 /mob/observer/cyberspace/proc/abort_job(reason)
 	job_target = null
+	job_kind = null
 	job_steps = 0
 	if (reason)
-		to_chat(src, SPAN_WARNING(reason))
+		console_error(reason)
 
+/// Фоновая задача (прокси или мягкий BREACH): шаг раз в CYBER_TICK.
 /mob/observer/cyberspace/proc/process_job()
 	var/obj/O = job_target
 	if (!O)
 		return
 	if (QDELETED(O) || O.z != z || get_dist(src, O) > CYBER_PROXY_RANGE)
-		abort_job("The proxy injection failed: the link to the target was lost.")
+		abort_job("The [job_kind == "breach" ? "breach" : "proxy injection"] failed: the link to the target was lost.")
 		return
 	job_steps++
-	if (job_steps >= CYBER_PROXY_STEPS)
+	if (job_kind == "breach")
+		if (job_steps >= CYBER_BREACH_STEPS)
+			finish_breach()
+	else if (job_steps >= CYBER_PROXY_STEPS)
 		finish_proxy()
+
+/mob/observer/cyberspace/proc/job_total()
+	return job_kind == "breach" ? CYBER_BREACH_STEPS : CYBER_PROXY_STEPS
 
 /mob/observer/cyberspace/proc/finish_proxy()
 	var/obj/O = job_target
 	job_target = null
+	job_kind = null
 	job_steps = 0
 	var/singleton/cyber_node/N = web.node_for(O)
-	if (!N || !N.proxy_host || web.proxy_on(O))
+	if (!N || !N.proxy_host || web.proxy_on(O) || !web.is_breached(O))
 		return
 	var/chance = clamp(round((92 - N.security * 8 - deck.heat / 6) * deck.hack_power), 20, 95)
 	if (prob(chance))
@@ -113,6 +124,60 @@
 		cyber_sparks(O, 4)
 		to_chat(src, SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
 		system_voice("denied", TRUE)
+
+
+// ---------------------------------------------------------------------------
+// BREACH (взлом файрвола консоли/APC)
+// ---------------------------------------------------------------------------
+/// Мягкий: тихий фоновый подбор, CYBER_BREACH_STEPS тиков.
+/mob/observer/cyberspace/proc/begin_breach(obj/O)
+	job_target = O
+	job_kind = "breach"
+	job_steps = 0
+	console_print("BREACH/SOFT: probing the firewall of [web.nid_of(O)]. Stay within range.")
+
+/mob/observer/cyberspace/proc/finish_breach()
+	var/obj/O = job_target
+	job_target = null
+	job_kind = null
+	job_steps = 0
+	var/singleton/cyber_node/N = web.node_for(O)
+	if (!N || QDELETED(O))
+		return
+	var/chance = clamp(round((85 - N.security * 10 - deck.heat / 5) * deck.hack_power), 15, 90)
+	if (prob(chance))
+		breach_success(O, N)
+	else
+		deck.heat = min(deck.max_heat, deck.heat + 6)
+		console_error("The firewall of [web.nid_of(O)] shrugs the probe off. Nobody noticed. Try again.")
+
+/// Жёсткий: мгновенно и почти наверняка, но с искрами, маяком и записью в журнале NTNet.
+/mob/observer/cyberspace/proc/hard_breach(obj/O)
+	var/singleton/cyber_node/N = web.node_for(O)
+	if (!N)
+		return
+	deck.heat = min(deck.max_heat, deck.heat + CYBER_BREACH_HARD_HEAT)
+	cyber_sparks(O, 4)
+	O.visible_message(SPAN_WARNING("\The [O] shrieks and spits sparks as its firewall is torn open!"))
+	var/obj/effect/cyber_beacon/B = new (get_turf(O))
+	QDEL_IN(B, 4 SECONDS)
+	if (ntnet_global)
+		ntnet_global.add_log_with_ids_check("Firewall breach detected on [O.name] ([web.nid_of(O)]).")
+	cyber_shake(2, 4)
+	system_voice("brute")
+	var/chance = clamp(round((97 - N.security * 4) * deck.hack_power), 60, 98)
+	if (prob(chance))
+		breach_success(O, N)
+	else
+		deck.take_internal_damage(rand(4, 9))
+		console_error("BREACH/HARD failed: the firewall burned back into your deck.")
+
+/mob/observer/cyberspace/proc/breach_success(obj/O, singleton/cyber_node/N)
+	web.set_breached(O, world.time + CYBER_BREACH_TIME)
+	remember_device(O)
+	cyber_sparks_hud_flash()
+	console_print("FIREWALL DOWN on the [N.name] [web.nid_of(O)] for [round(CYBER_BREACH_TIME / 600)] min. INSTALL PROXY now.", CYBER_COLOR_LINKED)
+	refresh_view(TRUE)
 
 
 // ---------------------------------------------------------------------------

@@ -132,6 +132,11 @@
 		for (var/obj/O in C.linked.Copy())
 			if (P.has_turf(O))
 				C.linked[O] = world.time - 1   // снимется на следующем тике обычной очисткой
+	// снятые файрволы восстанавливаются
+	for (var/turf/T in P.turfs)
+		for (var/obj/O in T)
+			if (breached["\ref[O]"])
+				breached -= "\ref[O]"
 	// раскрытия пингом
 	for (var/obj/O in revealed.Copy())
 		if (P.has_turf(O))

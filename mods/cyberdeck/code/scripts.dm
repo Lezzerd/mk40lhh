@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // СКРИПТЫ КИБЕРДЕКИ. Три слота; каждый слот хранит /singleton/cyber_script.
-// Новый скрипт = новый подтип + (опционально) подтип чипа.
+// Новый скрипт = новый подтип + подтип чипа + КОМАНДА КОНСОЛИ (command, usage,
+// console()). Запускаются скрипты только из консоли раннера (code/console.dm).
 // Нагрев (heat) -- ресурс деки: растёт от скриптов, остывает со временем.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script
@@ -11,15 +12,20 @@
 	var/chip_state = "chip"
 	var/heat = 10
 	var/cooldown = 5 SECONDS
-	/// Требует клика по цели после "взвода" кнопки
-	var/targeted = FALSE
+	/// Команда консоли (первое слово) и строка справки
+	var/command
+	var/usage
 
-/// null -- можно; текст -- отказ
-/singleton/cyber_script/proc/can_use(mob/observer/cyberspace/user, atom/target)
+/// null -- можно; текст -- отказ. mode -- уточнение из консоли (например, soft/hard).
+/singleton/cyber_script/proc/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	return null
 
-/singleton/cyber_script/proc/use(mob/observer/cyberspace/user, atom/target)
+/singleton/cyber_script/proc/use(mob/observer/cyberspace/user, atom/target, mode)
 	return
+
+/// Разбор аргументов команды. По умолчанию -- запуск без цели.
+/singleton/cyber_script/proc/console(mob/observer/cyberspace/user, list/args_list)
+	user.run_script(src)
 
 
 // PING: расходящаяся волна раскрывает устройства вокруг на 10 секунд (видно ВСЕМ раннерам)
@@ -30,22 +36,33 @@
 	chip_state = "chip_ping"
 	heat = 8
 	cooldown = 8 SECONDS
+	command = "ping"
+	usage = "ping"
 
-/singleton/cyber_script/ping/use(mob/observer/cyberspace/user, atom/target)
+/singleton/cyber_script/ping/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.do_ping()
 
 
-// PROXY: ставит прокси на консоль или APC; прокси открывает возможность соединений
+// PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения
 /singleton/cyber_script/proxy
 	name = "PROXY"
-	desc = "Installs a relay on a console or an APC. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
+	desc = "Installs a relay on a console or an APC whose firewall is down. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
 	glyph = "btn_proxy"
 	chip_state = "chip_proxy"
 	heat = 25
 	cooldown = 20 SECONDS
-	targeted = TRUE
+	command = "install"
+	usage = "install proxy &lt;NID&gt;"
 
-/singleton/cyber_script/proxy/can_use(mob/observer/cyberspace/user, atom/target)
+/singleton/cyber_script/proxy/console(mob/observer/cyberspace/user, list/args_list)
+	if (!length(args_list) || lowertext(args_list[1]) != "proxy")
+		user.console_error("Usage: install proxy <NID>")
+		return
+	var/obj/O = user.console_target(args_list, 2)
+	if (O)
+		user.run_script(src, O)
+
+/singleton/cyber_script/proxy/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/obj/O = target
 	if (!istype(O))
 		return "PROXY needs a console or an APC as its target."
@@ -54,17 +71,65 @@
 		return "PROXY can only be installed on a console or an APC."
 	if (user.web.proxy_on(O))
 		return "That device already hosts a proxy."
-	if (!user.web.is_revealed(O) && !(user.linked[O] > world.time))
+	if (!user.knows(O) && !(user.linked[O] > world.time))
 		return "The target is hidden. PING first."
+	if (!user.web.is_breached(O))
+		return "The [N.name]'s firewall is intact. BREACH it first."
 	if (user.job_target)
-		return "A proxy is already being installed."
+		return "Another injection is already running."
 	if (user.z != O.z || get_dist(user, O) > CYBER_PROXY_RANGE)
 		return "The target is out of range."
 	return null
 
-/singleton/cyber_script/proxy/use(mob/observer/cyberspace/user, atom/target)
+/singleton/cyber_script/proxy/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.begin_proxy(target)
 
+
+// BREACH: пробивает файрвол консоли или APC (без этого PROXY не встаёт)
+/singleton/cyber_script/breach
+	name = "BREACH"
+	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. SOFT is slow and quiet; HARD is instant, loud and leaves traces."
+	glyph = "btn_script"
+	chip_state = "chip"
+	heat = 10
+	cooldown = 12 SECONDS
+	command = "breach"
+	usage = "breach soft|hard &lt;NID&gt;"
+
+/singleton/cyber_script/breach/console(mob/observer/cyberspace/user, list/args_list)
+	var/mode = "soft"
+	var/index = 1
+	if (length(args_list) && (lowertext(args_list[1]) in list("soft", "hard")))
+		mode = lowertext(args_list[1])
+		index = 2
+	var/obj/O = user.console_target(args_list, index)
+	if (O)
+		user.run_script(src, O, mode)
+
+/singleton/cyber_script/breach/can_use(mob/observer/cyberspace/user, atom/target, mode)
+	var/obj/O = target
+	var/singleton/cyber_node/N = istype(O) ? user.web.node_for(O) : null
+	if (!N || !N.proxy_host)
+		return "BREACH works on consoles and APCs."
+	if (user.web.proxy_on(O))
+		return "That device already hosts a proxy."
+	if (user.web.is_breached(O))
+		return "That firewall is already down."
+	if (N.is_dead(O))
+		return "The [N.name] is dark: no signal."
+	if (user.z != O.z || get_dist(user, O) > CYBER_PROXY_RANGE)
+		return "The target is out of range."
+	if (mode == "soft" && user.job_target)
+		return "Another injection is already running."
+	if (mode == "hard" && user.deck.heat + CYBER_BREACH_HARD_HEAT > user.deck.max_heat)
+		return "The deck is too hot for a hard breach."
+	return null
+
+/singleton/cyber_script/breach/use(mob/observer/cyberspace/user, atom/target, mode)
+	if (mode == "hard")
+		user.hard_breach(target)
+	else
+		user.begin_breach(target)
 
 // ---------------------------------------------------------------------------
 // PING (аватар): волну видят все раннеры поблизости

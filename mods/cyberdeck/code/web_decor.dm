@@ -112,7 +112,7 @@
 // у подписи нет случайности: срабатывает по сетке
 /singleton/cyber_decor/tag/make(turf/T, area/A)
 	var/image/I = image(loc = T)
-	I.plane = CYBER_PLANE_WEB
+	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_DECOR
 	I.alpha = alpha
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -120,5 +120,5 @@
 	I.maptext_height = 16
 	I.maptext_x = -48
 	I.maptext_y = 10
-	I.maptext = "<span style='font-family: monospace; font-size: 5px; color: [color];'>// [uppertext(A.name)]</span>"
+	I.maptext = cyber_mt("// [uppertext(A.name)]", color, 6)
 	return I

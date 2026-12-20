@@ -38,6 +38,7 @@
 // ---------------------------------------------------------------------------
 #define CYBER_PLANE_VOID 13   // чёрная пустота + пыль
 #define CYBER_PLANE_WEB  14   // всё содержимое Веба (на нём bloom)
+#define CYBER_PLANE_TEXT 15   // подписи Веба (NID, отсеки): без bloom, чтобы текст был чётким
 
 // Слои внутри CYBER_PLANE_WEB (от нижнего к верхнему)
 #define CYBER_LAYER_FLOOR  1
@@ -85,6 +86,31 @@
 #define CYBER_FLOOR_ALPHA_FAR   70
 /// Глитч-рамка по краям экрана (старый оверлей). Выключена, код оставлен -- будет заменена.
 #define CYBER_GLITCH_OVERLAY    FALSE
+
+// Консоль и взлом файрвола (code/console.dm)
+#define CYBER_CONSOLE_LINES     8               // строк в экранной панели консоли
+#define CYBER_CONSOLE_MAXLEN    160
+#define CYBER_KNOWN_TIME        (3 MINUTES)     // сколько раннер помнит NID увиденного устройства
+#define CYBER_BREACH_STEPS      10              // мягкий BREACH: тиков по CYBER_TICK (= 5 сек)
+#define CYBER_BREACH_TIME       (4 MINUTES)     // сколько файрвол остаётся снятым
+#define CYBER_BREACH_HARD_HEAT  20              // доп. нагрев жёсткого BREACH
+
+// Призрак Веба (code/entities.dm)
+#define CYBER_PHANTOM_CHANCE    0.2             // % за тик (тик = CYBER_TICK), в среднем раз в ~4 мин
+#define CYBER_PHANTOM_COOLDOWN  (3 MINUTES)
+#define CYBER_PHANTOM_GRACE     (60 SECONDS)    // не раньше, чем через минуту после входа
+
+// Перебивки фона и вспышки команд (code/style.dm)
+#define CYBER_CUTAWAY_ICON      'mods/cyberdeck/icons/cyber_cutaways.dmi'
+#define CYBER_CUTAWAY_W         320
+#define CYBER_CUTAWAY_H         180
+#define CYBER_CUTAWAY_MIN       (45 SECONDS)
+#define CYBER_CUTAWAY_MAX       (2 MINUTES)
+#define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
+#define CYBER_LOADING_ICON      'mods/cyberdeck/icons/cyber_loading.dmi'
+#define CYBER_LOADING_W         368
+#define CYBER_LOADING_H         520
+#define CYBER_LOADING_TIME      (5 SECONDS)
 
 // Стиль (code/style.dm)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех

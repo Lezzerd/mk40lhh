@@ -26,6 +26,15 @@
 	filters = list(filter(type = "bloom", size = 2, offset = 1, alpha = 150))
 
 
+/// Текст Веба (NID-подписи, имена отсеков): отдельная плоскость без bloom -- чёткие буквы.
+/atom/movable/renderer/cyber_text
+	name = "Cyberspace Text"
+	group = RENDER_GROUP_SCENE
+	plane = CYBER_PLANE_TEXT
+	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	renderer_flags = RENDERER_FLAG_OPTIONAL
+
+
 // ---------------------------------------------------------------------------
 // Пустота: тайловый чёрно-синий фон на весь экран
 // ---------------------------------------------------------------------------
@@ -125,17 +134,18 @@
 	maptext_height = 120
 
 /obj/screen/cyber_text/banner
-	screen_loc = "WEST+1,NORTH"
-	maptext_height = 32
+	screen_loc = "WEST+1,NORTH-1"
+	maptext_height = 48
 
 /obj/screen/cyber_text/banner/Initialize()
 	. = ..()
-	maptext = "<span style='font-family: monospace; font-size: 7px; color: #00e5ff;'>THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE</span>"
-	animate(src, alpha = 150, time = 9, loop = -1)
+	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE<br>\[T] CONSOLE", "#00e5ff")
+	animate(src, alpha = 205, time = 9, loop = -1)
 	animate(alpha = 255, time = 9)
 
 /obj/screen/cyber_text/status
-	screen_loc = "WEST+1,NORTH-4"
+	screen_loc = "WEST+1,NORTH-9"
+	maptext_height = 224
 
 
 /// Предупреждение о сбросе: мигающая плашка по центру сверху (пустая, пока сброса нет).
@@ -153,7 +163,7 @@
 			animate(src)
 			alpha = 255
 		return
-	maptext = "<center><span style='font-family: monospace; font-size: 8px; color: [CYBER_COLOR_PURGE];'><b>[text]</b></span></center>"
+	maptext = "<center>[cyber_mt("<b>[text]</b>", CYBER_COLOR_PURGE, 8)]</center>"
 	if (!shown)
 		shown = TRUE
 		animate(src, alpha = 70, time = 3, loop = -1)
@@ -173,8 +183,8 @@
 	maptext_width = 32
 	maptext_height = 12
 	maptext_y = -11
-	/// "script" / "exit" / "emergency"
-	var/action_id = "script"
+	/// "exit" / "emergency" / "stop"
+	var/action_id = "exit"
 	var/slot = 0
 
 /obj/screen/cyber_button/Click()
@@ -184,27 +194,12 @@
 	return TRUE
 
 /obj/screen/cyber_button/proc/set_look(new_state, new_color, label)
-	var/new_text = "<center><span style='font-family: monospace; font-size: 5px; color: [new_color];'>[label]</span></center>"
+	var/new_text = "<center>[cyber_mt(label, new_color, 6)]</center>"
 	if (icon_state == new_state && color == new_color && maptext == new_text)
 		return   // HUD обновляется каждый тик: не гоняем одинаковые appearance клиенту
 	icon_state = new_state
 	color = new_color
 	maptext = new_text
-
-/obj/screen/cyber_button/script_slot
-	action_id = "script"
-
-/obj/screen/cyber_button/script_slot/one
-	slot = 1
-	screen_loc = "CENTER-1,SOUTH+2"
-
-/obj/screen/cyber_button/script_slot/two
-	slot = 2
-	screen_loc = "CENTER,SOUTH+2"
-
-/obj/screen/cyber_button/script_slot/three
-	slot = 3
-	screen_loc = "CENTER+1,SOUTH+2"
 
 /obj/screen/cyber_button/exit
 	name = "Jack out"

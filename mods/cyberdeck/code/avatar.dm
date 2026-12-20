@@ -50,8 +50,7 @@
 	var/next_refresh = 0
 	var/next_hack = 0
 	var/next_bump = 0
-	var/armed_slot = 0
-	var/list/cooldowns = list()   // "слот" -> время готовности
+	var/list/cooldowns = list()   // "тип скрипта" -> время готовности
 
 	var/list/visible = list()     // turf -> TRUE (текущая линия зрения)
 	var/list/linked = list()      // obj -> время истечения соединения (личное)
@@ -103,7 +102,6 @@
 	var/list/hud_dust
 	var/obj/screen/cyber_text/banner/hud_banner
 	var/obj/screen/cyber_text/status/hud_status
-	var/list/hud_slots
 	var/obj/screen/cyber_button/exit/hud_exit
 	var/obj/screen/cyber_button/emergency/hud_emerg
 	var/obj/screen/cyber_button/stop/hud_stop
@@ -278,20 +276,16 @@
 		refresh_view()
 
 
+/// Упёрся в лёд: только вспышка блока, без сообщений (это стена).
 /mob/observer/cyberspace/proc/bump(turf/dest)
-	var/level = web.ice_level(dest)
-	if (level)
-		var/image/I = shown_ice[dest]
-		if (I)
-			var/base = I.color   // цвет уже учитывает затухание по расстоянию
-			animate(I, color = "#ffffff", time = 1)
-			animate(color = base, time = 5)
-		if (world.time >= next_bump)
-			next_bump = world.time + 15
-			to_chat(src, SPAN_WARNING("[level > 1 ? "Hardened ICE" : "ICE"] blocks the way."))
-	else if (world.time >= next_bump)
-		next_bump = world.time + 15
-		to_chat(src, SPAN_WARNING("There is only void there."))
+	if (!web.ice_level(dest) || world.time < next_bump)
+		return
+	next_bump = world.time + 3
+	var/image/I = shown_ice[dest]
+	if (I)
+		var/base = I.color   // цвет уже учитывает затухание по расстоянию
+		animate(I, color = "#ffffff", time = 1)
+		animate(color = base, time = 5)
 
 
 // ---------------------------------------------------------------------------
@@ -302,8 +296,7 @@
 		return
 	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
 	see_invisible = SEE_INVISIBLE_OBSERVER
-	AddRenderer(/atom/movable/renderer/cyber_void)
-	AddRenderer(/atom/movable/renderer/cyber_web)
+	add_web_renderers()
 
 	hud_backdrop = new
 	client.screen += hud_backdrop
@@ -327,23 +320,22 @@
 	hud_exit = new
 	hud_emerg = new
 	hud_stop = new
-	hud_slots = list(new /obj/screen/cyber_button/script_slot/one, new /obj/screen/cyber_button/script_slot/two, new /obj/screen/cyber_button/script_slot/three)
+	hud_console = new          // консоль вместо панели скриптов
 	client.screen += hud_banner
 	client.screen += hud_status
 	client.screen += hud_exit
 	client.screen += hud_emerg
-	for (var/obj/screen/cyber_button/B in hud_slots)
-		client.screen += B
+	client.screen += hud_console
+	if (length(console_log))
+		hud_console.maptext = jointext(console_log, "<br>")
 
 	setup_style()
-	update_slot_buttons()
 	refresh_view(TRUE)
 	refresh_cyber_hud()
-	cyber_jack_in_fx(client)
-	boot_sequence()
+	loading_screen()           // постер, глитчи, загрузка; затем шторки в Веб
 	sound_to(src, sound('sound/effects/phasein.ogg', volume = 35))
-	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), 4 SECONDS)
-	to_chat(src,SPAN_NOTICE("<b>You dive into the Web.</b> Devices stay hidden until you PING. Install a PROXY on a console or APC, then click revealed devices in its reach to link with them. Coloured traffic lines can be tapped to listen to a department. Return to your entry point to disconnect cleanly."))
+	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), CYBER_LOADING_TIME + 2 SECONDS)
+	to_chat(src,SPAN_NOTICE("<b>You dive into the Web.</b> Press <b>T</b> to open the console (HELP lists commands). PING reveals devices; BREACH a console or APC firewall, INSTALL PROXY on it, then CONNECT to devices in its reach. Return to your entry point to disconnect cleanly."))
 
 
 /mob/observer/cyberspace/proc/all_stores()
@@ -369,10 +361,8 @@
 		client.screen -= hud_stop
 		for (var/obj/screen/D in hud_dust)
 			client.screen -= D
-		for (var/obj/screen/B in hud_slots)
-			client.screen -= B
-		RemoveRenderer(/atom/movable/renderer/cyber_web)
-		RemoveRenderer(/atom/movable/renderer/cyber_void)
+		client.screen -= hud_console
+		remove_web_renderers()
 	for (var/list/store in all_stores())
 		store.Cut()
 	store_fx.Cut()
@@ -388,7 +378,7 @@
 	QDEL_NULL(hud_emerg)
 	QDEL_NULL(hud_stop)
 	QDEL_NULL_LIST(hud_dust)
-	QDEL_NULL_LIST(hud_slots)
+	QDEL_NULL(hud_console)
 
 
 /// Создать/обновить image на слое и вернуть его.
@@ -415,14 +405,13 @@
 	var/image/I = shown_labels[key]
 	if (!I)
 		I = image(loc = at)
-		I.plane = CYBER_PLANE_WEB
+		I.plane = CYBER_PLANE_TEXT   // вне bloom: текст чёткий
 		I.layer = CYBER_LAYER_NODE
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		I.maptext_width = 64
 		I.maptext_height = 12
 		I.maptext_x = -16
 		I.maptext_y = 10
-		I.filters = filter(type = "outline", size = 1, color = "#000000")
 		shown_labels[key] = I
 		client.images += I
 		// подпись "проявляется" и потом слегка парит, как голограмма
@@ -430,7 +419,7 @@
 		animate(I, alpha = alpha_val, time = 4)
 		animate(I, pixel_y = 2, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 		animate(pixel_y = -1, time = 14, easing = SINE_EASING)
-	var/txt = "<center><span style='font-family: monospace; font-size: 6px; color: [col];'>\[[text]\]</span></center>"
+	var/txt = "<center>[cyber_mt("\[[text]\]", col)]</center>"
 	if (I.maptext != txt)
 		I.maptext = txt
 	if (I.alpha != alpha_val)
@@ -618,23 +607,24 @@
 		if (N.is_dead(O))
 			col = CYBER_COLOR_DEAD
 			a = min(a, 130)
-		var/text = N.label(O)
+		remember_device(O)            // NID увиденного устройства годится для консоли
+		var/real_nid = N.label(O)
 		// Раскрытый только пингом узел: иконка -- лишь под курсором. В остальное время
 		// у узла с NID видна подпись, у узла без NID -- маленькая мигающая метка.
-		// Соединённые узлы и хосты прокси показываются как раньше.
+		// Под курсором, у соединённых узлов и хостов прокси -- иконка и NID (для консоли).
 		var/ping_only = !is_linked && !is_proxy
-		if (ping_only && hover_turf == O.loc)
-			keep_icon[O] = TRUE
-			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
-		else if (text)
-			keep_label[O] = TRUE
-			place_label(O, O, text, col, a)
-		else if (ping_only)
-			keep_icon[O] = TRUE
-			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, null), O, "blink", a)
+		if (ping_only && hover_turf != O.loc)
+			if (real_nid)
+				keep_label[O] = TRUE
+				place_label(O, O, real_nid, col, a)
+			else
+				keep_icon[O] = TRUE
+				set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, null), O, "blink", a)
 		else
 			keep_icon[O] = TRUE
+			keep_label[O] = TRUE
 			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
+			place_label(O, O, web.nid_of(O), col, a)
 	prune(shown_nodes, keep_icon)
 	prune(shown_labels, keep_label)
 	for (var/O in node_mode.Copy())
@@ -716,8 +706,6 @@
 	if (leaving)
 		return
 	switch (action)
-		if ("script")
-			use_slot(slot)
 		if ("exit")
 			request_exit()
 		if ("emergency")
@@ -755,36 +743,7 @@
 	return "[round(secs / 60)]:[(secs % 60) < 10 ? "0" : ""][secs % 60]"
 
 
-/mob/observer/cyberspace/proc/slot_ready_at(slot)
-	return cooldowns["[slot]"] || 0
-
-
-/// Кнопки скриптов: иконка (глиф скрипта) выставляется при создании HUD и на каждом обновлении.
-/mob/observer/cyberspace/proc/update_slot_buttons()
-	if (!deck || !hud_slots)
-		return
-	for (var/i = 1 to CYBER_SCRIPT_SLOTS)
-		var/obj/screen/cyber_button/B = hud_slots[i]
-		var/singleton/cyber_script/S = deck.scripts[i]
-		var/ready = slot_ready_at(i)
-		if (!S)
-			B.set_look("btn_empty", CYBER_COLOR_DEAD, "EMPTY")
-		else if (armed_slot == i)
-			B.set_look(S.glyph, "#ffffff", "ARMED")
-		else if (ready > world.time)
-			B.set_look(S.glyph, CYBER_COLOR_DEAD, "[round((ready - world.time) / 10)]s")
-		else
-			B.set_look(S.glyph, CYBER_COLOR_NODE, S.name)
-
-
-/mob/observer/cyberspace/proc/refresh_cyber_hud()
-	if (!client || !deck || !hud_status)
-		return
-	update_slot_buttons()
-	if (hud_glitch)
-		hud_glitch.fit(client)
-		if (world.time > glitch_flash_until)
-			hud_glitch.alpha = glitch_alpha()
+/mob/observer/cyberspace/proc/status_lines()
 	var/list/lines = list()
 	lines += "LINK  [cyber_clock(session_end - world.time)]"
 	lines += "HEAT  [cyber_bar(deck.heat, deck.max_heat)]"
@@ -795,58 +754,32 @@
 		if (P.owner == src)
 			lines += "PROXY [P.area ? "APC" : "TERM"] [cyber_clock(P.expire - world.time)]"
 	if (job_target)
-		lines += "INJECT [cyber_bar(job_steps, CYBER_PROXY_STEPS)]"
+		lines += "[job_kind == "breach" ? "BREACH" : "INJECT"] [cyber_bar(job_steps, job_total())]"
 	if (next_connect > world.time)
 		lines += "SYNC  [round((next_connect - world.time) / 10, 0.1)]s"
+	if (deck)
+		for (var/singleton/cyber_script/S in deck.scripts)
+			var/ready = script_ready_at(S)
+			lines += "[uppertext(S.command)] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
 	for (var/singleton/cyber_channel/C in taps)
 		var/list/entry = taps[C]
 		lines += "TAP   [C.name] [cyber_clock(entry["expire"] - world.time)]"
 	if (device_kind)
 		lines += "[uppertext(device_kind)] SESSION"
-	hud_status.maptext = "<span style='font-family: monospace; font-size: 6px; color: #7fe9ff;'>[jointext(lines, "<br>")]</span>"
+	return lines
+
+
+/mob/observer/cyberspace/proc/refresh_cyber_hud()
+	if (!client || !deck || !hud_status)
+		return
+	if (hud_glitch)
+		hud_glitch.fit(client)
+		if (world.time > glitch_flash_until)
+			hud_glitch.alpha = glitch_alpha()
+	hud_status.maptext = cyber_mt(jointext(status_lines(), "<br>"), "#9ff3ff")
 	if (hud_alert)
 		var/datum/cyber_purge/P = web.purge_threat(src)
 		hud_alert.set_alert(P ? "!! ANTIVIRUS PURGE IN [max(0, round((P.fire_at - world.time) / 10))]s - LEAVE THE RED ZONE !!" : null)
-
-
-// ---------------------------------------------------------------------------
-// Скрипты
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/use_slot(slot)
-	if (web_suspended)
-		to_chat(src, SPAN_WARNING("Stop the device session first."))
-		return
-	var/singleton/cyber_script/S = deck ? deck.scripts[slot] : null
-	if (!S)
-		to_chat(src, SPAN_WARNING("Bay [slot] is empty."))
-		return
-	if (slot_ready_at(slot) > world.time)
-		to_chat(src, SPAN_WARNING("[S.name] is still recompiling."))
-		return
-	if (S.targeted)
-		if (armed_slot == slot)
-			armed_slot = 0
-			to_chat(src, SPAN_NOTICE("[S.name] disarmed."))
-		else
-			armed_slot = slot
-			to_chat(src, SPAN_NOTICE("[S.name] armed. Click a target."))
-		refresh_cyber_hud()
-		return
-	use_script(slot, S, null)
-
-
-/mob/observer/cyberspace/proc/use_script(slot, singleton/cyber_script/S, atom/target)
-	var/denial = S.can_use(src, target)
-	if (denial)
-		to_chat(src, SPAN_WARNING(denial))
-		return
-	if (deck.heat + S.heat > deck.max_heat)
-		to_chat(src, SPAN_WARNING("The deck is overheating. Wait for it to cool."))
-		return
-	deck.heat += S.heat
-	cooldowns["[slot]"] = world.time + S.cooldown
-	S.use(src, target)
-	refresh_cyber_hud()
 
 
 // ---------------------------------------------------------------------------
@@ -879,15 +812,6 @@
 		return
 	var/obj/O = node_at(T)
 	var/mob/living/carbon/human/H = O ? null : aug_at(T)
-
-	if (armed_slot)
-		var/slot = armed_slot
-		armed_slot = 0
-		var/singleton/cyber_script/S = deck ? deck.scripts[slot] : null
-		if (S)
-			use_script(slot, S, O ? O : (H ? H : T))
-		refresh_cyber_hud()
-		return
 
 	if (mods["shift"])
 		if (O && node_permitted(O, TRUE) && cyber_call(O, "AIShiftClick"))
@@ -971,37 +895,50 @@
 
 
 /mob/observer/cyberspace/proc/click_pad(turf/T)
+	if (!web.elevator_links(T))
+		return FALSE
+	use_lift(T, null)
+	return TRUE
+
+
+/// Поездка на лифте (клик по площадке или команда консоли LIFT UP/DOWN).
+/// direction: "up" / "down" / null (спросить, если можно в обе стороны).
+/mob/observer/cyberspace/proc/use_lift(turf/T, direction)
 	var/list/links = web.elevator_links(T)
 	if (!links)
-		return FALSE
+		console_error("That lift is offline.")
+		return
 	if (get_dist(src, T) > 1)
-		to_chat(src, SPAN_WARNING("Move onto the lift to use it."))
-		return TRUE
-	var/choice
-	if (links["up"] && links["down"])
-		var/picked = input(src, "Which way?", "Lift") as null | anything in list("Up", "Down")
-		if (!picked)
-			return TRUE
-		choice = (picked == "Up") ? "up" : "down"
-	else
-		choice = links["up"] ? "up" : "down"
+		console_error("Move onto the lift to use it.")
+		return
+	var/choice = direction
+	if (choice && !links[choice])
+		console_error("This lift does not go [choice].")
+		return
+	if (!choice)
+		if (links["up"] && links["down"])
+			var/picked = input(src, "Which way?", "Lift") as null | anything in list("Up", "Down")
+			if (!picked)
+				return
+			choice = (picked == "Up") ? "up" : "down"
+		else
+			choice = links["up"] ? "up" : "down"
 	// пока висело окно выбора, лифт мог переехать (раз в минуту) или сессия оборваться
 	if (leaving || !client)
-		return TRUE
+		return
 	if (!web.is_lift(T) || get_dist(src, T) > 1)
-		to_chat(src, SPAN_WARNING("The lift has drifted away."))
-		return TRUE
+		console_error("The lift has drifted away.")
+		return
 	var/turf/landing = web.lift_landing(T, links[choice])
 	if (!landing || !(landing.z in allowed_z))
-		to_chat(src, SPAN_WARNING("The lift is offline."))
-		return TRUE
+		console_error("The lift is offline.")
+		return
 	forceMove(landing)
 	lift_fx(choice == "up")
 	if (prob(30))
 		system_voice("lift")
-	to_chat(src, SPAN_NOTICE("You ride the lift [choice]."))
+	console_print("LIFT: [choice].")
 	refresh_view(TRUE)
-	return TRUE
 
 
 /mob/observer/cyberspace/proc/web_examine(turf/T, obj/O, mob/living/carbon/human/H)
@@ -1075,6 +1012,9 @@
 			grid_pulse()
 		if (prob(45))
 			ice_glint()
+		phantom_tick()
+		cutaway_tick()
+	forget_stale_devices()
 	refresh_cyber_hud()
 	refresh_style()
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)

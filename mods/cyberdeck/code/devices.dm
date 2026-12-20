@@ -125,11 +125,13 @@
 	for (var/image/I in store_fx)
 		client.images -= I
 	store_fx.Cut()
+	node_mode.Cut()   // новые image после возврата должны заново получить режим (мигание/парение)
 	client.screen -= hud_void
+	client.screen -= hud_backdrop
+	client.screen -= hud_cutaway
 	for (var/obj/screen/D in hud_dust)
 		client.screen -= D
-	RemoveRenderer(/atom/movable/renderer/cyber_web)
-	RemoveRenderer(/atom/movable/renderer/cyber_void)
+	remove_web_renderers()
 	set_sight(0)
 	see_invisible = SEE_INVISIBLE_LIVING
 
@@ -138,9 +140,10 @@
 	web_suspended = FALSE
 	if (!client)
 		return
-	AddRenderer(/atom/movable/renderer/cyber_void)
-	AddRenderer(/atom/movable/renderer/cyber_web)
+	add_web_renderers()
+	client.screen += hud_backdrop
 	client.screen += hud_void
+	client.screen += hud_cutaway
 	for (var/obj/screen/D in hud_dust)
 		client.screen += D
 	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)

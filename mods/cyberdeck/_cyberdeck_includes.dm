@@ -14,4 +14,6 @@
 #include "code\hacking.dm"
 #include "code\purge.dm"
 #include "code\style.dm"
+#include "code\console.dm"
+#include "code\entities.dm"
 #include "code\loadout.dm"

@@ -334,21 +334,39 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	cyber_voice_to(src, category)
 
 
+/mob/observer/cyberspace
+	var/obj/screen/cyber_fx/hud_glitchfx      // вспышка глитча при командах консоли
+	var/obj/screen/cyber_cutaway/hud_cutaway  // редкие перебивки фона
+	var/next_cutaway = 0
+	var/list/loading_fx                       // объекты экрана загрузки
+	var/obj/screen/cyber_fx/text/loading_text
+	var/obj/screen/cyber_fx/text/loading_log
+	var/obj/screen/cyber_fx/loading_poster
+	var/obj/screen/cyber_fx/loading_red
+	var/obj/screen/cyber_fx/loading_cyan
+	var/obj/screen/cyber_fx/loading_glitch
+	var/list/loading_lines
+
+
 /mob/observer/cyberspace/proc/setup_style()
 	if (!client)
 		return
-	if (CYBER_CHROMA)
-		var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
-		if (R)
-			// хроматические кромки: красная и голубая тени по бокам всего содержимого Веба
-			R.filters = list(
-				filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#ff1f5a60"),
-				filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#00e5ff60"),
-				filter(type = "bloom", size = 2, offset = 1, alpha = 150))
 	if (CYBER_BG_ICON)
 		hud_bg = new
 		hud_bg.fit(client)
 		client.screen += hud_bg
+	hud_cutaway = new
+	hud_cutaway.fit(client)
+	client.screen += hud_cutaway
+	next_cutaway = world.time + CYBER_LOADING_TIME + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
+	hud_glitchfx = new
+	hud_glitchfx.icon = CYBER_GLITCH_FX_ICON
+	hud_glitchfx.icon_state = "g1"
+	hud_glitchfx.layer = HUD_BASE_LAYER + 0.2
+	hud_glitchfx.blend_mode = BLEND_ADD
+	hud_glitchfx.alpha = 0
+	cyber_cover(hud_glitchfx, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
+	client.screen += hud_glitchfx
 	hud_crt = list()
 	if (CYBER_CRT)
 		hud_crt += new /obj/screen/cyber_crt/vignette
@@ -361,13 +379,19 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 /mob/observer/cyberspace/proc/teardown_style()
+	drop_phantom()
+	end_loading(FALSE)
 	if (client)
 		for (var/obj/screen/S in hud_crt)
 			client.screen -= S
 		client.screen -= hud_bg
+		client.screen -= hud_cutaway
+		client.screen -= hud_glitchfx
 		sound_to(src, sound(null, channel = GLOB.cyber_sound_channel))
 	QDEL_NULL_LIST(hud_crt)
 	QDEL_NULL(hud_bg)
+	QDEL_NULL(hud_cutaway)
+	QDEL_NULL(hud_glitchfx)
 
 
 /mob/observer/cyberspace/proc/refresh_style()
@@ -377,33 +401,289 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		S.fit(client)
 	if (hud_bg)
 		hud_bg.fit(client)
+	if (hud_cutaway)
+		hud_cutaway.fit(client)
+	if (hud_glitchfx)
+		cyber_cover(hud_glitchfx, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
 
 
-/// Загрузочный текст при входе: строки печатаются одна за другой.
-/mob/observer/cyberspace/proc/boot_sequence()
+// ---------------------------------------------------------------------------
+// Рендереры Веба: пустота, содержимое (bloom + хроматические кромки), текст (чёткий)
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/proc/add_web_renderers()
+	AddRenderer(/atom/movable/renderer/cyber_void)
+	AddRenderer(/atom/movable/renderer/cyber_web)
+	AddRenderer(/atom/movable/renderer/cyber_text)
+	if (CYBER_CHROMA)
+		var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
+		if (R)
+			R.filters = list(
+				filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#ff1f5a60"),
+				filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#00e5ff60"),
+				filter(type = "bloom", size = 2, offset = 1, alpha = 150))
+
+/mob/observer/cyberspace/proc/remove_web_renderers()
+	RemoveRenderer(/atom/movable/renderer/cyber_text)
+	RemoveRenderer(/atom/movable/renderer/cyber_web)
+	RemoveRenderer(/atom/movable/renderer/cyber_void)
+
+
+/// Чёткий текст для maptext: пиксельный шрифт карты с чёрным контуром.
+/proc/cyber_mt(text, col, size = 7)
+	return "<span class='maptext' style=\"font-family: 'Small Fonts'; font-size: [size]px; color: [col]; -dm-text-outline: 1px black;\">[text]</span>"
+
+
+/// Растянуть экранный объект с иконкой w x h на весь экран ("cover", по центру).
+/proc/cyber_cover(obj/screen/S, client/C, w, h, fill = 1)
+	var/list/vs = cyber_view_size(C)
+	var/s = max((vs[1] + 1) * world.icon_size / w, (vs[2] + 1) * world.icon_size / h) * fill
+	S.screen_loc = "CENTER"
+	S.transform = matrix(s, 0, -(w - world.icon_size) / 2, 0, s, -(h - world.icon_size) / 2)
+
+/// Вписать по высоте экрана (портрет на всю высоту, по центру).
+/proc/cyber_fit_height(obj/screen/S, client/C, w, h, fill = 0.95)
+	var/list/vs = cyber_view_size(C)
+	var/s = (vs[2] + 1) * world.icon_size * fill / h
+	S.screen_loc = "CENTER"
+	S.transform = matrix(s, 0, -(w - world.icon_size) / 2, 0, s, -(h - world.icon_size) / 2)
+	return s
+
+
+// ---------------------------------------------------------------------------
+// Вспышка глитча при командах консоли: случайный фрагмент (~0.7 с) поверх экрана
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/proc/command_flash()
+	if (!hud_glitchfx)
+		return
+	hud_glitchfx.icon_state = "g[rand(1, 6)]"
+	animate(hud_glitchfx, alpha = 170, time = 1)
+	animate(time = 5)
+	animate(alpha = 0, time = 2)
+
+
+// ---------------------------------------------------------------------------
+// Перебивки фона: редко на мгновение сквозь пустоту проступают кадры чужих экранов
+// ---------------------------------------------------------------------------
+/obj/screen/cyber_cutaway
+	name = ""
+	icon = CYBER_CUTAWAY_ICON
+	icon_state = "bg_code1"
+	plane = CYBER_PLANE_VOID
+	layer = 1.5
+	alpha = 0
+	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	appearance_flags = NO_CLIENT_COLOR
+	var/last_view
+
+/obj/screen/cyber_cutaway/proc/fit(client/C)
+	if (!C || C.view == last_view)
+		return
+	last_view = C.view
+	cyber_cover(src, C, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
+
+/mob/observer/cyberspace/proc/cutaway_tick()
+	if (!hud_cutaway || world.time < next_cutaway)
+		return
+	next_cutaway = world.time + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
+	hud_cutaway.icon_state = pick("bg_disc1", "bg_disc2", "bg_code1", "bg_code2")
+	animate(hud_cutaway, alpha = 170, time = 1)
+	animate(time = 7)
+	animate(alpha = 40, time = 1)
+	animate(alpha = 120, time = 1)
+	animate(alpha = 0, time = 2)
+
+
+// ---------------------------------------------------------------------------
+// ЭКРАН ЗАГРУЗКИ: постер, глитчи (разъезд цветов, разрывы, вспышки), журнал загрузки
+// и прогресс. В конце картинка схлопывается в линию, и шторки открывают Веб.
+// ---------------------------------------------------------------------------
+#define CYBER_LOADING_LAYER (HUD_ABOVE_ITEM_LAYER + 2)
+#define CYBER_POSTER_LILAC  "#dccff0"
+#define CYBER_POSTER_CORAL  "#f28c6b"
+
+/mob/observer/cyberspace/proc/loading_screen()
 	if (!client)
 		return
-	var/obj/screen/cyber_fx/text/T = new
-	T.layer = HUD_ABOVE_ITEM_LAYER
-	T.screen_loc = "CENTER-4,CENTER"
-	var/list/lines = list(
-		"IHARA-GRUBB NEURAL INTERFACE // BUILD [rand(100, 999)]",
-		"HANDSHAKE .......... OK",
-		"DECK INTEGRITY ..... [deck ? deck.integrity_percent() : 0]%",
-		"MAPPING ICE ........ OK",
-		"<b>WELCOME TO THE WEB</b>")
-	cyber_screen_fx(client, T, 6 + length(lines) * 3 + 22)
-	for (var/i = 1 to length(lines))
-		addtimer(new Callback(src, PROC_REF(boot_line), T, lines.Copy(1, i + 1), i == length(lines)), 6 + i * 3)
+	end_loading(FALSE)
+	loading_fx = list()
+	// чёрная подложка
+	var/obj/screen/cyber_fx/back = new
+	back.solid(0, 0, 0)
+	back.layer = CYBER_LOADING_LAYER
+	back.transform = matrix(80, 0, 0, 0, 80, 0)
+	loading_fx += back
+	// размытый постер на всю ширину -- заполняет поля по бокам
+	var/obj/screen/cyber_fx/fill = new
+	fill.icon = CYBER_LOADING_ICON
+	fill.icon_state = "poster"
+	fill.layer = CYBER_LOADING_LAYER + 0.1
+	fill.alpha = 50
+	fill.appearance_flags = NO_CLIENT_COLOR
+	fill.filters = filter(type = "blur", size = 4)
+	cyber_cover(fill, client, CYBER_LOADING_W, CYBER_LOADING_H)
+	loading_fx += fill
+	// сам постер
+	loading_poster = new
+	loading_poster.icon = CYBER_LOADING_ICON
+	loading_poster.icon_state = "poster"
+	loading_poster.layer = CYBER_LOADING_LAYER + 0.2
+	loading_poster.appearance_flags = NO_CLIENT_COLOR
+	cyber_fit_height(loading_poster, client, CYBER_LOADING_W, CYBER_LOADING_H)
+	loading_poster.alpha = 0
+	animate(loading_poster, alpha = 180, time = 2)
+	animate(alpha = 40, time = 1)
+	animate(alpha = 230, time = 2)
+	animate(alpha = 120, time = 1)
+	animate(alpha = 255, time = 2)
+	loading_fx += loading_poster
+	// цветовые копии для разъезда каналов
+	loading_red = new
+	loading_red.icon = CYBER_LOADING_ICON
+	loading_red.icon_state = "poster"
+	loading_red.layer = CYBER_LOADING_LAYER + 0.3
+	loading_red.appearance_flags = NO_CLIENT_COLOR
+	loading_red.blend_mode = BLEND_ADD
+	loading_red.color = list(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+	loading_red.alpha = 0
+	cyber_fit_height(loading_red, client, CYBER_LOADING_W, CYBER_LOADING_H)
+	loading_fx += loading_red
+	loading_cyan = new
+	loading_cyan.icon = CYBER_LOADING_ICON
+	loading_cyan.icon_state = "poster"
+	loading_cyan.layer = CYBER_LOADING_LAYER + 0.3
+	loading_cyan.appearance_flags = NO_CLIENT_COLOR
+	loading_cyan.blend_mode = BLEND_ADD
+	loading_cyan.color = list(0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+	loading_cyan.alpha = 0
+	cyber_fit_height(loading_cyan, client, CYBER_LOADING_W, CYBER_LOADING_H)
+	loading_fx += loading_cyan
+	// глитч-кадры поверх
+	loading_glitch = new
+	loading_glitch.icon = CYBER_GLITCH_FX_ICON
+	loading_glitch.icon_state = "g1"
+	loading_glitch.layer = CYBER_LOADING_LAYER + 0.4
+	loading_glitch.blend_mode = BLEND_ADD
+	loading_glitch.alpha = 0
+	cyber_cover(loading_glitch, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
+	loading_fx += loading_glitch
+	// сканлайны поверх всего экрана загрузки
+	var/obj/screen/cyber_fx/scan = new
+	scan.icon = cyber_scanline_icon()
+	scan.icon_state = null
+	scan.screen_loc = "WEST,SOUTH to EAST,NORTH"
+	scan.layer = CYBER_LOADING_LAYER + 0.5
+	scan.appearance_flags = NO_CLIENT_COLOR
+	animate(scan, pixel_y = 2, time = 6, loop = -1)
+	animate(pixel_y = 0, time = 0)
+	loading_fx += scan
+	// прогресс внизу и журнал слева
+	loading_text = new
+	loading_text.layer = CYBER_LOADING_LAYER + 0.6
+	loading_text.screen_loc = "CENTER-5,SOUTH"
+	loading_text.maptext_width = 352
+	loading_text.maptext_height = 32
+	loading_fx += loading_text
+	loading_log = new
+	loading_log.layer = CYBER_LOADING_LAYER + 0.6
+	loading_log.screen_loc = "WEST,CENTER-3"
+	loading_log.maptext_width = 150
+	loading_log.maptext_height = 200
+	loading_fx += loading_log
+	loading_lines = list()
+	for (var/obj/screen/S in loading_fx)
+		client.screen += S
 
-/mob/observer/cyberspace/proc/boot_line(obj/screen/cyber_fx/text/T, list/shown, last)
-	if (QDELETED(T))
+	// расписание
+	var/total = CYBER_LOADING_TIME
+	for (var/t = 0 to total - 8 step 3)
+		addtimer(new Callback(src, PROC_REF(loading_progress), min(100, round(100 * t / (total - 8) + rand(-4, 4)))), t)
+	var/list/log_lines = list(
+		"IHARA-GRUBB NEURAL INTERFACE",
+		"BUILD [rand(100, 999)].[rand(10, 99)]",
+		"DATAJACK ...... OK",
+		"HANDSHAKE ..... OK",
+		"DECK [deck ? deck.integrity_percent() : 0]% / HEAT [deck ? round(deck.heat) : 0]",
+		"MAPPING ICE ... OK",
+		"SIGNAL [uppertext(num2text(rand(4096, 65535), 4, 16))]:[uppertext(num2text(rand(4096, 65535), 4, 16))]",
+		"AD ASTRA // EX ABYSSO")
+	for (var/i = 1 to length(log_lines))
+		addtimer(new Callback(src, PROC_REF(loading_line), log_lines[i]), 4 + round((total - 12) * (i - 1) / length(log_lines)))
+	for (var/i = 1 to 5)
+		addtimer(new Callback(src, PROC_REF(loading_glitch_hit)), rand(6, total - 8))
+	addtimer(new Callback(src, PROC_REF(loading_collapse)), total - 6)
+	addtimer(new Callback(src, PROC_REF(end_loading), TRUE), total)
+	sound_to(src, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
+
+
+/mob/observer/cyberspace/proc/loading_progress(pct)
+	if (!loading_text)
 		return
-	T.maptext = "<span style='font-family: monospace; font-size: 7px; color: #7fe9ff;'>[jointext(shown, "<br>")]</span>"
+	pct = clamp(pct, 0, 100)
+	var/filled = round(pct / 5)
+	var/bar = ""
+	for (var/i = 1 to 20)
+		bar += (i <= filled) ? "|" : "."
+	loading_text.maptext = "<center>[cyber_mt("ESTABLISHING NEURAL LINK ... [pct]%", CYBER_POSTER_LILAC)]<br>[cyber_mt("\[[bar]\]", CYBER_POSTER_CORAL)]</center>"
+
+/mob/observer/cyberspace/proc/loading_line(line)
+	if (!loading_log)
+		return
+	loading_lines += line
+	loading_log.maptext = cyber_mt(jointext(loading_lines, "<br>"), CYBER_POSTER_LILAC, 6)
 	sound_to(src, sound(pick('sound/machines/keyboard/keystroke1.ogg', 'sound/machines/keyboard/keystroke2.ogg', 'sound/machines/keyboard/keystroke3.ogg'), volume = 20))
-	if (last)
-		animate(T, time = 10)
-		animate(alpha = 0, time = 10)
+
+/// Удар глитча: каналы разъезжаются, постер рвётся по горизонтали, вспышка помех.
+/mob/observer/cyberspace/proc/loading_glitch_hit()
+	if (!loading_poster)
+		return
+	var/shift = rand(3, 8)
+	animate(loading_red, pixel_x = shift, pixel_y = rand(-2, 2), alpha = 170, time = 0.5)
+	animate(pixel_x = 0, pixel_y = 0, alpha = 0, time = 3)
+	animate(loading_cyan, pixel_x = -shift, pixel_y = rand(-2, 2), alpha = 170, time = 0.5)
+	animate(pixel_x = 0, pixel_y = 0, alpha = 0, time = 3)
+	animate(loading_poster, pixel_x = rand(-10, 10), time = 0.5)
+	animate(pixel_x = rand(-4, 4), time = 0.5)
+	animate(pixel_x = 0, time = 1)
+	loading_glitch.icon_state = "g[rand(1, 6)]"
+	animate(loading_glitch, alpha = 200, time = 0.5)
+	animate(time = 2)
+	animate(alpha = 0, time = 2)
+	sound_to(src, sound(pick('sound/effects/sparks1.ogg', 'sound/effects/sparks2.ogg', 'sound/effects/bsd_zap_2.ogg'), volume = 20))
+
+/// Конец загрузки: вспышка, постер схлопывается в светящуюся линию.
+/mob/observer/cyberspace/proc/loading_collapse()
+	if (!loading_poster || !client)
+		return
+	loading_progress(100)
+	if (loading_text)
+		loading_text.maptext = "<center>[cyber_mt("LINK ESTABLISHED", "#ffffff", 8)]</center>"
+	for (var/obj/screen/cyber_fx/F in list(loading_poster, loading_red, loading_cyan))
+		var/matrix/M = matrix(F.transform)
+		var/sx = M.a
+		animate(F, color = "#ffffff", time = 1)
+		animate(transform = matrix(sx, 0, M.c, 0, 0.01, M.f), alpha = 255, time = 3, easing = QUAD_EASING | EASE_IN)
+		animate(transform = matrix(0.01, 0, M.c, 0, 0.01, M.f), alpha = 0, time = 2)
+	sound_to(src, sound('sound/effects/phasein.ogg', volume = 30))
+
+/// Убрать экран загрузки; with_shutters -- открыть Веб шторками.
+/mob/observer/cyberspace/proc/end_loading(with_shutters)
+	if (client)
+		for (var/obj/screen/S in loading_fx)
+			client.screen -= S
+	QDEL_NULL_LIST(loading_fx)
+	loading_poster = null
+	loading_red = null
+	loading_cyan = null
+	loading_glitch = null
+	loading_text = null
+	loading_log = null
+	loading_lines = null
+	if (with_shutters && client && !leaving)
+		cyber_jack_in_fx(client)
+
+#undef CYBER_LOADING_LAYER
+#undef CYBER_POSTER_LILAC
+#undef CYBER_POSTER_CORAL
 
 
 /// Пульс сетки: от раннера по полу расходится тусклая волна.
