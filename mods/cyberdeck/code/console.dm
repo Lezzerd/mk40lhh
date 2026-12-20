@@ -313,7 +313,7 @@
 		count++
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core && F.core.z == z && get_dist(src, F.core) <= CYBER_NODE_VIEW * 2)
-			console_print("[F.dept]-CORE  [F.name]  [get_dist(src, F.core)]m [dir2text(get_dir(src, F.core))]  [F.core_open() ? "CORE EXPOSED" : "BLACK ICE"]", F.color)
+			console_print("[F.dept]-CORE  [F.name]  [get_dist(src, F.core)]m [dir2text(get_dir(src, F.core))]  [F.contains(src) ? "INSIDE" : "BLACK ICE PERIMETER"]", F.color)
 			count++
 	if (!count)
 		console_print("No known devices nearby. PING to discover some.")

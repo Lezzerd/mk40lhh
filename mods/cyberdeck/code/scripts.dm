@@ -43,18 +43,19 @@
 	user.do_ping()
 
 
-// ICEBREAKER: бьёт по соседнему блоку льда; блок рассыпается за несколько ударов
-/singleton/cyber_script/icebreaker
-	name = "ICEBREAKER"
-	desc = "A hammer of malformed packets. Cracks an adjacent block of ICE; a few strikes shatter it for a while. Black fortress ICE takes many strikes and raises the alarm."
+// SOLNTSEPEK: цифровая ракета. Летит по прямой, пробивает лёд, пока хватает заряда,
+// и аркадно взрывается, ломая лёд вокруг
+/singleton/cyber_script/solntsepek
+	name = "SOLNTSEPEK"
+	desc = "Launches a burning packet missile. It ploughs through ICE along its path until its charge runs dry, then detonates and shatters the ICE around it. Black fortress ICE raises the alarm."
 	glyph = "btn_script"
 	chip_state = "chip"
-	heat = 4
-	cooldown = 8
-	command = "break"
-	usage = "break \[north|south|east|west\]"
+	heat = 18
+	cooldown = 5 SECONDS
+	command = "fire"
+	usage = "fire \[north|south|east|west\]"
 
-/singleton/cyber_script/icebreaker/console(mob/observer/cyberspace/user, list/args_list)
+/singleton/cyber_script/solntsepek/console(mob/observer/cyberspace/user, list/args_list)
 	var/direction = user.dir
 	if (length(args_list))
 		var/word = lowertext(args_list[1])
@@ -62,19 +63,28 @@
 		if (short[word])
 			word = short[word]
 		direction = text2dir(word)
-		if (!(direction in GLOB.cardinal))
-			user.console_error("Usage: break \[north|south|east|west\]")
-			return
-	user.run_script(src, get_step(user, direction))
+	if (!(direction in GLOB.cardinal))
+		user.console_error("Usage: fire \[north|south|east|west\]")
+		return
+	user.run_script(src, null, direction)
 
-/singleton/cyber_script/icebreaker/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	var/turf/T = target
-	if (!istype(T) || !user.web.ice_level(T))
-		return "No ICE there. Face a block of ICE (bump into it) or name a direction."
-	return null
+/singleton/cyber_script/solntsepek/use(mob/observer/cyberspace/user, atom/target, mode)
+	user.fire_solntsepek(mode)
 
-/singleton/cyber_script/icebreaker/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.ice_strike(target)
+
+// HUSSAR: защитник. Рубит стражей крепостей и отвлекает их на себя; гибнет от одного удара
+/singleton/cyber_script/hussar
+	name = "HUSSAR"
+	desc = "Summons a winged guardian program. It rides at your side and charges fortress sentries, cutting them down one by one and drawing their attention away from you. One hit destroys it."
+	glyph = "btn_script"
+	chip_state = "chip"
+	heat = 20
+	cooldown = 45 SECONDS
+	command = "hussar"
+	usage = "hussar"
+
+/singleton/cyber_script/hussar/use(mob/observer/cyberspace/user, atom/target, mode)
+	user.summon_hussar()
 
 
 // PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения

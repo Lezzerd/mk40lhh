@@ -74,7 +74,7 @@
 #define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
 #define CYBER_TAP_TIME          (90 SECONDS)
 #define CYBER_HACK_COOLDOWN     30
-#define CYBER_SCRIPT_SLOTS      4
+#define CYBER_SCRIPT_SLOTS      5
 
 // Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE
 #define CYBER_DRAW_MARGIN       1    // тайлов за краем экрана (чтобы края не "мигали" при шаге)
@@ -196,3 +196,16 @@
 #define CYBER_SENTRY_LIFE       (90 SECONDS)
 #define CYBER_SENTRY_HEAT       15              // нагрев деки при касании стража
 #define CYBER_SENTRY_DAMAGE     6               // урон деке при касании стража
+#define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
+#define CYBER_DEFENDER_JOB      "Information Technician"   // кого будит тревога крепости
+#define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)
+
+// Солнцепёк: цифровая ракета
+#define CYBER_SOLNTSEPEK_POWER  8               // ударов по льду на пути (обычный блок -- 3)
+#define CYBER_SOLNTSEPEK_SPLASH 2               // ударов взрывом по льду вокруг (3x3)
+#define CYBER_SOLNTSEPEK_RANGE  10
+
+// Гусар: защитный скрипт
+#define CYBER_HUSSAR_LIFE       (60 SECONDS)
+#define CYBER_HUSSAR_LEASH      2               // держится в стольких тайлах от раннера
+#define CYBER_HUSSAR_SIGHT      10              // с какого расстояния видит стражей

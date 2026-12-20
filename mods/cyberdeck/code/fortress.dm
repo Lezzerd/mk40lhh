@@ -1,17 +1,19 @@
 // ---------------------------------------------------------------------------
-// КРЕПОСТИ ДАННЫХ И ЛЕДОКОЛ.
+// КРЕПОСТИ ДАННЫХ, СОЛНЦЕПЁК И ГУСАР.
 //
-// Ледокол (скрипт ICEBREAKER, команда BREAK) разбивает блоки льда за несколько
-// ударов: обычный лёд -- CYBER_ICE_HP_1, укреплённый -- _2, чёрный лёд крепости -- _3.
-// Трещины затягиваются, если долго не бить; разбитый лёд нарастает снова.
+// У блоков льда есть прочность: обычный -- CYBER_ICE_HP_1 ударов, укреплённый -- _2,
+// чёрный лёд крепости -- _3. Трещины затягиваются, если долго не бить; разбитый лёд
+// нарастает снова. Лёд ломает СОЛНЦЕПЁК (команда FIRE): цифровая ракета пробивает
+// блоки на своём пути, пока хватает заряда, и взрывается, задевая лёд вокруг.
 //
 // Крепость данных -- кабинет главы отдела (ст. инженер, гл. врач, глава охраны,
-// капитан, научрук). Её периметр (стены, двери, окна) и кольцо вокруг ядра покрыты
-// чёрным льдом. Удар по чёрному льду поднимает тревогу: из ядра выходят стражи
-// (охотятся на раннера, жгут деку), а по радио отдела проходит сигнал вторжения.
-// Ядро крепости -- цель раннера: команда ACCESS рядом с ним открывает корневой доступ.
-// Операции корневого доступа (влияние на реальный мир) подключаются через
-// /datum/cyber_fortress/proc/operations().
+// капитан, научрук). Её периметр (стены, двери, окна) покрыт чёрным льдом.
+// Удар по чёрному льду поднимает тревогу: из ядра выходят стражи (охотятся на
+// раннера, жгут деку), по радио отдела проходит сигнал, а информационный техник
+// получает громкое предупреждение (он -- защитник крепостей).
+// ГУСАР (команда HUSSAR) -- защитник раннера: рубит стражей и отвлекает их на себя.
+// ACCESS изнутри крепости рядом с ядром открывает корневой доступ. Операции
+// (влияние на реальный мир) подключаются через /datum/cyber_fortress/proc/operations().
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
@@ -58,62 +60,153 @@
 	return TRUE
 
 
-// ---------------------------------------------------------------------------
-// Ледокол: удар, треск, осколки
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/ice_strike(turf/T)
-	var/level = web.ice_level(T)
+/// Сколько ударов осталось блоку до разрушения.
+/singleton/cyber_web/proc/ice_left(turf/T)
+	var/level = ice_level(T)
 	if (!level)
+		return 0
+	var/list/D = ice_damage[T]
+	var/done = (D && world.time - D[2] <= CYBER_ICE_FORGET) ? D[1] : 0
+	return max(0, ice_hp(level) - done)
+
+
+// ---------------------------------------------------------------------------
+// СОЛНЦЕПЁК: цифровая ракета. Летит по прямой, пробивает блоки льда, пока хватает
+// заряда (CYBER_SOLNTSEPEK_POWER ударов), затем взрывается и бьёт лёд вокруг.
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/proc/fire_solntsepek(direction)
+	var/turf/start = get_turf(src)
+	if (!start || !client)
 		return
-	var/datum/cyber_fortress/F = web.fortress_of(T)
-	set_dir(get_dir(src, T))
-	icebreaker_bolt(T)
-	var/broken = web.ice_hit(T, deck ? deck.hack_power : 1)
-	if (F)
-		F.alarm(src)
-	if (!broken)
-		var/image/I = shown_ice[T]
-		if (I)
-			var/base_x = I.pixel_x
-			animate(I, color = "#ffffff", pixel_x = base_x + rand(-2, 2), pixel_y = rand(-2, 2), time = 1)
-			animate(pixel_x = base_x, pixel_y = 0, time = 1)
-		ice_shards(T, 3, 10)
-		sound_to(src, sound(pick('sound/effects/glass_crack1.ogg', 'sound/effects/glass_crack2.ogg', 'sound/effects/glass_crack3.ogg', 'sound/effects/glass_crack4.ogg'), volume = 45))
-		sound_to(src, sound('sound/effects/zapbeep.ogg', volume = 15))
-		var/left = web.ice_hp(level) - round(web.ice_crack(T) * web.ice_hp(level))
-		console_print("ICEBREAKER: [level > 2 ? "BLACK ICE" : (level > 1 ? "HARDENED ICE" : "ICE")] cracked, [max(1, left)] more.", "#8fe9ff")
-		refresh_view(TRUE)
+	set_dir(direction)
+	var/image/R = image(CYBER_ICON, start, "beacon")
+	R.plane = CYBER_PLANE_WEB
+	R.layer = CYBER_LAYER_FX
+	R.color = "#ffcc33"
+	R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	R.transform = matrix(0.7, 0, 0, 0, 0.7, 0)
+	var/image/core = image(CYBER_ICON, "mote")
+	core.color = "#ffffff"
+	R.overlays += core
+	client.images += R
+	animate(R, color = "#ff5a1f", time = 1, loop = -1)
+	animate(color = "#ffcc33", time = 1)
+	sound_to(src, sound('sound/effects/rocket.ogg', volume = 45))
+	cyber_shake(1, 2)
+	rocket_step(R, start, direction, CYBER_SOLNTSEPEK_POWER, CYBER_SOLNTSEPEK_RANGE)
+
+/mob/observer/cyberspace/proc/rocket_step(image/R, turf/at, direction, power, steps_left)
+	if (QDELETED(src) || !client || leaving)
 		return
-	// разбит: блок разлетается
+	var/turf/N = get_step(at, direction)
+	if (!N || steps_left <= 0 || N.z != at.z || istype(N, /turf/space) || istype(N, /turf/simulated/open))
+		rocket_explode(R, at)
+		return
+	// шаг ракеты и огненный след
+	R.loc = N
+	R.pixel_x = (at.x - N.x) * world.icon_size
+	R.pixel_y = (at.y - N.y) * world.icon_size
+	animate(R, pixel_x = 0, pixel_y = 0, time = 1, flags = ANIMATION_PARALLEL)
+	rocket_trail(at)
+	if (web.ice_level(N))
+		var/datum/cyber_fortress/F = web.fortress_of(N)
+		if (F)
+			F.alarm(src)
+		var/hit = min(power, web.ice_left(N))
+		power -= hit
+		if (web.ice_hit(N, hit))
+			ice_shatter_fx(N)
+			sound_to(src, sound(pick('sound/effects/Glassbr1.ogg', 'sound/effects/Glassbr2.ogg', 'sound/effects/Glassbr3.ogg'), volume = 40))
+			if (power <= 0)
+				rocket_explode(R, N)
+				return
+		else
+			rocket_explode(R, N)
+			return
+	addtimer(new Callback(src, PROC_REF(rocket_step), R, N, direction, power, steps_left - 1), 1)
+
+/mob/observer/cyberspace/proc/rocket_trail(turf/T)
+	var/image/P = image(CYBER_ICON, T, "mote")
+	P.plane = CYBER_PLANE_WEB
+	P.layer = CYBER_LAYER_FX - 0.1
+	P.color = pick("#ff5a1f", "#ffcc33", "#ffffff")
+	P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	P.pixel_x = rand(-4, 4)
+	P.pixel_y = rand(-4, 4)
+	client.images += P
+	animate(P, transform = matrix(2, 0, 0, 0, 2, 0), alpha = 0, time = 6)
+	addtimer(new Callback(src, PROC_REF(drop_fx_image), P), 7)
+
+/// Аркадный взрыв: вспышка, два кольца, искры, тряска; лёд вокруг получает удар.
+/mob/observer/cyberspace/proc/rocket_explode(image/R, turf/T)
+	if (client)
+		client.images -= R
+	if (!client || !T)
+		return
+	for (var/turf/N in range(1, T))
+		if (!web.ice_level(N))
+			continue
+		var/datum/cyber_fortress/F = web.fortress_of(N)
+		if (F)
+			F.alarm(src)
+		if (web.ice_hit(N, CYBER_SOLNTSEPEK_SPLASH))
+			ice_shatter_fx(N)
+		else
+			var/image/I = shown_ice[N]
+			if (I)
+				animate(I, color = "#ffffff", time = 1)
+	// кольца
+	for (var/ring = 1 to 2)
+		var/image/B = image(CYBER_ICON, T, "ping")
+		B.plane = CYBER_PLANE_WEB
+		B.layer = CYBER_LAYER_FX
+		B.color = ring == 1 ? "#ffcc33" : "#ffffff"
+		B.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		B.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+		client.images += B
+		var/size = ring == 1 ? 3.5 : 2
+		animate(B, transform = matrix(size, 0, 0, 0, size, 0), alpha = 0, time = ring == 1 ? 6 : 3, easing = QUAD_EASING | EASE_OUT)
+		addtimer(new Callback(src, PROC_REF(drop_fx_image), B), 7)
+	// вспышка-ядро
+	var/image/C = image(CYBER_ICON, T, "sigil")
+	C.plane = CYBER_PLANE_WEB
+	C.layer = CYBER_LAYER_FX
+	C.color = "#ffffff"
+	C.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	client.images += C
+	animate(C, transform = turn(matrix(2.5, 0, 0, 0, 2.5, 0), 90), color = "#ff5a1f", alpha = 0, time = 5)
+	addtimer(new Callback(src, PROC_REF(drop_fx_image), C), 6)
+	// искры
+	for (var/i = 1 to 16)
+		var/image/S = image(CYBER_ICON, T, pick("mote", "dust"))
+		S.plane = CYBER_PLANE_WEB
+		S.layer = CYBER_LAYER_FX
+		S.color = pick("#ffcc33", "#ff5a1f", "#ffffff")
+		S.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		client.images += S
+		var/ang = i * 22.5 + rand(-8, 8)
+		var/dist = rand(24, 48)
+		animate(S, pixel_x = round(cos(ang) * dist), pixel_y = round(sin(ang) * dist), alpha = 0, time = rand(5, 8), easing = QUAD_EASING | EASE_OUT)
+		addtimer(new Callback(src, PROC_REF(drop_fx_image), S), 9)
+	command_flash()
+	cyber_shake(4, 6)
+	sound_to(src, sound(pick('sound/effects/Explosion1.ogg', 'sound/effects/Explosion2.ogg'), volume = 45))
+	sound_to(src, sound('sound/effects/explosionfar.ogg', volume = 30))
+	refresh_view(TRUE)
+
+/// Разбитый блок разлетается.
+/mob/observer/cyberspace/proc/ice_shatter_fx(turf/T)
 	var/image/I = shown_ice[T]
 	if (I)
 		shown_ice -= T
 		animate(I, transform = matrix(1.6, 0, 0, 0, 1.6, 0), alpha = 0, color = "#ffffff", time = 4, easing = QUAD_EASING | EASE_OUT)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 5)
 	ice_shards(T, 8, 22)
-	cyber_shake(2, 3)
-	sound_to(src, sound(pick('sound/effects/Glassbr1.ogg', 'sound/effects/Glassbr2.ogg', 'sound/effects/Glassbr3.ogg'), volume = 55))
-	sound_to(src, sound('sound/effects/bsd_zap_2.ogg', volume = 20))
-	console_print("ICEBREAKER: block shattered. It regrows in [round(CYBER_ICE_REGROW / 600)] min.", "#ffffff")
-	refresh_view(TRUE)
 
 /mob/observer/cyberspace/proc/drop_fx_image(image/I)
 	if (client)
 		client.images -= I
 
-/// Короткий разряд от аватара к блоку.
-/mob/observer/cyberspace/proc/icebreaker_bolt(turf/T)
-	if (!client)
-		return
-	var/image/B = image(CYBER_ICON, get_turf(src), "ping")
-	B.plane = CYBER_PLANE_WEB
-	B.layer = CYBER_LAYER_FX
-	B.color = "#bff7ff"
-	B.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	B.transform = matrix(0.3, 0, 0, 0, 0.3, 0)
-	client.images += B
-	animate(B, pixel_x = (T.x - x) * world.icon_size * 0.6, pixel_y = (T.y - y) * world.icon_size * 0.6, transform = matrix(0.8, 0, 0, 0, 0.8, 0), alpha = 0, time = 2)
-	addtimer(new Callback(src, PROC_REF(drop_fx_image), B), 3)
 
 /// Осколки льда разлетаются от блока.
 /mob/observer/cyberspace/proc/ice_shards(turf/T, count, spread)
@@ -147,6 +240,7 @@
 	/// "\ref раннера" -> время, до которого тревога по нему не повторяется
 	var/list/alarmed = list()
 	var/next_radio = 0
+	var/next_tech_warning = 0
 
 /datum/cyber_fortress/engineering
 	name = "ENGINEERING FORTRESS"
@@ -183,7 +277,7 @@
 	color = "#c45cff"
 	area_type = /area/crew_quarters/heads/office/rd
 
-/// Возвести крепость: чёрный лёд по периметру кабинета и кольцом вокруг ядра.
+/// Возвести крепость: чёрный лёд по периметру кабинета (стены, двери, окна).
 /datum/cyber_fortress/proc/build(singleton/cyber_web/web)
 	for (var/area/A in world)
 		if (A.type == area_type)
@@ -230,15 +324,10 @@
 				web.guards[T] = 3
 				web.fortress_turfs[T] = src
 				break
-	// кольцо вокруг ядра
-	for (var/turf/T in orange(1, core))
-		if (T.loc == area && !T.density)
-			web.guards[T] = 3
-			web.fortress_turfs[T] = src
 	web.fortress_turfs[core] = src
 	return TRUE
 
-/// Тревога: стражи против раннера и сигнал по радио отдела.
+/// Тревога: стражи против раннера, сигнал по радио отдела и громкое предупреждение инфотехнику.
 /datum/cyber_fortress/proc/alarm(mob/observer/cyberspace/runner)
 	var/key = "\ref[runner]"
 	if (alarmed[key] > world.time)
@@ -249,28 +338,37 @@
 	sound_to(runner, sound('sound/machines/warning-buzzer.ogg', volume = 30))
 	for (var/i = 1 to CYBER_FORTRESS_SENTRIES)
 		runner.spawn_sentry(src)
+	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? get_area_name(runner.entry_apc) : "an unknown compartment"].")
 	if (world.time >= next_radio && GLOB.global_announcer)
 		next_radio = world.time + 2 MINUTES
 		GLOB.global_announcer.autosay("Warning: unauthorized neural intrusion into the [lowertext(name)]. Ice integrity compromised.", "Data Fortress Warden", radio_channel)
+
+/// Громкое предупреждение всем информационным техникам (защитникам крепостей).
+/datum/cyber_fortress/proc/warn_technicians(headline, details, force = FALSE)
+	if (!force && world.time < next_tech_warning)
+		return
+	next_tech_warning = world.time + CYBER_TECH_WARN_COOLDOWN
+	for (var/mob/M in GLOB.player_list)
+		if (!M.mind || M.mind.assigned_role != CYBER_DEFENDER_JOB)
+			continue
+		to_chat(M, "<span style='font-size: 175%; color: [CYBER_COLOR_ICE_BLACK];'><b>!! DATA FORTRESS ALERT: [headline] !!</b></span>")
+		to_chat(M, "<span style='font-size: 115%; color: [color];'><b>[details]</b></span>")
+		sound_to(M, sound('sound/effects/siren.ogg', volume = 50))
+		sound_to(M, sound('sound/misc/notice1.ogg', volume = 60))
 
 /// Операции корневого доступа. Пока пусто: список действий в разработке.
 /datum/cyber_fortress/proc/operations()
 	return list()
 
-/datum/cyber_fortress/proc/core_open()
-	for (var/turf/T in orange(1, core))
-		if (T.loc == area && !T.density && web_ice(T))
-			return FALSE
-	return TRUE
-
-/datum/cyber_fortress/proc/web_ice(turf/T)
-	var/singleton/cyber_web/W = GET_SINGLETON(/singleton/cyber_web)
-	return W.ice_level(T)
+/// Раннер внутри крепости (за периметром чёрного льда).
+/datum/cyber_fortress/proc/contains(atom/A)
+	var/turf/T = get_turf(A)
+	return T && T.loc == area
 
 
 /singleton/cyber_web
 	var/list/fortresses
-	/// turf -> /datum/cyber_fortress (периметр, кольцо, ядро)
+	/// turf -> /datum/cyber_fortress (периметр и ядро)
 	var/list/fortress_turfs = list()
 
 /singleton/cyber_web/proc/build_fortresses()
@@ -379,10 +477,17 @@
 		fade()
 		return
 	var/turf/R = get_turf(runner)
-	if (get_dist(spot, R) <= 1)
+	// гусар отвлекает: если он не сильно дальше раннера, страж бросается на него
+	var/datum/cyber_entity/hussar/H = runner.hussar
+	if (H && !H.finished && H.spot && H.spot.z == spot.z && get_dist(spot, H.spot) <= get_dist(spot, R) + 3)
+		if (get_dist(spot, H.spot) <= 1)
+			H.die(src)
+			return
+		R = H.spot
+	else if (get_dist(spot, R) <= 1)
 		strike()
 		return
-	// жадный шаг к раннеру по проходимому Вебу (чёрный лёд стражу не помеха)
+	// жадный шаг к цели по проходимому Вебу (чёрный лёд стражу не помеха)
 	var/d = get_dir(spot, R)
 	for (var/try_dir in list(d, turn(d, 45), turn(d, -45), turn(d, 90), turn(d, -90)))
 		var/turf/N = get_step(spot, try_dir)
@@ -414,6 +519,15 @@
 	C.console_error("SENTRY TRACE HOOK: deck burned ([C.deck ? C.deck.integrity_percent() : 0]%).")
 	QDEL_IN(src, 4)
 
+/// Срублен гусаром.
+/datum/cyber_entity/sentry/proc/cut_down()
+	finished = TRUE
+	var/mob/observer/cyberspace/C = runner
+	animate(body, transform = turn(matrix(1.6, 0, 0, 0, 0.2, 0), 45), color = "#ffffff", alpha = 0, time = 4)
+	if (C && C.client)
+		C.ice_shards(spot, 10, 20)
+	QDEL_IN(src, 5)
+
 /datum/cyber_entity/sentry/proc/fade()
 	finished = TRUE
 	if (body)
@@ -433,6 +547,8 @@
 		S.tick()
 
 /mob/observer/cyberspace/proc/drop_sentries()
+	if (hussar)
+		QDEL_NULL(hussar)
 	for (var/datum/cyber_entity/sentry/S in sentries.Copy())
 		qdel(S)
 	sentries.Cut()
@@ -444,16 +560,17 @@
 /mob/observer/cyberspace/proc/console_access()
 	var/datum/cyber_fortress/F
 	for (var/datum/cyber_fortress/C in web.fortresses)
-		if (C.core && C.core.z == z && get_dist(src, C.core) <= 1)
+		if (C.core && C.core.z == z && get_dist(src, C.core) <= CYBER_ACCESS_RANGE)
 			F = C
 			break
 	if (!F)
-		console_error("No fortress core within reach. Stand next to a CORE.")
+		console_error("No fortress core within reach. Get within [CYBER_ACCESS_RANGE] tiles of a CORE.")
 		return
-	if (!F.core_open())
-		console_error("[F.name]: the core is still sealed in black ICE. BREAK it first.")
+	if (!F.contains(src))
+		console_error("[F.name]: you are outside the black ICE perimeter. Blast your way in first.")
 		return
 	F.alarm(src)
+	F.warn_technicians("ROOT ACCESS TO THE [F.name]", "A runner has reached the core of the [lowertext(F.name)] ([F.area.name]). Intrusion traced to the APC in [entry_apc ? get_area_name(entry_apc) : "an unknown compartment"].", TRUE)
 	console_print("ROOT ACCESS :: [F.name]", F.color)
 	var/list/ops = F.operations()
 	if (!length(ops))
@@ -461,3 +578,144 @@
 		return
 	for (var/op in ops)
 		console_print("  [op]", "#9ff3ff")
+
+
+// ---------------------------------------------------------------------------
+// ГУСАР: защитник раннера. Держится рядом, а завидев стражей крепости -- скачет на
+// них и рубит по одному. Стражи отвлекаются на него. Один удар стража -- и гусар пал.
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace
+	var/datum/cyber_entity/hussar/hussar
+
+/datum/cyber_entity/hussar
+	var/image/body
+	var/turf/spot
+	var/expire = 0
+
+/datum/cyber_entity/hussar/Destroy()
+	if (runner)
+		if (runner.hussar == src)
+			runner.hussar = null
+		if (runner.client && body)
+			runner.client.images -= body
+	body = null
+	spot = null
+	return ..()
+
+/datum/cyber_entity/hussar/start()
+	if (!runner || !runner.client)
+		return FALSE
+	spot = get_turf(runner)
+	expire = world.time + CYBER_HUSSAR_LIFE
+	body = image(CYBER_ICON, spot, "avatar")
+	body.plane = CYBER_PLANE_WEB
+	body.layer = CYBER_LAYER_ACTOR + 0.1
+	body.color = "#ffd23f"
+	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	// "крылья": два золотых знака за спиной
+	for (var/side in list(-7, 7))
+		var/image/W = image(CYBER_ICON, "sigil")
+		W.color = "#ffe9a0"
+		W.alpha = 170
+		W.pixel_x = side
+		W.pixel_y = 4
+		W.transform = matrix(0.6, 0, 0, 0, 1.1, 0)
+		body.underlays += W
+	body.transform = matrix(0.2, 0, 0, 0, 2, 0)
+	body.alpha = 0
+	runner.client.images += body
+	animate(body, transform = matrix(), alpha = 255, time = 4, easing = BACK_EASING | EASE_OUT)
+	sound_to(runner, sound('sound/effects/phasein.ogg', volume = 35))
+	sound_to(runner, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
+	return TRUE
+
+/datum/cyber_entity/hussar/tick()
+	if (finished)
+		return
+	if (!runner || !runner.client || runner.leaving || runner.web_suspended || world.time > expire)
+		dismiss()
+		return
+	var/turf/R = get_turf(runner)
+	if (!spot || spot.z != R.z)
+		spot = R
+		body.loc = R
+	// ближайший страж в поле зрения
+	var/datum/cyber_entity/sentry/target
+	var/best = CYBER_HUSSAR_SIGHT + 1
+	for (var/datum/cyber_entity/sentry/S in runner.sentries)
+		if (S.finished || !S.spot || S.spot.z != spot.z)
+			continue
+		var/d = get_dist(spot, S.spot)
+		if (d < best)
+			best = d
+			target = S
+	if (target)
+		if (best <= 1)
+			charge(target)
+			return
+		// скачет: два шага за тик
+		step_toward(target.spot)
+		if (get_dist(spot, target.spot) <= 1)
+			charge(target)
+		else
+			step_toward(target.spot)
+		return
+	if (get_dist(spot, R) > CYBER_HUSSAR_LEASH)
+		step_toward(R)
+
+/datum/cyber_entity/hussar/proc/step_toward(turf/goal)
+	var/d = get_dir(spot, goal)
+	if (!d)
+		return
+	for (var/try_dir in list(d, turn(d, 45), turn(d, -45), turn(d, 90), turn(d, -90)))
+		var/turf/N = get_step(spot, try_dir)
+		if (N && (runner.web.can_enter(N) || runner.web.fortress_of(N)))
+			var/dx = (spot.x - N.x) * world.icon_size
+			var/dy = (spot.y - N.y) * world.icon_size
+			spot = N
+			body.loc = N
+			body.dir = try_dir
+			body.pixel_x = dx
+			body.pixel_y = dy
+			animate(body, pixel_x = 0, pixel_y = 0, time = 2, flags = ANIMATION_PARALLEL)
+			return
+
+/// Удар саблей: выпад к стражу и обратно, страж рассыпается.
+/datum/cyber_entity/hussar/proc/charge(datum/cyber_entity/sentry/S)
+	var/dx = (S.spot.x - spot.x) * world.icon_size
+	var/dy = (S.spot.y - spot.y) * world.icon_size
+	body.dir = get_dir(spot, S.spot)
+	animate(body, pixel_x = dx * 0.7, pixel_y = dy * 0.7, color = "#ffffff", time = 1, flags = ANIMATION_PARALLEL)
+	animate(pixel_x = 0, pixel_y = 0, color = "#ffd23f", time = 2)
+	S.cut_down()
+	sound_to(runner, sound('sound/effects/bsd_zap_2.ogg', volume = 35))
+	runner.console_print("HUSSAR: sentry cut down.", "#ffd23f")
+
+/// Один удар стража -- гусар пал.
+/datum/cyber_entity/hussar/proc/die(datum/cyber_entity/sentry/killer)
+	finished = TRUE
+	animate(body, transform = matrix(1.5, 0, 0, 0, 0.1, 0), color = CYBER_COLOR_BREACHED, alpha = 0, time = 4)
+	runner.ice_shards(spot, 12, 24)
+	runner.cyber_shake(2, 3)
+	sound_to(runner, sound('sound/effects/bsd_zap_1.ogg', volume = 40))
+	runner.console_error("HUSSAR has fallen.")
+	QDEL_IN(src, 5)
+
+/datum/cyber_entity/hussar/proc/dismiss()
+	finished = TRUE
+	if (body)
+		animate(body, alpha = 0, transform = matrix(0.2, 0, 0, 0, 2, 0), time = 4)
+	QDEL_IN(src, 5)
+
+/mob/observer/cyberspace/proc/summon_hussar()
+	if (hussar)
+		qdel(hussar)
+	hussar = new (src)
+	if (!hussar.start())
+		QDEL_NULL(hussar)
+		return
+	console_print("HUSSAR deployed. It rides against fortress sentries for [round(CYBER_HUSSAR_LIFE / 10)]s.", "#ffd23f")
+
+/mob/observer/cyberspace/proc/hussar_tick()
+	if (hussar)
+		hussar.tick()
