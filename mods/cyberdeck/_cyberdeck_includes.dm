@@ -12,4 +12,5 @@
 #include "code\scripts.dm"
 #include "code\avatar.dm"
 #include "code\hacking.dm"
+#include "code\purge.dm"
 #include "code\loadout.dm"

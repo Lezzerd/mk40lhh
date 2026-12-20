@@ -12,8 +12,14 @@
 	var/list/ice_melted = list()
 	/// turf -> уровень льда (1-2): кольца вокруг объектов высокой значимости (расширение)
 	var/list/guards = list()
-	/// turf -> list(UP = turf, DOWN = turf): лифты, найденные при использовании
-	var/list/pads = list()
+	/// "z" -> list(turf): текущие площадки лифтов палубы (случайные, меняются раз в минуту)
+	var/list/lifts = list()
+	/// когда площадки всех известных палуб переедут в другое место
+	var/next_lift_shuffle = 0
+	/// идущие сбросы (/datum/cyber_purge)
+	var/list/purges = list()
+	/// "\ref источника" -> время, когда антивирус источника снова готов
+	var/list/purge_cooldowns = list()
 	// --- ОБЩЕЕ состояние Веба: его одинаково видят все раннеры ---
 	/// obj -> list(начало, конец): раскрытые пингом узлы (пинг любого раннера виден всем)
 	var/list/revealed = list()
@@ -88,17 +94,17 @@
 // Линия зрения. Тайл виден, если по прямой (Брезенхэм) до него нет ЛЬДА.
 // Сам ледяной тайл виден (его "лицо"), а то, что за ним -- нет.
 // ---------------------------------------------------------------------------
-/singleton/cyber_web/proc/compute_visible(turf/origin, range)
+/// range_x/range_y -- полуразмеры прямоугольника (обычно экран клиента). Без range_y -- квадрат.
+/singleton/cyber_web/proc/compute_visible(turf/origin, range_x, range_y)
+	if (isnull(range_y))
+		range_y = range_x
 	var/list/vis = list()
 	var/list/block_cache = list()
 	var/ox = origin.x
 	var/oy = origin.y
 	var/oz = origin.z
-	var/r2 = range * range + range
-	for (var/dx = -range to range)
-		for (var/dy = -range to range)
-			if (dx * dx + dy * dy > r2)
-				continue
+	for (var/dx = -range_x to range_x)
+		for (var/dy = -range_y to range_y)
 			var/turf/T = locate(ox + dx, oy + dy, oz)
 			if (T && line_clear(ox, oy, T.x, T.y, oz, block_cache))
 				vis[T] = TRUE
@@ -137,43 +143,91 @@
 
 
 // ---------------------------------------------------------------------------
-// Лифты. Источники: лестницы и трапы мира + ранее использованные площадки.
-// Лифт обнаруживается лениво, когда его тайл попадает в поле зрения.
+// Лифты. НЕ зависят от лестниц и турболифтов мира: на каждой палубе, у которой
+// есть соседняя сверху или снизу, стоит от CYBER_LIFTS_MIN до CYBER_LIFTS_MAX
+// площадок в случайных местах. Раз в CYBER_LIFT_ROTATE они переезжают.
+// Любой лифт ведёт и вверх, и вниз (если там есть палуба); приезжаешь на
+// случайный лифт целевой палубы. Всё лениво: пока Вебом никто не пользуется,
+// ничего не считается.
 // ---------------------------------------------------------------------------
-/// Возвращает list(UP = turf, DOWN = turf) или null.
-/singleton/cyber_web/proc/elevator_links(turf/T)
-	var/list/L
-	for (var/obj/structure/ladder/LD in T)
-		if (LD.target_up)
-			if (!L)
-				L = list()
-			L[UP] = get_turf(LD.target_up)
-		if (LD.target_down)
-			if (!L)
-				L = list()
-			L[DOWN] = get_turf(LD.target_down)
-	for (var/obj/structure/stairs/S in T)
-		var/turf/above = GetAbove(T)
-		if (above)
-			if (!L)
-				L = list()
-			L[UP] = get_step(above, S.dir)
-	var/list/P = pads[T]
-	if (P)
-		if (!L)
-			L = list()
-		for (var/k in P)
-			L[k] = P[k]
+/// Площадки лифтов палубы z (list(turf)). Первый запрос палубы создаёт их.
+/singleton/cyber_web/proc/lifts_on(z)
+	if (world.time >= next_lift_shuffle)
+		shuffle_lifts()
+	var/key = "[z]"
+	var/list/L = lifts[key]
+	if (isnull(L))
+		L = spawn_lifts(z)
+		lifts[key] = L
 	return L
 
 
-/// Запомнить площадку: из src_turf по направлению direction (UP/DOWN) попадаем в dest.
-/singleton/cyber_web/proc/register_pad(turf/src_turf, direction, turf/dest)
-	var/list/P = pads[src_turf]
-	if (!P)
-		P = list()
-		pads[src_turf] = P
-	P[direction] = dest
+/// Переставить лифты всех уже известных палуб.
+/singleton/cyber_web/proc/shuffle_lifts()
+	next_lift_shuffle = world.time + CYBER_LIFT_ROTATE
+	for (var/key in lifts)
+		lifts[key] = spawn_lifts(text2num(key))
+
+
+/singleton/cyber_web/proc/spawn_lifts(z)
+	var/list/out = list()
+	if (!HasAbove(z) && !HasBelow(z))
+		return out
+	var/want = rand(CYBER_LIFTS_MIN, CYBER_LIFTS_MAX)
+	var/tries = 0
+	while (length(out) < want && tries < CYBER_LIFT_TRIES)
+		tries++
+		var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), z)
+		if (lift_site_ok(T, out))
+			out += T
+	// гарантия минимума: если случайные пробы промахнулись, берём первый подходящий тайл
+	if (length(out) < CYBER_LIFTS_MIN)
+		for (var/turf/T in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
+			if (lift_site_ok(T, out))
+				out += T
+				break
+	return out
+
+
+/// Подходит ли тайл под площадку: проходимый пол отсека с APC, не вплотную к другим лифтам.
+/singleton/cyber_web/proc/lift_site_ok(turf/T, list/taken)
+	if (!istype(T, /turf/simulated/floor) || !can_enter(T))
+		return FALSE
+	var/area/A = T.loc
+	if (!A || istype(A, /area/space) || !A.apc)
+		return FALSE
+	for (var/turf/O in taken)
+		if (get_dist(O, T) < CYBER_LIFT_SPACING)
+			return FALSE
+	return TRUE
+
+
+/singleton/cyber_web/proc/is_lift(turf/T)
+	return T && (T in lifts_on(T.z))
+
+
+/// Возвращает list("up" = z, "down" = z) для лифта на T или null, если тут лифта нет.
+/// (Ключи текстовые: числовые UP/DOWN в пустом списке дали бы "index out of bounds".)
+/singleton/cyber_web/proc/elevator_links(turf/T)
+	if (!is_lift(T))
+		return null
+	var/list/L = list()
+	var/turf/above = GetAbove(T)
+	var/turf/below = GetBelow(T)
+	if (above)
+		L["up"] = above.z
+	if (below)
+		L["down"] = below.z
+	return length(L) ? L : null
+
+
+/// Куда приезжает лифт на палубе z: случайная площадка этой палубы, иначе ближайший проходимый тайл.
+/singleton/cyber_web/proc/lift_landing(turf/from, z)
+	var/list/L = lifts_on(z)
+	if (length(L))
+		return pick(L)
+	var/turf/T = locate(from.x, from.y, z)
+	return T ? nearest_enterable(T) : null
 
 
 // ---------------------------------------------------------------------------
@@ -271,6 +325,7 @@
 	proxies += P
 	if (P.area)
 		proxied_areas[P.area] = TRUE
+	refresh_apc_button(P.target)   // на взломанном APC загорается кнопка антивируса
 
 /singleton/cyber_web/proc/remove_proxy(datum/cyber_proxy/P)
 	proxies -= P
@@ -281,7 +336,9 @@
 				still = TRUE
 		if (!still)
 			proxied_areas -= P.area
+	var/obj/target = P.target
 	qdel(P)
+	refresh_apc_button(target)     // после qdel: APC уже вернул свой вид, прокси снят
 
 /// Прокси, который накрывает объект (null, если такого нет).
 /singleton/cyber_web/proc/proxy_covering(obj/O)

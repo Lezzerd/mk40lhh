@@ -1,0 +1,296 @@
+// ---------------------------------------------------------------------------
+// СБРОС. АОЕ-атака антивируса, исходящая от устройства, на котором его запустили.
+// Сброс обрывает соединение нетраннеров в зоне и уничтожает сетевые сущности в ней:
+// прокси, соединения с устройствами, раскрытия пингом и магистрали. Новые сущности
+// Веба (демоны, ICE-конструкты...) добавлять в purge_entities().
+//
+// Кто запускает:
+//  - программа NTOS "antivirus" на консоли: зона = радиус, который консоль даёт
+//    для прокси-соединения (CYBER_PROXY_RADIUS);
+//  - кнопка на APC, взломанном нетраннером (на нём стоит прокси), нажатая другим
+//    игроком: зона = весь отсек (area) этого APC.
+//
+// Перед сбросом CYBER_PURGE_WARNING предупреждения: в мире -- мигающий красный маяк
+// на источнике, гудок и сообщение; в Вебе -- пульсирующая красная зона, мигающая
+// плашка с отсчётом и вспышка экрана у тех, кого накроет.
+// ---------------------------------------------------------------------------
+/datum/cyber_purge
+	var/atom/source
+	/// turf -> TRUE
+	var/list/turfs = list()
+	var/fire_at = 0
+	var/label = "antivirus"
+	var/obj/effect/cyber_purge_warning/warning
+
+/datum/cyber_purge/New(atom/new_source, list/zone, new_label)
+	..()
+	source = new_source
+	if (new_label)
+		label = new_label
+	for (var/turf/T in zone)
+		turfs[T] = TRUE
+	fire_at = world.time + CYBER_PURGE_WARNING
+
+/datum/cyber_purge/Destroy()
+	QDEL_NULL(warning)
+	source = null
+	turfs = null
+	return ..()
+
+
+/datum/cyber_purge/proc/has_turf(atom/A)
+	var/turf/T = get_turf(A)
+	return T && turfs && turfs[T]
+
+
+/// Заденет ли сброс раннера: аватар в зоне или его точка входа (APC с датаджеком) в зоне.
+/datum/cyber_purge/proc/threatens(mob/observer/cyberspace/C)
+	if (!C || C.leaving || !turfs)
+		return FALSE
+	if (has_turf(C))
+		return TRUE
+	return C.entry_apc && (C.entry_apc == source || has_turf(C.entry_apc))
+
+
+/// Предупреждение перед сбросом.
+/datum/cyber_purge/proc/warn(singleton/cyber_web/web)
+	var/turf/ST = get_turf(source)
+	if (ST)
+		warning = new (ST)
+		playsound(ST, 'sound/machines/warning-buzzer.ogg', 60, TRUE)
+		source.visible_message(SPAN_DANGER("\The [source] blares: \"ANTIVIRUS SWEEP ARMED. PURGE IN [CYBER_PURGE_WARNING / 10] SECONDS.\""))
+	for (var/mob/observer/cyberspace/C in web.runners)
+		if (C.leaving)
+			continue
+		if (threatens(C))
+			to_chat(C, SPAN_DANGER("<b>ANTIVIRUS PURGE INCOMING</b> from [source ? "\the [source]" : "the network"]: [CYBER_PURGE_WARNING / 10] seconds until the sweep. Get out of the red zone[(C.entry_apc && (C.entry_apc == source || has_turf(C.entry_apc))) ? " - it is sweeping your own entry point, too" : ""]!"))
+			C.purge_flash()
+		C.refresh_view(TRUE)   // красная зона появляется сразу, а не на следующем тике
+
+
+// ---------------------------------------------------------------------------
+// Ядро: запуск, срабатывание, кулдауны, кнопка на APC
+// ---------------------------------------------------------------------------
+/singleton/cyber_web/proc/purge_cooldown_left(atom/source)
+	return max(0, purge_cooldowns["\ref[source]"] - world.time)
+
+
+/// Ближайший по времени сброс, который заденет раннера, или null.
+/singleton/cyber_web/proc/purge_threat(mob/observer/cyberspace/C)
+	var/datum/cyber_purge/best
+	for (var/datum/cyber_purge/P as anything in purges)
+		if (P.threatens(C) && (!best || P.fire_at < best.fire_at))
+			best = P
+	return best
+
+
+/singleton/cyber_web/proc/start_purge(atom/source, list/zone, label)
+	if (!source || !length(zone))
+		return null
+	var/datum/cyber_purge/P = new (source, zone, label)
+	purges += P
+	purge_cooldowns["\ref[source]"] = world.time + CYBER_PURGE_COOLDOWN
+	P.warn(src)
+	addtimer(new Callback(src, PROC_REF(fire_purge), P), CYBER_PURGE_WARNING)
+	return P
+
+
+/singleton/cyber_web/proc/fire_purge(datum/cyber_purge/P)
+	purges -= P
+	if (!P || QDELETED(P))
+		return
+	for (var/mob/observer/cyberspace/C in runners.Copy())
+		if (P.threatens(C))
+			C.jack_out(CYBER_EXIT_FORCED, "An antivirus purge sweeps through the Web - your link is torn apart!")
+	purge_entities(P)
+	var/atom/S = P.source
+	if (S && !QDELETED(S))
+		cyber_sparks(S, 4)
+		S.visible_message(SPAN_WARNING("\The [S] emits a sharp electronic shriek as the antivirus purge sweeps the network."))
+	for (var/mob/observer/cyberspace/C in runners)
+		C.refresh_view(TRUE)   // снять красную зону у оставшихся
+	qdel(P)
+
+
+/// Уничтожение сетевых сущностей в зоне сброса. Точка расширения для новых сущностей Веба.
+/singleton/cyber_web/proc/purge_entities(datum/cyber_purge/P)
+	// прокси (APC при этом снова выглядит целым)
+	for (var/datum/cyber_proxy/X in proxies.Copy())
+		if (P.has_turf(X.target))
+			if (X.owner)
+				to_chat(X.owner, SPAN_WARNING("Your proxy on \the [X.target] was wiped by an antivirus purge."))
+			remove_proxy(X)
+	// соединения раннеров с устройствами в зоне
+	for (var/mob/observer/cyberspace/C in runners)
+		for (var/obj/O in C.linked.Copy())
+			if (P.has_turf(O))
+				C.linked[O] = world.time - 1   // снимется на следующем тике обычной очисткой
+	// раскрытия пингом
+	for (var/obj/O in revealed.Copy())
+		if (P.has_turf(O))
+			revealed -= O
+	// магистрали, задевающие зону
+	for (var/datum/cyber_stream/S in streams.Copy())
+		for (var/turf/T in S.tiles)
+			if (P.turfs[T])
+				drop_stream(S)
+				break
+
+
+/// Скомпрометирован ли APC: на нём стоит прокси нетраннера (иконка apcemag).
+/singleton/cyber_web/proc/apc_compromised(obj/machinery/power/apc/A)
+	return A && proxy_on(A) ? TRUE : FALSE
+
+
+/// Показать/спрятать кнопку антивируса (verb) на APC.
+/singleton/cyber_web/proc/refresh_apc_button(obj/machinery/power/apc/A)
+	if (!istype(A) || QDELETED(A))
+		return
+	if (apc_compromised(A))
+		A.verbs |= /obj/machinery/power/apc/proc/cyber_antivirus_button
+	else
+		A.verbs -= /obj/machinery/power/apc/proc/cyber_antivirus_button
+
+
+// ---------------------------------------------------------------------------
+// Аватар: вспышка экрана при угрозе сброса
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/proc/purge_flash()
+	if (hud_void)
+		animate(hud_void, color = "#ff4040", time = 2)
+		animate(color = "#ffffff", time = 4)
+		animate(color = "#ff4040", time = 2)
+		animate(color = "#ffffff", time = 6)
+
+
+// ---------------------------------------------------------------------------
+// Предупреждение в реальном мире: мигающий красный маяк на устройстве-источнике
+// ---------------------------------------------------------------------------
+/obj/effect/cyber_purge_warning
+	name = "antivirus sweep"
+	desc = "A pulsing red warning light. An antivirus purge is about to sweep the local network."
+	icon = CYBER_ICON
+	icon_state = "beacon"
+	anchored = TRUE
+	plane = EFFECTS_ABOVE_LIGHTING_PLANE
+	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+
+/obj/effect/cyber_purge_warning/Initialize()
+	. = ..()
+	pixel_y = 6
+	transform = matrix(1.6, 0, 0, 0, 1.6, 0)
+	set_light(5, 1, CYBER_COLOR_PURGE)
+	// мигание целиком на клиенте, без таймеров
+	animate(src, alpha = 60, time = 3, loop = -1)
+	animate(alpha = 255, time = 3)
+
+
+// ---------------------------------------------------------------------------
+// APC: кнопка антивируса. Появляется (действие в ПКМ-меню) только пока на APC
+// стоит прокси нетраннера; при осмотре вблизи панель сигналит о вторжении.
+// ---------------------------------------------------------------------------
+/obj/machinery/power/apc/proc/cyber_antivirus_button()
+	set name = "Press Antivirus Button"
+	set category = "Object"
+	set src in view(1)
+
+	var/mob/living/user = usr
+	if (!istype(user) || user.incapacitated() || !Adjacent(user))
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (!web.apc_compromised(src))
+		to_chat(user, SPAN_NOTICE("The intrusion light on \the [src] is dark. There is nothing to purge."))
+		web.refresh_apc_button(src)
+		return
+	var/left = web.purge_cooldown_left(src)
+	if (left > 0)
+		to_chat(user, SPAN_WARNING("The antivirus on \the [src] is still re-arming ([round(left / 10)] s)."))
+		return
+	if (!area)
+		return
+	user.visible_message(
+		SPAN_WARNING("[user] slams the red antivirus button on \the [src]!"),
+		SPAN_WARNING("You slam the antivirus button on \the [src]. The whole compartment will be purged."))
+	log_and_message_admins("triggered an APC antivirus purge of [area.name].", user, get_turf(src))
+	web.start_purge(src, get_area_turfs(area), "APC antivirus")
+
+
+/obj/machinery/power/apc/examine(mob/user, distance)
+	. = ..()
+	if (distance > 1)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (web.apc_compromised(src))
+		to_chat(user, SPAN_DANGER("\"INTRUSION DETECTED\" flashes across the panel, and a red emergency ANTIVIRUS button is lit."))
+
+
+// ---------------------------------------------------------------------------
+// Консоль: программа NTOS "antivirus". Зона = радиус прокси консоли.
+// ---------------------------------------------------------------------------
+/datum/computer_file/program/cyber_antivirus
+	filename = "antivirus"
+	filedesc = "NTNet Antivirus Sweep"
+	extended_desc = "Emergency countermeasure against netrunner intrusions. Broadcasts a purge through every link this device could proxy, severing hostile connections within that radius."
+	program_icon_state = "comm_monitor"
+	program_key_state = "generic_key"
+	program_menu_icon = "alert"
+	size = 4
+	requires_ntnet = FALSE
+	available_on_ntnet = TRUE
+	nanomodule_path = /datum/nano_module/program/cyber_antivirus
+	category = PROG_UTIL
+
+
+/datum/nano_module/program/cyber_antivirus
+	name = "NTNet Antivirus Sweep"
+	var/message
+
+/datum/nano_module/program/cyber_antivirus/proc/get_source()
+	var/datum/extension/interactive/ntos/os = (program && program.computer) ? program.computer : get_extension(nano_host(), /datum/extension/interactive/ntos)
+	return os ? os.get_physical_host() : null
+
+/datum/nano_module/program/cyber_antivirus/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1, datum/topic_state/state = GLOB.default_state)
+	var/list/data = host.initial_data(program)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/atom/S = get_source()
+	data["radius"] = CYBER_PROXY_RADIUS
+	data["cooldown"] = S ? round(web.purge_cooldown_left(S) / 10) : 0
+	var/active = FALSE
+	for (var/datum/cyber_purge/P as anything in web.purges)
+		if (P.source == S)
+			active = round(max(0, P.fire_at - world.time) / 10) + 1
+			break
+	data["active"] = active
+	data["message"] = message
+
+	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
+	if (!ui)
+		ui = new(user, src, ui_key, "mods-cyber_antivirus.tmpl", name, 440, 280, state = state)
+		if (host.update_layout())
+			ui.auto_update_layout = 1
+		ui.set_initial_data(data)
+		ui.open()
+		ui.set_auto_update(1)
+
+/datum/nano_module/program/cyber_antivirus/Topic(href, href_list, state)
+	if (..())
+		return TOPIC_HANDLED
+	if (href_list["purge"])
+		var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+		var/atom/S = get_source()
+		var/turf/T = get_turf(S)
+		if (!T)
+			message = "Error: unable to locate the host device."
+			return TOPIC_REFRESH
+		var/left = web.purge_cooldown_left(S)
+		if (left > 0)
+			message = "Antivirus is re-arming: [round(left / 10)] s."
+			return TOPIC_REFRESH
+		var/list/zone = list()
+		for (var/turf/X in range(CYBER_PROXY_RADIUS, T))
+			zone += X
+		web.start_purge(S, zone, "console antivirus")
+		log_and_message_admins("triggered a console antivirus purge.", usr, T)
+		message = "Purge armed. Sweep radius: [CYBER_PROXY_RADIUS] m."
+		return TOPIC_REFRESH
+	return TOPIC_NOACTION

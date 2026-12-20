@@ -51,12 +51,40 @@
 
 /obj/screen/cyber_dust/Initialize()
 	. = ..()
-	screen_loc = "[rand(1, 15)],[rand(1, 15)]"
+	scatter(15, 15)
 	alpha = rand(60, 170)
 	var/dx = rand(-48, 48)
 	var/dy = rand(-48, 48)
 	animate(src, pixel_x = dx, pixel_y = dy, alpha = rand(30, 140), time = rand(70, 150), loop = -1, easing = SINE_EASING)
 	animate(pixel_x = -dx, pixel_y = -dy, alpha = rand(60, 170), time = rand(70, 150), easing = SINE_EASING)
+
+/// Разбросать по экрану реального размера (раньше пыль жила только в левых 15x15 клетках).
+/obj/screen/cyber_dust/proc/scatter(view_w, view_h)
+	screen_loc = "[rand(1, max(1, view_w))],[rand(1, max(1, view_h))]"
+
+
+/// Размер экрана клиента в тайлах: list(ширина, высота).
+/proc/cyber_view_size(client/C)
+	if (!C)
+		return list(15, 15)
+	var/list/sz = getviewsize(C.view)
+	return list(max(1, sz[1]), max(1, sz[2]))
+
+
+// Подложка под пустотой: один экранный объект в центре, растянутый transform'ом далеко за
+// края экрана. Сетка "WEST,SOUTH to EAST,NORTH" покрывает только целые тайлы обзора, а при
+// растяжке окна клиент дорисовывает неполные тайлы по краям -- там проглядывал реальный мир.
+// transform не расширяет границы карты (в отличие от screen_loc за краем), поэтому HUD не едет.
+// Цвет-матрица с одной константной строкой делает спрайт сплошным цветом фона.
+/obj/screen/cyber_void/backdrop
+	screen_loc = "CENTER"
+	layer = 0
+	appearance_flags = PIXEL_SCALE | NO_CLIENT_COLOR
+
+/obj/screen/cyber_void/backdrop/Initialize()
+	. = ..()
+	color = list(0, 0, 0, 0, 0, 0, 0, 0, 0, 3 / 255, 6 / 255, 12 / 255)
+	transform = matrix(80, 0, 0, 0, 80, 0)
 
 
 // ---------------------------------------------------------------------------
@@ -110,6 +138,28 @@
 	screen_loc = "WEST+1,NORTH-4"
 
 
+/// Предупреждение о сбросе: мигающая плашка по центру сверху (пустая, пока сброса нет).
+/obj/screen/cyber_text/alert
+	screen_loc = "CENTER-4,NORTH-1"
+	maptext_width = 288
+	maptext_height = 32
+	var/shown = FALSE
+
+/obj/screen/cyber_text/alert/proc/set_alert(text)
+	if (!text)
+		if (shown)
+			shown = FALSE
+			maptext = null
+			animate(src)
+			alpha = 255
+		return
+	maptext = "<center><span style='font-family: monospace; font-size: 8px; color: [CYBER_COLOR_PURGE];'><b>[text]</b></span></center>"
+	if (!shown)
+		shown = TRUE
+		animate(src, alpha = 70, time = 3, loop = -1)
+		animate(alpha = 255, time = 3)
+
+
 // ---------------------------------------------------------------------------
 // Кнопки HUD (по образу кнопок аугментов: рамка + глиф + подпись)
 // ---------------------------------------------------------------------------
@@ -134,9 +184,12 @@
 	return TRUE
 
 /obj/screen/cyber_button/proc/set_look(new_state, new_color, label)
+	var/new_text = "<center><span style='font-family: monospace; font-size: 5px; color: [new_color];'>[label]</span></center>"
+	if (icon_state == new_state && color == new_color && maptext == new_text)
+		return   // HUD обновляется каждый тик: не гоняем одинаковые appearance клиенту
 	icon_state = new_state
 	color = new_color
-	maptext = "<center><span style='font-family: monospace; font-size: 5px; color: [new_color];'>[label]</span></center>"
+	maptext = new_text
 
 /obj/screen/cyber_button/script_slot
 	action_id = "script"

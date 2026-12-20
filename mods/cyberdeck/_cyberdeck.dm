@@ -19,6 +19,7 @@
  *   code/avatar.dm        аватар: движение, обзор, клики, сессия, выход
  *   code/scripts.dm       реестр скриптов (ping, breach) и эффекты в реальном мире
  *   code/hacking.dm       хак людей с имплантами
+ *   code/purge.dm         сброс: антивирус (программа консоли, кнопка на APC с прокси)
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
@@ -73,6 +74,28 @@
 #define CYBER_HACK_COOLDOWN     30
 #define CYBER_SCRIPT_SLOTS      3
 
+// Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE
+#define CYBER_DRAW_MARGIN       1    // тайлов за краем экрана (чтобы края не "мигали" при шаге)
+#define CYBER_DRAW_MAX          12   // потолок полуразмера области отрисовки
+#define CYBER_FADE_STEPS        8    // ступеней затухания к краю экрана
+#define CYBER_ICE_ALPHA_NEAR    245  // лёд вплотную к раннеру
+#define CYBER_ICE_ALPHA_FAR     40   // лёд на краю экрана
+#define CYBER_FLOOR_ALPHA_NEAR  150
+#define CYBER_FLOOR_ALPHA_FAR   70
+/// Глитч-рамка по краям экрана (старый оверлей). Выключена, код оставлен -- будет заменена.
+#define CYBER_GLITCH_OVERLAY    FALSE
+
+// Лифты Веба: случайные площадки, не связанные с лестницами мира
+#define CYBER_LIFT_ROTATE       (60 SECONDS)
+#define CYBER_LIFTS_MIN         1
+#define CYBER_LIFTS_MAX         3
+#define CYBER_LIFT_SPACING      8    // мин. расстояние между лифтами одной палубы
+#define CYBER_LIFT_TRIES        600  // случайных проб на поиск площадки
+
+// Сброс (антивирусная АОЕ-волна). Зона консоли = CYBER_PROXY_RADIUS, APC = весь отсек.
+#define CYBER_PURGE_WARNING     (8 SECONDS)
+#define CYBER_PURGE_COOLDOWN    (90 SECONDS)
+
 // Магистрали связи: редкие, случайные, недолговечные
 #define CYBER_STREAM_LIFETIME   (60 SECONDS)
 #define CYBER_STREAM_MAX_PER_Z  3
@@ -104,6 +127,8 @@
 #define CYBER_COLOR_AVATAR    "#3df5ff"
 #define CYBER_COLOR_ENTRY     "#ffffff"
 #define CYBER_COLOR_PAD       "#9d7bff"
+#define CYBER_COLOR_PURGE     "#ff2a2a"
+#define CYBER_COLOR_FAR       "#06121f"   // к этому цвету тускнеет лёд у края экрана
 
 /singleton/modpack/cyberdeck
 	name = "Кибердека ебать"

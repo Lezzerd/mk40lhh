@@ -80,12 +80,24 @@
 	var/list/shown_nodes = list()     // узлы с иконкой
 	var/list/shown_labels = list()    // узлы с NID: подпись вместо иконки
 	var/list/shown_actors = list()
+	var/list/shown_purge = list()     // зона надвигающегося сброса (красная пульсация)
 	var/list/store_fx = list()
+	/// obj -> режим иконки узла: "glyph" (обычная) / "blink" (мигающая метка вместо иконки)
+	var/list/node_mode = list()
+	/// тайл под курсором: иконка раскрытого пингом узла видна только при наведении
+	var/turf/hover_turf
+	/// полуразмеры области отрисовки (экран клиента + запас), обновляются в refresh_view
+	var/view_hx = 10
+	var/view_hy = 8
+	/// "тип-ступень" -> list(цвет, альфа): затухание льда к краю экрана
+	var/list/fade_cache = list()
 	/// turf -> /singleton/cyber_decor или FALSE: бросок кубика на тайл делается один раз
 	var/list/decor_roll = list()
 
 	// HUD
 	var/obj/screen/cyber_void/hud_void
+	var/obj/screen/cyber_void/backdrop/hud_backdrop
+	var/obj/screen/cyber_text/alert/hud_alert
 	var/obj/screen/cyber_glitch/hud_glitch
 	var/glitch_flash_until = 0
 	var/list/hud_dust
@@ -269,7 +281,7 @@
 	if (level)
 		var/image/I = shown_ice[dest]
 		if (I)
-			var/base = (level > 1) ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE
+			var/base = I.color   // цвет уже учитывает затухание по расстоянию
 			animate(I, color = "#ffffff", time = 1)
 			animate(color = base, time = 5)
 		if (world.time >= next_bump)
@@ -291,18 +303,25 @@
 	AddRenderer(/atom/movable/renderer/cyber_void)
 	AddRenderer(/atom/movable/renderer/cyber_web)
 
+	hud_backdrop = new
+	client.screen += hud_backdrop
 	hud_void = new
 	client.screen += hud_void
-	hud_glitch = new
-	hud_glitch.fit(client)
-	client.screen += hud_glitch
+	if (CYBER_GLITCH_OVERLAY)   // глитч-рамка выключена: будет заменена новым оверлеем
+		hud_glitch = new
+		hud_glitch.fit(client)
+		client.screen += hud_glitch
+	var/list/vsz = cyber_view_size(client)
 	hud_dust = list()
-	for (var/i = 1 to 14)
+	for (var/i = 1 to round(14 * vsz[1] * vsz[2] / 225))   // плотность как раньше на 15x15
 		var/obj/screen/cyber_dust/D = new
+		D.scatter(vsz[1], vsz[2])
 		hud_dust += D
 		client.screen += D
 	hud_banner = new
 	hud_status = new
+	hud_alert = new
+	client.screen += hud_alert
 	hud_exit = new
 	hud_emerg = new
 	hud_stop = new
@@ -321,7 +340,7 @@
 
 
 /mob/observer/cyberspace/proc/all_stores()
-	return list(shown_floor, shown_ice, shown_lines, shown_pads, shown_decor, shown_nodes, shown_labels, shown_actors)
+	return list(shown_floor, shown_ice, shown_lines, shown_pads, shown_decor, shown_nodes, shown_labels, shown_actors, shown_purge)
 
 
 /mob/observer/cyberspace/proc/teardown_view()
@@ -331,7 +350,9 @@
 				client.images -= store[key]
 		for (var/image/I in store_fx)
 			client.images -= I
+		client.screen -= hud_backdrop
 		client.screen -= hud_void
+		client.screen -= hud_alert
 		client.screen -= hud_glitch
 		client.screen -= hud_banner
 		client.screen -= hud_status
@@ -347,7 +368,11 @@
 	for (var/list/store in all_stores())
 		store.Cut()
 	store_fx.Cut()
+	node_mode.Cut()
+	hover_turf = null
+	QDEL_NULL(hud_backdrop)
 	QDEL_NULL(hud_void)
+	QDEL_NULL(hud_alert)
 	QDEL_NULL(hud_glitch)
 	QDEL_NULL(hud_banner)
 	QDEL_NULL(hud_status)
@@ -372,7 +397,7 @@
 		I.icon_state = state
 	if (I.color != col)
 		I.color = col
-	if (I.alpha != alpha_val)
+	if (!isnull(alpha_val) && I.alpha != alpha_val)   // null: альфой управляет анимация
 		I.alpha = alpha_val
 	return I
 
@@ -418,10 +443,58 @@
 	if (!T)
 		return
 	next_refresh = world.time + 2
-	visible = web.compute_visible(T, CYBER_VIEW_RANGE)
+	update_view_extent()
+	visible = web.compute_visible(T, view_hx, view_hy)
 	sync_tiles()
 	sync_nodes()
 	sync_actors(T)
+
+
+/// Полуразмеры области отрисовки: весь экран клиента (19x15, 17x15, 15x15...) + запас,
+/// чтобы Веб доходил до краёв экрана, а тайлы у края не появлялись/исчезали на глазах.
+/mob/observer/cyberspace/proc/update_view_extent()
+	var/list/vsz = cyber_view_size(client)
+	view_hx = min(CYBER_DRAW_MAX, round((vsz[1] - 1) / 2) + CYBER_DRAW_MARGIN)
+	view_hy = min(CYBER_DRAW_MAX, round((vsz[2] - 1) / 2) + CYBER_DRAW_MARGIN)
+
+
+/// Насколько тайл близко к раннеру: CYBER_FADE_STEPS -- вплотную, 0 -- край экрана и дальше.
+/// Расстояние нормируется на полуразмеры экрана, поэтому "край" -- это именно граница экрана.
+/mob/observer/cyberspace/proc/closeness(turf/T)
+	var/nx = (T.x - x) / max(1, view_hx - CYBER_DRAW_MARGIN + 0.5)
+	var/ny = (T.y - y) / max(1, view_hy - CYBER_DRAW_MARGIN + 0.5)
+	var/f = sqrt(nx * nx + ny * ny)
+	return clamp(round((1 - f) * CYBER_FADE_STEPS), 0, CYBER_FADE_STEPS)
+
+
+/// Вид льда на ступени близости: list(цвет, альфа). Ближе -- плотнее, ярче и непрозрачнее;
+/// у края экрана лёд тусклый (цвет уходит к фону) и почти прозрачный.
+/mob/observer/cyberspace/proc/ice_look(hard, level)
+	var/key = "ice[hard]-[level]"
+	var/list/look = fade_cache[key]
+	if (!look)
+		var/t = level / CYBER_FADE_STEPS
+		var/base = hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE
+		var/near_alpha = hard ? 255 : CYBER_ICE_ALPHA_NEAR
+		look = list(
+			BlendRGB(CYBER_COLOR_FAR, base, 0.3 + 0.7 * t),
+			round(CYBER_ICE_ALPHA_FAR + (near_alpha - CYBER_ICE_ALPHA_FAR) * (t ** 1.4)))
+		fade_cache[key] = look
+	return look
+
+
+/mob/observer/cyberspace/proc/floor_alpha(level)
+	return round(CYBER_FLOOR_ALPHA_FAR + (CYBER_FLOOR_ALPHA_NEAR - CYBER_FLOOR_ALPHA_FAR) * level / CYBER_FADE_STEPS)
+
+
+/// Красная пульсация на тайле, который накроет сброс.
+/mob/observer/cyberspace/proc/show_purge_tile(turf/T)
+	var/fresh = !shown_purge[T]
+	var/image/I = place(shown_purge, T, T, "ice", CYBER_LAYER_ICE + 0.5, CYBER_COLOR_PURGE, null)
+	if (fresh)
+		I.alpha = 40
+		animate(I, alpha = 150, time = 4, loop = -1, easing = SINE_EASING)
+		animate(alpha = 40, time = 4, easing = SINE_EASING)
 
 
 /// Пол, лёд, магистрали связи, лифты и декор на видимых тайлах.
@@ -431,18 +504,29 @@
 	var/list/keep_line = list()
 	var/list/keep_pad = list()
 	var/list/keep_decor = list()
+	var/list/keep_purge = list()
 	var/list/proxied = web.proxied_areas
+	var/list/zlifts = web.lifts_on(z)
+	var/list/purge_list = web.purges
 	for (var/turf/T in visible)
+		var/level = closeness(T)
+		if (length(purge_list))
+			for (var/datum/cyber_purge/P as anything in purge_list)
+				if (P.turfs[T])
+					keep_purge[T] = TRUE
+					show_purge_tile(T)
+					break
 		var/ice = web.ice_level(T)
 		if (ice)
 			keep_ice[T] = TRUE
-			place(shown_ice, T, T, (ice > 1) ? "ice_hard" : "ice", CYBER_LAYER_ICE, (ice > 1) ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE, (ice > 1) ? 235 : 215)
+			var/list/look = ice_look(ice > 1, level)
+			place(shown_ice, T, T, (ice > 1) ? "ice_hard" : "ice", CYBER_LAYER_ICE, look[1], look[2])
 			continue
 		if (!web.can_enter(T))
 			continue
 		keep_floor[T] = TRUE
 		// отсек под прокси APC подсвечивается
-		place(shown_floor, T, T, ((T.x + T.y) % 5) ? "floor" : "floor_alt", CYBER_LAYER_FLOOR, proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR, 150)
+		place(shown_floor, T, T, ((T.x + T.y) % 5) ? "floor" : "floor_alt", CYBER_LAYER_FLOOR, proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR, floor_alpha(level))
 		var/occupied = (T == entry_turf)
 		var/list/streams_here = web.stream_index[T]
 		if (streams_here)
@@ -454,12 +538,17 @@
 				var/image/LI = place(shown_lines, key, T, "line_[streams_here[S]]", CYBER_LAYER_LINE, S.channel.color, ((S.expire - world.time) < 100) ? 110 : 235)
 				LI.pixel_x = S.lane
 				LI.pixel_y = S.lane
-		var/list/links = web.elevator_links(T)
-		if (links)
-			occupied = TRUE
-			keep_pad[T] = TRUE
-			var/st = (links[UP] && links[DOWN]) ? "elevator_ud" : (links[UP] ? "elevator_u" : "elevator_d")
-			place(shown_pads, T, T, st, CYBER_LAYER_PAD, CYBER_COLOR_PAD, 255)
+		if (T in zlifts)
+			var/list/links = web.elevator_links(T)
+			if (links)
+				occupied = TRUE
+				keep_pad[T] = TRUE
+				var/st = (links["up"] && links["down"]) ? "elevator_ud" : (links["up"] ? "elevator_u" : "elevator_d")
+				var/fresh = !shown_pads[T]
+				var/image/PI = place(shown_pads, T, T, st, CYBER_LAYER_PAD, CYBER_COLOR_PAD, 255)
+				if (fresh)   // лифт "проявляется" на новом месте
+					PI.alpha = 0
+					animate(PI, alpha = 255, time = 8)
 		if (!occupied)
 			var/roll = decor_roll[T]
 			if (isnull(roll))
@@ -477,6 +566,7 @@
 	prune(shown_lines, keep_line)
 	prune(shown_pads, keep_pad)
 	prune(shown_decor, keep_decor)
+	prune(shown_purge, keep_purge)
 
 
 /// Узлы. Без PING их не видно вообще. Видны: раскрытые пингом (общий список, 10 с),
@@ -516,14 +606,61 @@
 			col = CYBER_COLOR_DEAD
 			a = min(a, 130)
 		var/text = N.label(O)
-		if (text)
+		// Раскрытый только пингом узел: иконка -- лишь под курсором. В остальное время
+		// у узла с NID видна подпись, у узла без NID -- маленькая мигающая метка.
+		// Соединённые узлы и хосты прокси показываются как раньше.
+		var/ping_only = !is_linked && !is_proxy
+		if (ping_only && hover_turf == O.loc)
+			keep_icon[O] = TRUE
+			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
+		else if (text)
 			keep_label[O] = TRUE
 			place_label(O, O, text, col, a)
+		else if (ping_only)
+			keep_icon[O] = TRUE
+			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, null), O, "blink", a)
 		else
 			keep_icon[O] = TRUE
-			place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a)
+			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
 	prune(shown_nodes, keep_icon)
 	prune(shown_labels, keep_label)
+	for (var/O in node_mode.Copy())
+		if (!shown_nodes[O])
+			node_mode -= O
+
+
+/// Переключить иконку узла между обычной и маленькой мигающей меткой.
+/mob/observer/cyberspace/proc/set_node_mode(image/I, obj/O, mode, a)
+	if (node_mode[O] == mode)
+		return
+	node_mode[O] = mode
+	animate(I)          // остановить мигание, если было
+	if (mode == "blink")
+		I.transform = matrix(0.4, 0, 0, 0, 0.4, 0)
+		I.alpha = 40
+		animate(I, alpha = 210, time = 5, loop = -1)
+		animate(alpha = 40, time = 5)
+	else
+		I.transform = null
+		I.alpha = a
+
+
+/// Курсор переехал на другой тайл: перерисовать узлы (иконка видна только под курсором).
+/mob/observer/cyberspace/proc/cyber_hover(atom/A)
+	var/turf/T = istype(A) ? get_turf(A) : null
+	if (T == hover_turf)
+		return
+	hover_turf = T
+	if (client && !leaving && !web_suspended)
+		sync_nodes()
+
+
+// Наведение курсора: клиент уже ловит MouseEntered для click handler'ов, дописываем раннера.
+/client/MouseEntered(object, location, control, params)
+	..()
+	var/mob/observer/cyberspace/C = mob
+	if (istype(C))
+		C.cyber_hover(object)
 
 
 /// Точка входа, зоны прокси, люди с аугментами и другие раннеры.
@@ -540,14 +677,14 @@
 		var/image/RI = place(shown_actors, P, get_turf(P.target), "ping", CYBER_LAYER_FX, CYBER_COLOR_PROXY, 110)
 		var/sz = CYBER_PROXY_RADIUS * 2 + 1
 		RI.transform = matrix(sz, 0, 0, 0, sz, 0)
-	for (var/mob/living/carbon/human/H in range(CYBER_VIEW_RANGE, T0))
+	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
 		if (H == body || !isturf(H.loc) || !visible[H.loc] || !cyber_is_augmented(H))
 			continue
 		keep[H] = TRUE
 		place(shown_actors, H, H, "node_aug", CYBER_LAYER_ACTOR, CYBER_COLOR_AUGMENTED, 235)
 	// другие раннеры видны друг другу
 	for (var/mob/observer/cyberspace/O in web.runners)
-		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > CYBER_VIEW_RANGE || !visible[O.loc])
+		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > max(view_hx, view_hy) || !visible[O.loc])
 			continue
 		keep[O] = TRUE
 		place(shown_actors, O, O, "avatar", CYBER_LAYER_AVATAR, "#ffffff", 210)
@@ -649,6 +786,9 @@
 	if (device_kind)
 		lines += "[uppertext(device_kind)] SESSION"
 	hud_status.maptext = "<span style='font-family: monospace; font-size: 6px; color: #7fe9ff;'>[jointext(lines, "<br>")]</span>"
+	if (hud_alert)
+		var/datum/cyber_purge/P = web.purge_threat(src)
+		hud_alert.set_alert(P ? "!! ANTIVIRUS PURGE IN [max(0, round((P.fire_at - world.time) / 10))]s - LEAVE THE RED ZONE !!" : null)
 
 
 // ---------------------------------------------------------------------------
@@ -820,22 +960,26 @@
 		to_chat(src, SPAN_WARNING("Move onto the lift to use it."))
 		return TRUE
 	var/choice
-	if (links[UP] && links[DOWN])
+	if (links["up"] && links["down"])
 		var/picked = input(src, "Which way?", "Lift") as null | anything in list("Up", "Down")
 		if (!picked)
 			return TRUE
-		choice = (picked == "Up") ? UP : DOWN
+		choice = (picked == "Up") ? "up" : "down"
 	else
-		choice = links[UP] ? UP : DOWN
-	var/turf/dest = links[choice]
-	var/turf/landing = dest ? web.nearest_enterable(dest) : null
+		choice = links["up"] ? "up" : "down"
+	// пока висело окно выбора, лифт мог переехать (раз в минуту) или сессия оборваться
+	if (leaving || !client)
+		return TRUE
+	if (!web.is_lift(T) || get_dist(src, T) > 1)
+		to_chat(src, SPAN_WARNING("The lift has drifted away."))
+		return TRUE
+	var/turf/landing = web.lift_landing(T, links[choice])
 	if (!landing || !(landing.z in allowed_z))
 		to_chat(src, SPAN_WARNING("The lift is offline."))
 		return TRUE
-	web.register_pad(landing, (choice == UP) ? DOWN : UP, T)
 	forceMove(landing)
 	cyber_sparks_hud_flash()
-	to_chat(src, SPAN_NOTICE("You ride the lift [choice == UP ? "up" : "down"]."))
+	to_chat(src, SPAN_NOTICE("You ride the lift [choice]."))
 	refresh_view(TRUE)
 	return TRUE
 
@@ -859,7 +1003,7 @@
 	else if (T == entry_turf)
 		text = "ENTRY POINT: the only way back into your body."
 	else if (web.elevator_links(T))
-		text = "Lift: the only way between decks."
+		text = "Lift: the only way between decks. Lifts drift to new spots every minute."
 	else if (web.stream_index[T])
 		text = "A traffic line. Click it to tap the department channel."
 	else

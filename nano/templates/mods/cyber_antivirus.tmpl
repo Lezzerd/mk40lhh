@@ -1,0 +1,36 @@
+<!-- Кибердека: программа NTOS "antivirus" (mods/cyberdeck/code/purge.dm) -->
+<h3>NTNet Antivirus Sweep</h3>
+<div class="item">
+	<div class="itemLabel">Proxy radius:</div>
+	<div class="itemContent">
+		{{if data.radius}}
+			{{:data.radius}} m
+		{{else}}
+			<span class="bad">No working network card</span>
+		{{/if}}
+	</div>
+</div>
+<div class="item">
+	<div class="itemLabel">Status:</div>
+	<div class="itemContent">
+		{{if data.active}}
+			<span class="bad">PURGE IN {{:data.active}} s</span>
+		{{else data.cooldown}}
+			<span class="average">Re-arming: {{:data.cooldown}} s</span>
+		{{else}}
+			<span class="good">Ready</span>
+		{{/if}}
+	</div>
+</div>
+<div class="item">
+	The sweep severs every hostile Web connection within the proxy radius of this device.
+	Netrunners inside will be thrown out of the network.
+</div>
+<div class="item">
+	{{:helper.link('ARM PURGE', 'alert', {'purge' : 1}, (data.radius && !data.active && !data.cooldown) ? null : 'disabled')}}
+</div>
+{{if data.message}}
+	<div class="item">
+		<div class="statusDisplay">{{:data.message}}</div>
+	</div>
+{{/if}}
