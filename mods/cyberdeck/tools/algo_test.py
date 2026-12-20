@@ -97,3 +97,27 @@ print("макс. промежуточное значение хэша:",mx,"(<16
 # шаг 2: h*251 должен быть < 2^24
 assert 65520*251 < 2**24
 print("ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")
+
+# --- случайные магистрали (зеркало spawn_stream)
+import random
+N_,S_,E_,W_=1,2,4,8
+DIRS={N_:(0,-1),S_:(0,1),E_:(1,0),W_:(-1,0)}
+REV={N_:S_,S_:N_,E_:W_,W_:E_}
+for seed in range(300):
+    rnd=random.Random(seed)
+    cells=[(x,y) for y in range(H) for x in range(len(MAP[y])) if can_enter(x,y)]
+    cur=rnd.choice(cells); tiles={cur:0}; heading=rnd.choice(list(DIRS))
+    for _ in range(rnd.randint(10,22)):
+        nxt=None
+        for att in range(5):
+            d=heading if (att==0 and rnd.random()<0.7) else rnd.choice(list(DIRS))
+            n=(cur[0]+DIRS[d][0],cur[1]+DIRS[d][1])
+            if can_enter(*n) and n not in tiles: nxt,nd=n,d; break
+        if not nxt: break
+        tiles[cur]|=nd; tiles[nxt]=REV[nd]; heading=nd; cur=nxt
+    for t,m in tiles.items():
+        assert 0<=m<=15
+        for d,(dx,dy) in DIRS.items():
+            if m&d:
+                nb=(t[0]+dx,t[1]+dy); assert nb in tiles and tiles[nb]&REV[d], "линия не замкнута"
+print("магистрали: 300 случайных генераций, соединения согласованы")

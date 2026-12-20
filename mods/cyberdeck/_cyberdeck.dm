@@ -9,8 +9,10 @@
  * Карта файлов:
  *   code/augments.dm      кибердека (3 слота скриптов), нейропорт, чипы скриптов
  *   code/datajack.dm      датаджек и подключение к APC
- *   code/web_core.dm      /singleton/cyber_web: ICE, видимость, лифты, линии связи
+ *   code/web_core.dm      /singleton/cyber_web: ICE, видимость, лифты, общее состояние Веба, магистрали
  *   code/web_nodes.dm     реестр узлов (какая машинерия доступна раннеру)
+ *   code/proxy.dm         прокси, соединения, брутфорс, лог консоли
+ *   code/devices.dm       камеры (просмотр) и интеркомы (слух и речь)
  *   code/web_channels.dm  каналы отделов, линии трафика, прослушка
  *   code/web_decor.dm     декоративное наполнение (реестр)
  *   code/web_render.dm    рендереры и экранные объекты (HUD)
@@ -19,9 +21,14 @@
  *   code/hacking.dm       хак людей с имплантами
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
+ *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
  */
 
 #define CYBER_ICON 'mods/cyberdeck/icons/cyberweb.dmi'
+// Экранная глитч-рамка (из GIF: tools/gif_to_dmi.py). Размер КАДРА в пикселях -- нужен для подгонки под вид.
+#define CYBER_GLITCH_ICON 'mods/cyberdeck/icons/glitch_border.dmi'
+#define CYBER_GLITCH_W 640
+#define CYBER_GLITCH_H 360
 
 // ---------------------------------------------------------------------------
 // Рендер. Плоскости 1-12 заняты движком, 6-8 -- модом bloom_light, 700+ -- служебные.
@@ -47,17 +54,31 @@
 #define CYBER_JACK_DELAY        30   // подключение датаджека к APC
 #define CYBER_TICK              5    // период обновления сессии
 #define CYBER_MOVE_DELAY        2    // задержка шага аватара
-#define CYBER_VIEW_RANGE        9    // радиус линии зрения в Вебе
-#define CYBER_INTERACT_RANGE    9    // дальность прямого взаимодействия
+#define CYBER_VIEW_RANGE        9    // радиус линии зрения (пол, лёд, декор)
+#define CYBER_INTERACT_RANGE    9    // дальность клика по людям/линиям
+#define CYBER_NODE_VIEW         11   // на каком расстоянии рисуются узлы
 #define CYBER_PING_RANGE        14   // радиус пинга
-#define CYBER_BREACH_RANGE      13   // макс. дистанция до цели взлома
+#define CYBER_PROXY_RANGE       13   // макс. дистанция до цели установки прокси
 #define CYBER_SESSION_LIMIT     (20 MINUTES)
-#define CYBER_DETECT_TIME       (45 SECONDS)
-#define CYBER_BREACH_STEPS      10   // шагов по CYBER_TICK (= 5 сек)
-#define CYBER_BREACH_HOLD       (60 SECONDS)
+#define CYBER_DETECT_TIME       (10 SECONDS)  // сколько узел остаётся виден после пинга
+#define CYBER_PROXY_TIME        (4 MINUTES)   // жизнь прокси
+#define CYBER_PROXY_RADIUS      5    // радиус прокси на консоли (APC -- весь отсек)
+#define CYBER_PROXY_STEPS       6    // шагов установки по CYBER_TICK (= 3 сек)
+#define CYBER_PROXY_LIMIT       2    // прокси на одного раннера
+#define CYBER_LINK_TIME         (40 SECONDS)  // срок соединения с устройством
+#define CYBER_CONNECT_COOLDOWN  30   // кулдаун между соединениями
+#define CYBER_BRUTE_WINDOW      20   // окно быстрых кликов для брутфорса
+#define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
 #define CYBER_TAP_TIME          (90 SECONDS)
 #define CYBER_HACK_COOLDOWN     30
 #define CYBER_SCRIPT_SLOTS      3
+
+// Магистрали связи: редкие, случайные, недолговечные
+#define CYBER_STREAM_LIFETIME   (60 SECONDS)
+#define CYBER_STREAM_MAX_PER_Z  3
+#define CYBER_STREAM_TICK       50   // как часто менеджер решает, спавнить ли новую
+#define CYBER_STREAM_LEN_MIN    10
+#define CYBER_STREAM_LEN_MAX    22
 
 // Выход из Веба
 #define CYBER_EXIT_NORMAL     0   // через точку входа, без последствий
@@ -76,6 +97,8 @@
 #define CYBER_COLOR_DEAD      "#5d6b78"
 #define CYBER_COLOR_DETECTED  "#c9f4ff"
 #define CYBER_COLOR_BREACHED  "#ff3b30"
+#define CYBER_COLOR_LINKED    "#7dff6a"
+#define CYBER_COLOR_PROXY     "#ffd23f"
 #define CYBER_COLOR_AUGMENTED "#ff2fd6"
 #define CYBER_COLOR_PING      "#7dffb0"
 #define CYBER_COLOR_AVATAR    "#3df5ff"

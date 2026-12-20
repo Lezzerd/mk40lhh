@@ -115,4 +115,44 @@ vars_ = [("reinf_material", r"var/(?:decl/material/|singleton/material/|/?materi
 for name, pat in vars_:
     if not has(pat):
         print("НЕТ ПЕРЕМЕННОЙ", name, "::", pat); bad += 1
+# ---------------------------------------------------------------- 4. состояния иконок
+import zlib, struct
+def dmi_states(path):
+    d = open(path, "rb").read(); i = 8
+    while i < len(d):
+        l = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]; b = d[i+8:i+8+l]
+        if t == b"zTXt":
+            k, r = b.split(b"\0", 1); return set(re.findall(r'state = "([^"]+)"', zlib.decompress(r[1:]).decode()))
+        i += 12 + l
+    return set()
+allstates = set()
+for dmi in glob.glob(MOD + "/icons/*.dmi"):
+    allstates |= dmi_states(dmi)
+pref = ("node_", "btn_", "chip_", "line_", "elevator", "ice", "floor", "avatar", "entry", "mote", "glitch", "sigil", "pillar", "husk", "ping", "beacon", "dust", "void", "chip", "datajack", "border")
+lits = set()
+for f in files:
+    for q in re.findall(r'"([a-z_0-9]+)"', strip(open(f, encoding="utf8").read()) if False else open(f, encoding="utf8").read()):
+        if q.startswith(pref):
+            lits.add(q)
+lits |= {"line_%d" % m for m in range(1, 16)}
+for q in sorted(lits):
+    if q not in allstates:
+        print("НЕТ СОСТОЯНИЯ В DMI", q); bad += 1
+print("состояний иконок проверено:", len(lits), "| всего в DMI:", len(allstates))
+# ---------------------------------------------------------------- 5. макросы и свои процедуры
+defined = set()
+for f in files + [MOD + "/_cyberdeck.dm"]:
+    defined |= set(re.findall(r"#define\s+(CYBER_[A-Z0-9_]+)", open(f, encoding="utf8").read()))
+for f in files:
+    for m in set(re.findall(r"\b(CYBER_[A-Z0-9_]+)\b", strip(open(f, encoding="utf8").read()))):
+        if m not in defined:
+            print("НЕТ МАКРОСА", m, "в", os.path.basename(f)); bad += 1
+alltxt = "\n".join(open(f, encoding="utf8").read() for f in files)
+calls = set()
+for f in files:
+    calls |= set(re.findall(r"\b(?:user|C|src|web|owner|deck|S|N|P|B|D|hud_glitch)\.([a-z_]+)\(", strip(open(f, encoding="utf8").read())))
+    calls |= set(re.findall(r"PROC_REF\(([a-z_]+)\)", open(f, encoding="utf8").read()))
+for name in sorted(calls):
+    if not re.search(r"/" + name + r"\(", alltxt) and not re.search(r"proc/" + name + r"\(", alltext):
+        print("НЕТ ПРОЦЕДУРЫ", name); bad += 1
 print("ПРОВЕРКА ЗАВЕРШЕНА, проблем:", bad)

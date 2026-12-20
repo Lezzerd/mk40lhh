@@ -1,63 +1,69 @@
 // ---------------------------------------------------------------------------
-// РЕЕСТР УЗЛОВ. Раннер видит и трогает ТОЛЬКО ту машинерию, для которой есть
-// подтип /singleton/cyber_node. Вентиляция, грядки, автоматы и прочее сюда не
-// попадают -- их просто нет в Вебе. Новая поддержка = новый подтип (без правок ядра).
+// РЕЕСТР УЗЛОВ. Раннер видит и трогает ТОЛЬКО те объекты, для которых есть подтип
+// /singleton/cyber_node. Вентиляция, грядки, автоматы и прочее сюда не попадают.
+// Узлы -- это /obj (интерком, например, предмет, а не машина). Новая поддержка =
+// новый подтип, без правок ядра.
+// Узел виден только после PING (10 с), после соединения или если на нём прокси.
 // ---------------------------------------------------------------------------
 /singleton/cyber_node
 	var/name = "device"
 	var/desc = "A networked device."
-	/// Состояние иконки в cyberweb.dmi (node_*)
+	/// Состояние иконки в cyberweb.dmi (node_*). У узлов с NID иконки нет: вместо неё подпись.
 	var/glyph = "node_generic"
 	var/color = CYBER_COLOR_NODE
-	/// Какие типы машин покрывает (istype)
 	var/list/machine_types = list()
 	var/list/exclude_types = list()
-	/// При пересечении нескольких узлов побеждает больший priority
 	var/priority = 0
-	/// 1-3: влияет на шанс взлома (Breach)
+	/// 1-3: влияет на шанс установки прокси на этот узел
 	var/security = 1
+	/// Можно ли поставить на узел прокси (консоль или APC)
+	var/proxy_host = FALSE
 
 
-/singleton/cyber_node/proc/matches(obj/machinery/M)
+/singleton/cyber_node/proc/matches(obj/O)
 	for (var/path in exclude_types)
-		if (istype(M, path))
+		if (istype(O, path))
 			return FALSE
 	for (var/path in machine_types)
-		if (istype(M, path))
+		if (istype(O, path))
 			return TRUE
 	return FALSE
 
 
 /// Иконка узла в текущем состоянии.
-/singleton/cyber_node/proc/status_state(obj/machinery/M)
+/singleton/cyber_node/proc/status_state(obj/O)
 	return glyph
 
 
-/// Мёртвый узел (нет питания/сломан): виден, но тускл и недоступен.
-/singleton/cyber_node/proc/is_dead(obj/machinery/M)
-	return M.inoperable()
-
-
-/// null -- можно работать; текст -- причина отказа. breached = узел взломан.
-/singleton/cyber_node/proc/denial(mob/observer/cyberspace/user, obj/machinery/M, breached)
+/// Подпись вместо иконки: NID устройства в сети (мод ntnet, например AL1234), если он есть.
+/// Через vars, чтобы мод собирался и без ntnet.
+/singleton/cyber_node/proc/label(obj/O)
+	if ("NTNet_id" in O.vars)
+		var/id = O.vars["NTNet_id"]
+		if (istext(id) && length(id))
+			return id
 	return null
 
 
-/// Эффекты успешного взлома и его окончания (по умолчанию нет).
-/singleton/cyber_node/proc/on_breach(obj/machinery/M)
-	return
-
-/singleton/cyber_node/proc/on_breach_end(obj/machinery/M)
-	return
+/// Мёртвый узел (нет питания/сломан): виден, но тускл и недоступен.
+/singleton/cyber_node/proc/is_dead(obj/O)
+	var/obj/machinery/M = O
+	return istype(M) && M.inoperable()
 
 
-/// Сама работа с узлом. Для раннера -- тот же путь, что у ИИ.
-/singleton/cyber_node/proc/interact(mob/observer/cyberspace/user, obj/machinery/M)
-	M.attack_ai(user)
+/// null -- можно работать; текст -- причина отказа.
+/singleton/cyber_node/proc/denial(mob/observer/cyberspace/user, obj/O)
+	return null
 
 
-/singleton/cyber_node/proc/describe(obj/machinery/M)
-	return "[name]: [M.name]. [desc] Security rating [security]."
+/// Работа с узлом после соединения. По умолчанию -- тот же путь, что у ИИ.
+/singleton/cyber_node/proc/interact(mob/observer/cyberspace/user, obj/O)
+	O.attack_ai(user)
+
+
+/singleton/cyber_node/proc/describe(obj/O)
+	var/id = label(O)
+	return "[name][id ? " [id]" : ""]: [O.name]. [desc] Security rating [security]."
 
 
 // ---------------------------------------------------------------------------
@@ -70,24 +76,41 @@
 	machine_types = list(/obj/machinery/door/airlock, /obj/machinery/door/blast)
 	security = 2
 
-/singleton/cyber_node/gateway/status_state(obj/machinery/M)
-	var/obj/machinery/door/D = M
+/singleton/cyber_node/gateway/status_state(obj/O)
+	var/obj/machinery/door/D = O
 	return D.density ? "node_door" : "node_door_open"
 
-/singleton/cyber_node/gateway/denial(mob/observer/cyberspace/user, obj/machinery/M, breached)
-	if (breached)
-		return null
-	var/obj/machinery/door/airlock/A = M
-	if (istype(A) && !A.canAIControl())
-		return "Connection refused: the gateway's network link is severed."
 
-
+// Камера: сессия переносит зрение раннера на камеру
 /singleton/cyber_node/optic
 	name = "Optic"
-	desc = "A camera."
+	desc = "A camera. A link lets you look through it."
 	glyph = "node_camera"
 	machine_types = list(/obj/machinery/camera)
 	security = 1
+
+/singleton/cyber_node/optic/is_dead(obj/O)
+	var/obj/machinery/camera/C = O
+	return !C.can_use()
+
+/singleton/cyber_node/optic/interact(mob/observer/cyberspace/user, obj/O)
+	user.start_device_session(O)
+
+
+// Интерком: слух вокруг него и речь через него
+/singleton/cyber_node/intercom
+	name = "Intercom"
+	desc = "An intercom. A link lets you hear its surroundings and speak through it."
+	glyph = "node_intercom"
+	machine_types = list(/obj/item/device/radio/intercom)
+	security = 1
+
+/singleton/cyber_node/intercom/is_dead(obj/O)
+	var/obj/item/device/radio/intercom/I = O
+	return !I.on
+
+/singleton/cyber_node/intercom/interact(mob/observer/cyberspace/user, obj/O)
+	user.start_device_session(O)
 
 
 /singleton/cyber_node/sentry
@@ -100,41 +123,26 @@
 
 /singleton/cyber_node/terminal
 	name = "Terminal"
-	desc = "A computer console."
+	desc = "A computer console. Can host a proxy."
 	glyph = "node_console"
 	machine_types = list(/obj/machinery/computer)
 	security = 2
+	proxy_host = TRUE
 
 
 /singleton/cyber_node/apc
 	name = "Power node"
-	desc = "An area power controller."
+	desc = "An area power controller. A proxy here covers the whole compartment."
 	glyph = "node_power"
 	machine_types = list(/obj/machinery/power/apc)
 	security = 2
-	/// Какое значение locked было до взлома (apc -> locked)
-	var/list/saved_lock = list()
+	proxy_host = TRUE
 
-/singleton/cyber_node/apc/denial(mob/observer/cyberspace/user, obj/machinery/M, breached)
-	if (breached)
-		return null
-	var/obj/machinery/power/apc/A = M
-	if (A.aidisabled)
-		return "Connection refused: remote control is disabled."
+// Запертый APC не пускает не-силикона: открыть его можно, только поставив прокси на него самого
+/singleton/cyber_node/apc/denial(mob/observer/cyberspace/user, obj/O)
+	var/obj/machinery/power/apc/A = O
 	if (A.locked && !A.emagged)
-		return "Control panel is locked. A breach is required."
-
-// Взлом снимает замок панели (иначе APC не пустит не-силикона), по окончании возвращает
-/singleton/cyber_node/apc/on_breach(obj/machinery/M)
-	var/obj/machinery/power/apc/A = M
-	saved_lock[A] = A.locked
-	A.locked = FALSE
-
-/singleton/cyber_node/apc/on_breach_end(obj/machinery/M)
-	var/obj/machinery/power/apc/A = M
-	if (!isnull(saved_lock[A]))
-		A.locked = saved_lock[A]
-		saved_lock -= A
+		return "The control panel is locked. Install a proxy on this APC to open it."
 
 
 /singleton/cyber_node/grid
@@ -151,13 +159,6 @@
 	glyph = "node_alarm"
 	machine_types = list(/obj/machinery/alarm, /obj/machinery/firealarm)
 	security = 1
-
-/singleton/cyber_node/environment/denial(mob/observer/cyberspace/user, obj/machinery/M, breached)
-	if (breached)
-		return null
-	var/obj/machinery/alarm/A = M
-	if (istype(A) && A.aidisabled)
-		return "Connection refused: remote control is disabled."
 
 
 /singleton/cyber_node/switch_node

@@ -60,6 +60,32 @@
 
 
 // ---------------------------------------------------------------------------
+// Глитч-рамка: анимированный оверлей на весь экран (поверх Веба, под кнопками HUD).
+// Спрайт задан в CYBER_GLITCH_W x CYBER_GLITCH_H, поэтому его растягивают на размер вида
+// клиента (fit). Масштаб идёт вокруг центра иконки, отсюда компенсирующий сдвиг.
+// ---------------------------------------------------------------------------
+/obj/screen/cyber_glitch
+	name = ""
+	icon = CYBER_GLITCH_ICON
+	icon_state = "border"
+	screen_loc = "WEST,SOUTH"
+	plane = HUD_PLANE
+	layer = HUD_BASE_LAYER
+	alpha = 200
+	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	var/last_view
+
+/obj/screen/cyber_glitch/proc/fit(client/C)
+	if (!C || C.view == last_view)
+		return
+	last_view = C.view
+	var/list/vs = getviewsize(C.view)
+	var/sx = vs[1] * world.icon_size / CYBER_GLITCH_W
+	var/sy = vs[2] * world.icon_size / CYBER_GLITCH_H
+	transform = matrix(sx, 0, (sx - 1) * CYBER_GLITCH_W / 2, 0, sy, (sy - 1) * CYBER_GLITCH_H / 2)
+
+
+// ---------------------------------------------------------------------------
 // Текстовые панели HUD (maptext)
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_text
@@ -136,6 +162,16 @@
 /obj/screen/cyber_button/exit/Initialize()
 	. = ..()
 	set_look("btn_exit", CYBER_COLOR_NODE, "JACK OUT")
+
+/// Появляется, пока идёт сессия с камерой или интеркомом
+/obj/screen/cyber_button/stop
+	name = "Stop device session"
+	action_id = "stop"
+	screen_loc = "EAST-1,CENTER-1"
+
+/obj/screen/cyber_button/stop/Initialize()
+	. = ..()
+	set_look("btn_stop", CYBER_COLOR_PROXY, "STOP")
 
 /obj/screen/cyber_button/emergency
 	name = "Emergency disconnect"

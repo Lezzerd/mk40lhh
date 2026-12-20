@@ -7,12 +7,12 @@
 	desc = "A cranial cyberdeck: a neural processor with three script bays that lets its owner dive into the Web."
 	action_button_name = "Cyberdeck scripts"
 	augment_slots = AUGMENT_HEAD
-	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE
+	augment_flags = AUGMENT_MECHANICAL | AUGMENT_SCANNABLE
 	origin_tech = list(TECH_DATA = 4, TECH_MAGNET = 3, TECH_ENGINEERING = 3, TECH_ESOTERIC = 2)
 	/// Скрипты в слотах: null или /singleton/cyber_script.
 	var/list/scripts
 	/// Что стоит в слотах при создании деки.
-	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach)
+	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy)
 	var/heat = 0
 	var/max_heat = 100
 	/// Множитель мощности взлома.
@@ -102,6 +102,7 @@
 	script = GET_SINGLETON(script_type)
 	if (!script)
 		return INITIALIZE_HINT_QDEL
+	icon_state = script.chip_state
 	SetName("script chip ([script.name])")
 	desc = "A data chip holding the '[script.name]' script. [script.desc]"
 
@@ -118,8 +119,8 @@
 /obj/item/cyber_script_chip/ping
 	script_type = /singleton/cyber_script/ping
 
-/obj/item/cyber_script_chip/breach
-	script_type = /singleton/cyber_script/breach
+/obj/item/cyber_script_chip/proxy
+	script_type = /singleton/cyber_script/proxy
 
 
 // ---------------------------------------------------------------------------
@@ -131,7 +132,7 @@
 	action_button_name = "Deploy datajack"
 	augment_slots = AUGMENT_ARM
 	item = /obj/item/cyber_datajack
-	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE
+	augment_flags = AUGMENT_MECHANICAL | AUGMENT_SCANNABLE
 	origin_tech = list(TECH_DATA = 3, TECH_MAGNET = 3, TECH_ENGINEERING = 2)
 
 

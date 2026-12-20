@@ -5,11 +5,11 @@
 |---|---|
 | Фон/пол | `void` (тайлится на экран), `floor`, `floor_alt` |
 | ICE | `ice` (обычный), `ice_hard` (усиленный) — анимированные |
-| Узлы | `node_generic` `node_door` `node_door_open` `node_power` `node_camera` `node_turret` `node_console` `node_alarm` `node_comms` `node_switch` `node_aug` |
+| Узлы | `node_generic` `node_door` `node_door_open` `node_power` `node_camera` `node_turret` `node_console` `node_alarm` `node_comms` `node_switch` `node_aug` `node_intercom` `node_proxy` |
 | Актёры | `avatar`, `entry` (точка входа) |
 | Лифты | `elevator_u` `elevator_d` `elevator_ud` |
 | Линии трафика | `line_1` … `line_15` — маска соединений: N=1, S=2, E=4, W=8 |
 | Декор | `mote` `glitch` `sigil` `pillar` `husk` |
 | Эффекты | `ping` (кольцо; масштабируется кодом), `beacon` (красный маячок в реальном мире), `dust` |
-| HUD | `btn_frame` `btn_ping` `btn_breach` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
-| Предметы | `chip` (чип скрипта), `datajack` |
+| HUD | `btn_frame` `btn_ping` `btn_proxy` `btn_stop` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
+| Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов), `datajack` |

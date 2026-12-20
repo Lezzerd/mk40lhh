@@ -97,6 +97,15 @@ def g_comms(d):
     d.arc([9, 5, 23, 19], 200, 340, fill=A(255)); d.arc([5, 1, 27, 23], 210, 330, fill=A(200))
 def g_switch(d):
     d.rectangle([9, 13, 23, 19], outline=A(255), width=1); d.rectangle([17, 14, 22, 18], fill=A(255))
+def g_intercom(d):
+    d.rectangle([10, 9, 22, 23], outline=A(255), width=2)
+    for y in (13, 16, 19): d.line([(13, y), (19, y)], fill=A(220))
+    d.point((16, 21), fill=A(255))
+def g_proxy(d):
+    d.ellipse([12, 12, 20, 20], outline=A(255), width=2)
+    d.line([(16, 5), (16, 11)], fill=A(255)); d.line([(16, 21), (16, 27)], fill=A(255))
+    d.line([(5, 16), (11, 16)], fill=A(255)); d.line([(21, 16), (27, 16)], fill=A(255))
+    d.point((16, 16), fill=A(255))
 def g_aug(d):
     d.polygon([(16, 7), (25, 16), (16, 25), (7, 16)], fill=A(255))
     d.line([(16, 11), (16, 21)], fill=(0, 0, 0, 255)); d.line([(11, 16), (21, 16)], fill=(0, 0, 0, 255))
@@ -104,7 +113,7 @@ def g_aug(d):
 for nm, fn in [("node_generic", g_generic), ("node_door", g_door), ("node_door_open", g_door_open),
                ("node_power", g_power), ("node_camera", g_camera), ("node_turret", g_turret),
                ("node_console", g_console), ("node_alarm", g_alarm), ("node_comms", g_comms),
-               ("node_switch", g_switch), ("node_aug", g_aug)]:
+               ("node_switch", g_switch), ("node_aug", g_aug), ("node_intercom", g_intercom), ("node_proxy", g_proxy)]:
     fr = []
     for f in range(4):
         im, d = new()
@@ -258,8 +267,12 @@ def btn(glyph=None, alert=False):
 def b_ping(d):
     for r in (4, 8, 12): d.arc([16 - r, 20 - r, 16 + r, 20 + r], 200, 340, fill=A(255))
     d.point((16, 20), fill=A(255))
-def b_breach(d):
-    d.polygon([(18, 5), (9, 18), (15, 18), (13, 27), (23, 13), (17, 13)], fill=A(255))
+def b_proxy(d):
+    d.ellipse([12, 12, 20, 20], outline=A(255), width=2)
+    for r in (7, 11): d.arc([16 - r, 16 - r, 16 + r, 16 + r], 300, 60, fill=A(200)); d.arc([16 - r, 16 - r, 16 + r, 16 + r], 120, 240, fill=A(200))
+    d.point((16, 16), fill=A(255))
+def b_stop(d):
+    d.rectangle([9, 9, 22, 22], fill=A(255))
 def b_empty(d):
     for k in range(7, 25, 4):
         d.point((k, 7), fill=A(120)); d.point((k, 24), fill=A(120)); d.point((7, k), fill=A(120)); d.point((24, k), fill=A(120))
@@ -273,7 +286,7 @@ def b_script(d):
     d.rectangle([9, 7, 23, 25], outline=A(255), width=1)
     for y in (11, 15, 19): d.line([(12, y), (20, y)], fill=A(200))
 add("btn_frame", [btn()])
-add("btn_ping", [btn(b_ping)]); add("btn_breach", [btn(b_breach)]); add("btn_empty", [btn(b_empty)])
+add("btn_ping", [btn(b_ping)]); add("btn_proxy", [btn(b_proxy)]); add("btn_stop", [btn(b_stop)]); add("btn_empty", [btn(b_empty)])
 add("btn_exit", [btn(b_exit)]); add("btn_emerg", [btn(b_emerg)]); add("btn_script", [btn(b_script)])
 
 
@@ -284,6 +297,16 @@ for y in (11, 15, 19): d.line([(12, y), (19, y)], fill=A(190))
 for x in (11, 14, 17, 20): d.line([(x, 24), (x, 28)], fill=A(255))
 d.point((20, 10), fill=A(255))
 add("chip", [im])
+for nm, mark in (("chip_ping", "ping"), ("chip_proxy", "proxy")):
+    im2, d2 = new()
+    d2.rectangle([9, 8, 22, 24], outline=A(255), width=1)
+    for x in (11, 14, 17, 20): d2.line([(x, 24), (x, 28)], fill=A(255))
+    if mark == "ping":
+        for r in (3, 6, 9): d2.arc([15.5 - r, 18 - r, 15.5 + r, 18 + r], 200, 340, fill=A(255))
+    else:
+        d2.ellipse([13, 12, 18, 17], outline=A(255)); d2.line([(15.5, 9), (15.5, 11)], fill=A(255)); d2.line([(15.5, 18), (15.5, 21)], fill=A(255))
+        d2.line([(11, 14.5), (13, 14.5)], fill=A(255)); d2.line([(18, 14.5), (20, 14.5)], fill=A(255))
+    add(nm, [im2])
 
 im, d = new()
 d.arc([5, 5, 27, 27], 20, 300, fill=A(220), width=2)

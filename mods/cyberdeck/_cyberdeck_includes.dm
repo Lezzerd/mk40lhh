@@ -7,6 +7,8 @@
 #include "code\web_channels.dm"
 #include "code\web_decor.dm"
 #include "code\web_render.dm"
+#include "code\proxy.dm"
+#include "code\devices.dm"
 #include "code\scripts.dm"
 #include "code\avatar.dm"
 #include "code\hacking.dm"

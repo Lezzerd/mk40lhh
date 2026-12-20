@@ -14,9 +14,18 @@
 	var/list/guards = list()
 	/// turf -> list(UP = turf, DOWN = turf): лифты, найденные при использовании
 	var/list/pads = list()
-	/// "z" -> результат build_lines()
-	var/list/line_cache = list()
-	var/list/line_busy = list()
+	// --- ОБЩЕЕ состояние Веба: его одинаково видят все раннеры ---
+	/// obj -> list(начало, конец): раскрытые пингом узлы (пинг любого раннера виден всем)
+	var/list/revealed = list()
+	/// Активные магистрали связи и их индекс по тайлам (turf -> list(stream -> маска))
+	var/list/streams = list()
+	var/list/stream_index = list()
+	/// Установленные прокси; area -> TRUE для отсеков под прокси APC
+	var/list/proxies = list()
+	var/list/proxied_areas = list()
+	/// Подключённые к Вебу аватары
+	var/list/runners = list()
+	var/stream_loop = FALSE
 	/// typepath машины -> /singleton/cyber_node или FALSE
 	var/list/node_cache = list()
 	/// area -> /singleton/cyber_channel или FALSE
@@ -170,14 +179,14 @@
 // ---------------------------------------------------------------------------
 // Реестры
 // ---------------------------------------------------------------------------
-/singleton/cyber_web/proc/node_for(obj/machinery/M)
-	var/key = M.type
+/singleton/cyber_web/proc/node_for(obj/O)
+	var/key = O.type
 	var/found = node_cache[key]
 	if (!isnull(found))
 		return found ? found : null
 	var/singleton/cyber_node/best
 	for (var/singleton/cyber_node/N in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_node))
-		if (N.matches(M) && (!best || N.priority > best.priority))
+		if (N.matches(O) && (!best || N.priority > best.priority))
 			best = N
 	node_cache[key] = best ? best : FALSE
 	return best
@@ -210,144 +219,193 @@
 
 
 // ---------------------------------------------------------------------------
-// Линии коммуникационного трафика.
-// Для палубы z: от "магистрали" (хаб телекомма, иначе центр палубы) по кратчайшим
-// путям (BFS по проходимым тайлам) к якорю каждого отдела. Общие участки идут
-// параллельными полосами разных цветов. Строится один раз на палубу.
+// ОБЩЕЕ СОСТОЯНИЕ. Раскрытие узлов, прокси, магистрали и список раннеров живут
+// здесь, а не в аватаре: любой раннер видит то же, что и остальные.
 // ---------------------------------------------------------------------------
-/// Возвращает list("masks" = (turf -> (индекс канала -> маска направлений)), "origin" = turf)
-/// или null, пока линии для палубы ещё строятся (первый запрос запускает фоновую генерацию,
-/// чтобы не подвешивать вызывающего: BFS по палубе может уступать тик через CHECK_TICK).
-/singleton/cyber_web/proc/lines_for(z)
-	var/key = "[z]"
-	if (!isnull(line_cache[key]))
-		return line_cache[key] ? line_cache[key] : null
-	if (!line_busy[key])
-		line_busy[key] = TRUE
-		spawn (0)
-			generate_lines(z)
-	return null
+/// Раскрыть узел на промежуток [start, end] (тики мирового времени).
+/singleton/cyber_web/proc/reveal(obj/O, start, end)
+	var/list/R = revealed[O]
+	if (R)
+		R[1] = min(R[1], start)
+		R[2] = max(R[2], end)
+	else
+		revealed[O] = list(start, end)
+
+/singleton/cyber_web/proc/is_revealed(obj/O)
+	var/list/R = revealed[O]
+	return R && world.time >= R[1] && world.time < R[2]
+
+/// Конец показа узла, 0 если он не раскрыт.
+/singleton/cyber_web/proc/reveal_end(obj/O)
+	var/list/R = revealed[O]
+	return (R && world.time >= R[1] && world.time < R[2]) ? R[2] : 0
 
 
-/singleton/cyber_web/proc/generate_lines(z)
-	var/key = "[z]"
-	var/list/result = build_lines(z)
-	line_cache[key] = result ? result : FALSE
-	line_busy -= key
+/singleton/cyber_web/proc/register_runner(mob/observer/cyberspace/C)
+	runners |= C
+	if (!stream_loop)
+		stream_loop = TRUE
+		addtimer(new Callback(src, PROC_REF(stream_tick)), 1)
+
+/singleton/cyber_web/proc/unregister_runner(mob/observer/cyberspace/C)
+	runners -= C
+	for (var/datum/cyber_proxy/P in proxies.Copy())
+		if (P.owner == C)
+			remove_proxy(P)
 
 
-/singleton/cyber_web/proc/build_lines(z)
-	var/list/channels = GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_channel)
-	var/list/walkable = list()
-	var/list/by_channel = list()
-	var/min_x = 255
-	var/max_x = 0
-	var/min_y = 255
-	var/max_y = 0
-	var/count = 0
-	for (var/turf/T in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
-		count++
-		if (!(count % 3000))
-			CHECK_TICK
-		if (!can_enter(T))
-			continue
-		walkable[T] = TRUE
-		min_x = min(min_x, T.x)
-		max_x = max(max_x, T.x)
-		min_y = min(min_y, T.y)
-		max_y = max(max_y, T.y)
-		var/singleton/cyber_channel/C = channel_for(T.loc)
-		if (C)
-			var/list/L = by_channel[C]
-			if (!L)
-				L = list()
-				by_channel[C] = L
-			L += T
-	if (!length(walkable))
-		return null
-
-	// Магистраль: хаб телекомма на палубе или центр проходимой области
-	var/target_x = (min_x + max_x) / 2
-	var/target_y = (min_y + max_y) / 2
-	for (var/obj/machinery/telecomms/hub/H as anything in SSmachines.get_machinery_of_type(/obj/machinery/telecomms/hub))
-		if (H.z == z)
-			target_x = H.x
-			target_y = H.y
-			break
-	var/turf/origin = nearest_in(walkable, target_x, target_y)
-	if (!origin)
-		return null
-
-	// BFS от магистрали
-	var/list/parent = list()
-	var/list/queue = list(origin)
-	parent[origin] = origin
-	var/head = 1
-	while (head <= length(queue))
-		var/turf/cur = queue[head]
-		head++
-		for (var/d in GLOB.cardinal)
-			var/turf/nb = get_step(cur, d)
-			if (nb && !parent[nb] && walkable[nb])
-				parent[nb] = cur
-				queue += nb
-		if (!(head % 1500))
-			CHECK_TICK
-
-	// Пути к якорям отделов
-	var/list/masks = list()
-	var/idx = 0
-	for (var/singleton/cyber_channel/C in channels)
-		idx++
-		var/list/tiles = by_channel[C]
-		if (!length(tiles))
-			continue
-		var/sx = 0
-		var/sy = 0
-		for (var/turf/T in tiles)
-			sx += T.x
-			sy += T.y
-		var/turf/anchor
-		var/best = 1e9
-		var/cx = sx / length(tiles)
-		var/cy = sy / length(tiles)
-		for (var/turf/T in tiles)
-			if (!parent[T])
-				continue
-			var/dist = (T.x - cx) ** 2 + (T.y - cy) ** 2
-			if (dist < best)
-				best = dist
-				anchor = T
-		if (!anchor)
-			continue
-		var/turf/cur = anchor
-		var/guard = 0
-		while (cur != origin && guard < 4000)
-			guard++
-			var/turf/prev = parent[cur]
-			if (!prev)
+// ---------------------------------------------------------------------------
+// Прокси
+// ---------------------------------------------------------------------------
+/singleton/cyber_web/proc/add_proxy(datum/cyber_proxy/P)
+	// лимит на раннера: самый старый прокси снимается
+	var/mine = 0
+	for (var/datum/cyber_proxy/X in proxies)
+		if (X.owner == P.owner)
+			mine++
+	if (mine >= CYBER_PROXY_LIMIT)
+		for (var/datum/cyber_proxy/X in proxies)
+			if (X.owner == P.owner)
+				remove_proxy(X)
 				break
-			var/step_dir = get_dir(cur, prev)
-			add_mask(masks, cur, idx, step_dir)
-			add_mask(masks, prev, idx, reverse_direction(step_dir))
-			cur = prev
-	return list("masks" = masks, "origin" = origin)
+	proxies += P
+	if (P.area)
+		proxied_areas[P.area] = TRUE
+
+/singleton/cyber_web/proc/remove_proxy(datum/cyber_proxy/P)
+	proxies -= P
+	if (P.area)
+		var/still = FALSE
+		for (var/datum/cyber_proxy/X in proxies)
+			if (X.area == P.area)
+				still = TRUE
+		if (!still)
+			proxied_areas -= P.area
+	qdel(P)
+
+/// Прокси, который накрывает объект (null, если такого нет).
+/singleton/cyber_web/proc/proxy_covering(obj/O)
+	for (var/datum/cyber_proxy/P in proxies)
+		if (P.covers(O))
+			return P
+
+/singleton/cyber_web/proc/proxy_on(obj/target)
+	for (var/datum/cyber_proxy/P in proxies)
+		if (P.target == target)
+			return P
 
 
-/singleton/cyber_web/proc/add_mask(list/masks, turf/T, idx, step_dir)
-	var/list/m = masks[T]
-	if (!m)
-		m = list()
-		masks[T] = m
-	m[idx] = m[idx] | step_dir
+// ---------------------------------------------------------------------------
+// Магистрали связи: редкие, случайные, живут около минуты и появляются заново
+// в других местах. Цвет -- отдел: по области старта (иначе случайный отдел).
+// Менеджер работает, только пока в Вебе есть раннеры.
+// ---------------------------------------------------------------------------
+/datum/cyber_stream
+	var/singleton/cyber_channel/channel
+	/// turf -> маска направлений (N=1 S=2 E=4 W=8)
+	var/list/tiles = list()
+	var/expire = 0
+	var/z = 0
+	/// пиксельное смещение полосы канала
+	var/lane = 0
 
 
-/singleton/cyber_web/proc/nearest_in(list/assoc, x, y)
-	var/turf/best
-	var/best_d = 1e9
-	for (var/turf/T in assoc)
-		var/d = (T.x - x) ** 2 + (T.y - y) ** 2
-		if (d < best_d)
-			best_d = d
-			best = T
-	return best
+/singleton/cyber_web/proc/stream_tick()
+	// истёкшие раскрытия и прокси
+	for (var/obj/O in revealed.Copy())
+		var/list/R = revealed[O]
+		if (QDELETED(O) || R[2] < world.time)
+			revealed -= O
+	for (var/datum/cyber_proxy/P in proxies.Copy())
+		if (P.expire < world.time || QDELETED(P.target) || QDELETED(P.owner))
+			remove_proxy(P)
+	for (var/datum/cyber_stream/S in streams.Copy())
+		if (S.expire <= world.time)
+			drop_stream(S)
+
+	for (var/mob/observer/cyberspace/C in runners.Copy())
+		if (QDELETED(C))
+			runners -= C
+	if (!length(runners))
+		stream_loop = FALSE
+		for (var/datum/cyber_stream/S in streams.Copy())
+			drop_stream(S)
+		return
+
+	var/list/active_z = list()
+	for (var/mob/observer/cyberspace/C in runners)
+		active_z["[C.z]"] = C.z
+	for (var/key in active_z)
+		var/zlevel = active_z[key]
+		var/count = 0
+		for (var/datum/cyber_stream/S in streams)
+			if (S.z == zlevel)
+				count++
+		if (count < CYBER_STREAM_MAX_PER_Z && prob(count ? 30 : 100))
+			spawn_stream(zlevel)
+	addtimer(new Callback(src, PROC_REF(stream_tick)), CYBER_STREAM_TICK)
+
+
+/singleton/cyber_web/proc/spawn_stream(zlevel)
+	var/turf/start
+	for (var/attempt = 1 to 40)
+		var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), zlevel)
+		if (T && can_enter(T))
+			start = T
+			break
+	if (!start)
+		return
+	var/list/channels = GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_channel)
+	var/singleton/cyber_channel/C = channel_for(start.loc)
+	if (!C)
+		C = pick(channels)
+
+	// случайное блуждание: чаще идём прямо, иногда поворачиваем
+	var/list/tiles = list()
+	var/turf/cur = start
+	var/heading = pick(GLOB.cardinal)
+	var/length_goal = rand(CYBER_STREAM_LEN_MIN, CYBER_STREAM_LEN_MAX)
+	tiles[cur] = 0
+	for (var/step_n = 1 to length_goal)
+		var/turf/next
+		var/next_dir
+		for (var/attempt = 1 to 5)
+			var/d = (attempt == 1 && prob(70)) ? heading : pick(GLOB.cardinal)
+			var/turf/N = get_step(cur, d)
+			if (N && can_enter(N) && isnull(tiles[N]))
+				next = N
+				next_dir = d
+				break
+		if (!next)
+			break
+		tiles[cur] = tiles[cur] | next_dir
+		tiles[next] = reverse_direction(next_dir)
+		heading = next_dir
+		cur = next
+	if (length(tiles) < 4)
+		return
+
+	var/datum/cyber_stream/S = new
+	S.channel = C
+	S.tiles = tiles
+	S.z = zlevel
+	S.expire = world.time + CYBER_STREAM_LIFETIME + rand(-100, 100)
+	S.lane = C.lane_offset(channel_index(C), length(channels))
+	streams += S
+	for (var/turf/T in tiles)
+		var/list/idx = stream_index[T]
+		if (!idx)
+			idx = list()
+			stream_index[T] = idx
+		idx[S] = tiles[T]
+
+
+/singleton/cyber_web/proc/drop_stream(datum/cyber_stream/S)
+	streams -= S
+	for (var/turf/T in S.tiles)
+		var/list/idx = stream_index[T]
+		if (idx)
+			idx -= S
+			if (!length(idx))
+				stream_index -= T
+	qdel(S)

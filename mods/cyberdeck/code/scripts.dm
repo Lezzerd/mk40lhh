@@ -1,13 +1,14 @@
 // ---------------------------------------------------------------------------
 // СКРИПТЫ КИБЕРДЕКИ. Три слота; каждый слот хранит /singleton/cyber_script.
-// Новый скрипт = новый подтип + (опционально) чип /obj/item/cyber_script_chip.
+// Новый скрипт = новый подтип + (опционально) подтип чипа.
 // Нагрев (heat) -- ресурс деки: растёт от скриптов, остывает со временем.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script
 	var/name = "script"
 	var/desc = "Does something."
-	/// Иконка кнопки (btn_*)
+	/// Иконки: кнопка HUD (btn_*) и предмет-чип (chip_*)
 	var/glyph = "btn_script"
+	var/chip_state = "chip"
 	var/heat = 10
 	var/cooldown = 5 SECONDS
 	/// Требует клика по цели после "взвода" кнопки
@@ -21,11 +22,12 @@
 	return
 
 
-// PING: расходящаяся волна, выявляющая устройства вокруг -- в том числе за ICE.
+// PING: расходящаяся волна раскрывает устройства вокруг на 10 секунд (видно ВСЕМ раннерам)
 /singleton/cyber_script/ping
 	name = "PING"
-	desc = "Emits a sweep that reveals nearby devices, even behind ICE, for a short time."
+	desc = "Sweeps the area and reveals every networked device in reach for ten seconds."
 	glyph = "btn_ping"
+	chip_state = "chip_ping"
 	heat = 8
 	cooldown = 8 SECONDS
 
@@ -33,59 +35,68 @@
 	user.do_ping()
 
 
-// BREACH: агрессивное подключение к обнаруженному устройству. Шумно: искры и
-// маячки в реальном мире, запись в журнал IDS, риск для деки при провале.
-/singleton/cyber_script/breach
-	name = "BREACH"
-	desc = "Aggressively forces a connection to a detected device. Loud: sparks and beacons appear on the real device."
-	glyph = "btn_breach"
+// PROXY: ставит прокси на консоль или APC; прокси открывает возможность соединений
+/singleton/cyber_script/proxy
+	name = "PROXY"
+	desc = "Installs a relay on a console or an APC. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
+	glyph = "btn_proxy"
+	chip_state = "chip_proxy"
 	heat = 25
 	cooldown = 20 SECONDS
 	targeted = TRUE
 
-/singleton/cyber_script/breach/can_use(mob/observer/cyberspace/user, atom/target)
-	var/obj/machinery/M = target
-	if (!istype(M) || !user.shown_nodes[M])
-		return "BREACH needs a visible or detected device as its target."
-	if (user.breach_target)
-		return "A breach is already in progress."
-	if (user.breached[M] > world.time)
-		return "That device is already breached."
-	if (get_dist(user, M) > CYBER_BREACH_RANGE)
-		return "Target is out of range."
+/singleton/cyber_script/proxy/can_use(mob/observer/cyberspace/user, atom/target)
+	var/obj/O = target
+	if (!istype(O))
+		return "PROXY needs a console or an APC as its target."
+	var/singleton/cyber_node/N = user.web.node_for(O)
+	if (!N || !N.proxy_host)
+		return "PROXY can only be installed on a console or an APC."
+	if (user.web.proxy_on(O))
+		return "That device already hosts a proxy."
+	if (!user.web.is_revealed(O) && !(user.linked[O] > world.time))
+		return "The target is hidden. PING first."
+	if (user.job_target)
+		return "A proxy is already being installed."
+	if (user.z != O.z || get_dist(user, O) > CYBER_PROXY_RANGE)
+		return "The target is out of range."
 	return null
 
-/singleton/cyber_script/breach/use(mob/observer/cyberspace/user, atom/target)
-	user.begin_breach(target)
+/singleton/cyber_script/proxy/use(mob/observer/cyberspace/user, atom/target)
+	user.begin_proxy(target)
 
 
 // ---------------------------------------------------------------------------
-// PING (аватар)
+// PING (аватар): волну видят все раннеры поблизости
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/do_ping()
 	var/turf/T = get_turf(src)
 	var/found = 0
-	for (var/obj/machinery/M in range(CYBER_PING_RANGE, T))
-		if (!isturf(M.loc) || !web.node_for(M))
+	for (var/obj/O in range(CYBER_PING_RANGE, T))
+		if (!isturf(O.loc) || !web.node_for(O))
 			continue
-		detected[M] = world.time + CYBER_DETECT_TIME
+		var/delay = get_dist(src, O)   // узлы проявляются, когда до них доходит волна
+		web.reveal(O, world.time + delay, world.time + delay + CYBER_DETECT_TIME)
 		found++
-	// кольцо-волна (клиентский эффект)
-	if (client)
-		var/image/I = image(CYBER_ICON, T, "ping")
-		I.plane = CYBER_PLANE_WEB
-		I.layer = CYBER_LAYER_FX
-		I.color = CYBER_COLOR_PING
-		I.alpha = 220
-		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
-		client.images += I
-		store_fx += I
-		animate(I, transform = matrix(CYBER_PING_RANGE * 2, 0, 0, 0, CYBER_PING_RANGE * 2, 0), alpha = 0, time = 14, easing = SINE_EASING)
-		addtimer(new Callback(src, PROC_REF(drop_fx), I), 16)
+	for (var/mob/observer/cyberspace/C in web.runners)
+		C.show_ping_fx(T)
 	to_chat(src, SPAN_NOTICE("PING: [found] device\s answered."))
-	refresh_view(TRUE)
+	addtimer(new Callback(src, PROC_REF(refresh_view), TRUE), 3)
 
+/mob/observer/cyberspace/proc/show_ping_fx(turf/T)
+	if (!client || web_suspended || T.z != z || get_dist(src, T) > CYBER_PING_RANGE * 2)
+		return
+	var/image/I = image(CYBER_ICON, T, "ping")
+	I.plane = CYBER_PLANE_WEB
+	I.layer = CYBER_LAYER_FX
+	I.color = CYBER_COLOR_PING
+	I.alpha = 220
+	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+	client.images += I
+	store_fx += I
+	animate(I, transform = matrix(CYBER_PING_RANGE * 2, 0, 0, 0, CYBER_PING_RANGE * 2, 0), alpha = 0, time = 14, easing = SINE_EASING)
+	addtimer(new Callback(src, PROC_REF(drop_fx), I), 16)
 
 /mob/observer/cyberspace/proc/drop_fx(image/I)
 	if (client)
@@ -94,123 +105,31 @@
 
 
 // ---------------------------------------------------------------------------
-// BREACH (аватар)
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/begin_breach(obj/machinery/M)
-	var/singleton/cyber_node/N = web.node_for(M)
-	if (!N)
-		return
-	breach_target = M
-	breach_steps = 0
-	var/obj/effect/cyber_beacon/B = new (get_turf(M), M)
-	beacons[M] = B
-	M.visible_message(SPAN_WARNING("\The [M] flickers as something probes it!"))
-	cyber_sparks(M, 2)
-	if (ntnet_global)
-		ntnet_global.add_log_with_ids_check("Unauthorized low-level handshake attempt on [M.name].")
-	to_chat(src, SPAN_NOTICE("<b>BREACH</b> started on [N.name] \"[M.name]\". Stay within range."))
-
-
-/mob/observer/cyberspace/proc/abort_breach(reason)
-	var/obj/machinery/M = breach_target
-	breach_target = null
-	breach_steps = 0
-	if (reason)
-		to_chat(src, SPAN_WARNING(reason))
-	if (M)
-		end_beacon(M, 5 SECONDS)
-
-
-/mob/observer/cyberspace/proc/process_breach()
-	var/obj/machinery/M = breach_target
-	if (!M)
-		return
-	if (QDELETED(M) || M.z != z || get_dist(src, M) > CYBER_BREACH_RANGE)
-		abort_breach("Breach aborted: the link to the device was lost.")
-		return
-	breach_steps++
-	if (!(breach_steps % 2))
-		cyber_sparks(M, 2)
-	if (breach_steps >= CYBER_BREACH_STEPS)
-		finish_breach()
-
-
-/mob/observer/cyberspace/proc/finish_breach()
-	var/obj/machinery/M = breach_target
-	breach_target = null
-	breach_steps = 0
-	var/singleton/cyber_node/N = web.node_for(M)
-	if (!N)
-		end_beacon(M, 3 SECONDS)
-		return
-	var/chance = 80 - N.security * 12 - round(deck.heat / 5)
-	chance = clamp(round(chance * deck.hack_power), 15, 92)
-	if (prob(chance))
-		breached[M] = world.time + CYBER_BREACH_HOLD
-		N.on_breach(M)
-		cyber_sparks(M, 4)
-		to_chat(src, SPAN_NOTICE("<b>BREACH SUCCESSFUL.</b> You have full access to \"[M.name]\" for [CYBER_BREACH_HOLD / 10] seconds."))
-	else
-		deck.take_internal_damage(rand(3, 8))
-		deck.heat = min(deck.max_heat, deck.heat + 10)
-		cyber_sparks(M, 5)
-		to_chat(src, SPAN_DANGER("<b>BREACH FAILED.</b> Counter-pulse scorches your deck."))
-		end_beacon(M, 15 SECONDS)
-
-
-/// Убрать маячок (с задержкой, чтобы след взлома оставался заметен).
-/mob/observer/cyberspace/proc/end_beacon(obj/machinery/M, delay)
-	var/obj/effect/cyber_beacon/B = beacons[M]
-	beacons -= M
-	if (B && !QDELETED(B))
-		QDEL_IN(B, delay)
-
-
-/// Снять истёкшие взломы.
-/mob/observer/cyberspace/proc/expire_breaches(force = FALSE)
-	for (var/obj/machinery/M in breached.Copy())
-		if (force || breached[M] < world.time)
-			breached -= M
-			var/singleton/cyber_node/N = web.node_for(M)
-			if (N && !QDELETED(M))
-				N.on_breach_end(M)
-			end_beacon(M, force ? 8 SECONDS : 3 SECONDS)
-			if (!force)
-				to_chat(src, SPAN_WARNING("Connection to \"[M.name]\" has timed out."))
-
-
-// ---------------------------------------------------------------------------
-// ЭФФЕКТЫ В РЕАЛЬНОМ МИРЕ: искры и маячок на взламываемом устройстве.
+// ЭФФЕКТЫ В РЕАЛЬНОМ МИРЕ
 // ---------------------------------------------------------------------------
 /proc/cyber_sparks(atom/target, amount = 3)
 	if (QDELETED(target))
 		return
 	sparks(amount, 1, get_turf(target))
 
-
+/// Красная вспышка-маячок на месте брутфорса (живёт недолго)
 /obj/effect/cyber_beacon
 	name = "intrusion beacon"
-	desc = "A flickering red light. Something is breaking into this device."
+	desc = "A flickering red light. Something is hammering at a device here."
 	icon = CYBER_ICON
 	icon_state = "beacon"
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	var/obj/machinery/target
 
-/obj/effect/cyber_beacon/Initialize(mapload, obj/machinery/M)
+/obj/effect/cyber_beacon/Initialize(mapload)
 	. = ..()
-	target = M
 	pixel_y = 6
 	set_light(3, 0.7, "#ff2a2a")
 	pulse()
 
-/obj/effect/cyber_beacon/Destroy()
-	target = null
-	return ..()
-
 /obj/effect/cyber_beacon/proc/pulse()
 	if (QDELETED(src))
 		return
-	animate(src, alpha = 90, time = 4)
-	animate(alpha = 255, time = 4)
-	addtimer(new Callback(src, PROC_REF(pulse)), 8)
+	animate(src, alpha = 90, time = 3)
+	animate(alpha = 255, time = 3)
+	addtimer(new Callback(src, PROC_REF(pulse)), 6)
