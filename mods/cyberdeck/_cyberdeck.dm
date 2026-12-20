@@ -74,7 +74,7 @@
 #define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
 #define CYBER_TAP_TIME          (90 SECONDS)
 #define CYBER_HACK_COOLDOWN     30
-#define CYBER_SCRIPT_SLOTS      3
+#define CYBER_SCRIPT_SLOTS      4
 
 // Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE
 #define CYBER_DRAW_MARGIN       1    // тайлов за краем экрана (чтобы края не "мигали" при шаге)
@@ -88,7 +88,9 @@
 #define CYBER_GLITCH_OVERLAY    FALSE
 
 // Консоль и взлом файрвола (code/console.dm)
-#define CYBER_CONSOLE_LINES     8               // строк в экранной панели консоли
+#define CYBER_CONSOLE_LINES     5               // строк в экранной панели консоли
+#define CYBER_CONSOLE_HISTORY   200             // строк в окне консоли
+#define CYBER_CONSOLE_FADE      (10 SECONDS)    // панель гаснет без новых строк
 #define CYBER_CONSOLE_MAXLEN    160
 #define CYBER_KNOWN_TIME        (3 MINUTES)     // сколько раннер помнит NID увиденного устройства
 #define CYBER_BREACH_STEPS      10              // мягкий BREACH: тиков по CYBER_TICK (= 5 сек)
@@ -104,13 +106,14 @@
 #define CYBER_CUTAWAY_ICON      'mods/cyberdeck/icons/cyber_cutaways.dmi'
 #define CYBER_CUTAWAY_W         320
 #define CYBER_CUTAWAY_H         180
-#define CYBER_CUTAWAY_MIN       (45 SECONDS)
-#define CYBER_CUTAWAY_MAX       (2 MINUTES)
+#define CYBER_CUTAWAY_MIN       (40 SECONDS)   // смена фоновой картинки
+#define CYBER_CUTAWAY_MAX       (90 SECONDS)
+#define CYBER_CUTAWAY_ALPHA     95
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_LOADING_ICON      'mods/cyberdeck/icons/cyber_loading.dmi'
-#define CYBER_LOADING_W         368
-#define CYBER_LOADING_H         520
-#define CYBER_LOADING_TIME      (5 SECONDS)
+#define CYBER_LOADING_W         300
+#define CYBER_LOADING_H         424
+#define CYBER_LOADING_TIME      (7 SECONDS)
 
 // Стиль (code/style.dm)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
@@ -155,6 +158,7 @@
 #define CYBER_COLOR_FLOOR     "#0a7f9c"
 #define CYBER_COLOR_ICE       "#8fe9ff"
 #define CYBER_COLOR_ICE_HARD  "#ffb347"
+#define CYBER_COLOR_ICE_BLACK "#ff2fa0"   // лёд крепости данных
 #define CYBER_COLOR_NODE      "#00e5ff"
 #define CYBER_COLOR_DEAD      "#5d6b78"
 #define CYBER_COLOR_DETECTED  "#c9f4ff"
@@ -174,3 +178,21 @@
 	name = "Кибердека ебать"
 	desc = "Изменения ебать!"
 	author = "ебать"
+
+// Инфопомехи: блуждающие облака шума (entities.dm)
+#define CYBER_NOISE_MAX         4               // сколько облаков вокруг раннера
+#define CYBER_NOISE_RANGE       9               // где они живут (тайлов от раннера)
+#define CYBER_NOISE_STEP        (1.5 SECONDS)   // как часто облако сдвигается
+#define CYBER_NOISE_HIT_COOLDOWN (4 SECONDS)
+
+// Ледокол и крепости данных (fortress.dm)
+#define CYBER_ICE_HP_1          3               // ударов ледокола: обычный лёд
+#define CYBER_ICE_HP_2          5               // укреплённый
+#define CYBER_ICE_HP_3          9               // чёрный лёд крепости
+#define CYBER_ICE_REGROW        (2 MINUTES)     // через сколько разбитый лёд нарастает
+#define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
+#define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу
+#define CYBER_SENTRY_STEP       (0.8 SECONDS)
+#define CYBER_SENTRY_LIFE       (90 SECONDS)
+#define CYBER_SENTRY_HEAT       15              // нагрев деки при касании стража
+#define CYBER_SENTRY_DAMAGE     6               // урон деке при касании стража

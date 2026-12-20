@@ -193,3 +193,124 @@
 		var/datum/cyber_entity/phantom/P = phantom
 		phantom = null
 		qdel(P)
+
+
+// ---------------------------------------------------------------------------
+// ИНФОПОМЕХИ: облака битых пакетов, медленно блуждающие по Вебу. Влетишь в
+// облако -- экран рвут помехи. Видны только своему раннеру, живут рядом с ним.
+// ---------------------------------------------------------------------------
+/datum/cyber_entity/noise
+	var/image/body
+	var/turf/spot
+	var/next_step = 0
+
+/datum/cyber_entity/noise/Destroy()
+	if (runner)
+		runner.noises -= src
+		if (runner.client && body)
+			runner.client.images -= body
+	body = null
+	spot = null
+	return ..()
+
+/datum/cyber_entity/noise/start()
+	if (!runner || !runner.client)
+		return FALSE
+	var/list/candidates = list()
+	for (var/turf/T in runner.visible)
+		var/d = get_dist(runner, T)
+		if (d >= 4 && d <= CYBER_NOISE_RANGE && runner.web.can_enter(T))
+			candidates += T
+	if (!length(candidates))
+		return FALSE
+	spot = pick(candidates)
+	body = image(CYBER_ICON, spot, "glitch")
+	body.plane = CYBER_PLANE_WEB
+	body.layer = CYBER_LAYER_FX - 0.5
+	body.blend_mode = BLEND_ADD
+	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	body.color = pick("#00e5ff", "#ff2fa0", "#9d7bff")
+	var/image/core = image(CYBER_ICON, "glitch")
+	core.transform = matrix(0.6, 0, 0, 0, 0.6, 0)
+	core.color = "#ffffff"
+	core.alpha = 120
+	body.overlays += core
+	body.alpha = 0
+	runner.client.images += body
+	// мерцание и "дыхание" облака; цвет гуляет по палитре Веба
+	animate(body, alpha = 200, transform = matrix(1.2, 0, 0, 0, 0.9, 0), time = 4, loop = -1)
+	animate(alpha = 90, transform = matrix(0.9, 0, 0, 0, 1.25, 0), time = 3)
+	animate(alpha = 170, transform = matrix(1.3, 0, 0, 0, 1.1, 0), time = 2)
+	animate(body, color = "#ff2fa0", time = 15, loop = -1, flags = ANIMATION_PARALLEL)
+	animate(color = "#00e5ff", time = 15)
+	animate(color = "#9d7bff", time = 15)
+	next_step = world.time + CYBER_NOISE_STEP
+	return TRUE
+
+/datum/cyber_entity/noise/tick()
+	if (finished)
+		return
+	if (!runner || !runner.client || !spot || spot.z != runner.z || get_dist(spot, runner) > CYBER_NOISE_RANGE + 4)
+		vanish()
+		return
+	if (world.time >= next_step)
+		next_step = world.time + CYBER_NOISE_STEP + rand(0, 10)
+		var/list/dirs = shuffle(GLOB.cardinal.Copy())
+		for (var/d in dirs)
+			var/turf/N = get_step(spot, d)
+			if (N && runner.web.can_enter(N))
+				var/dx = (spot.x - N.x) * world.icon_size
+				var/dy = (spot.y - N.y) * world.icon_size
+				spot = N
+				body.loc = N
+				body.pixel_x = dx
+				body.pixel_y = dy
+				animate(body, pixel_x = 0, pixel_y = 0, time = CYBER_NOISE_STEP, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
+				break
+	if (get_turf(runner) == spot)
+		runner.noise_hit(src)
+
+/datum/cyber_entity/noise/proc/vanish()
+	finished = TRUE
+	if (body)
+		animate(body, alpha = 0, time = 5, flags = ANIMATION_PARALLEL)
+	QDEL_IN(src, 6)
+
+/mob/observer/cyberspace
+	var/list/noises = list()
+	var/next_noise_hit = 0
+
+/mob/observer/cyberspace/proc/noise_tick()
+	for (var/datum/cyber_entity/noise/N in noises.Copy())
+		N.tick()
+	if (length(noises) < CYBER_NOISE_MAX && prob(25))
+		var/datum/cyber_entity/noise/N = new (src)
+		if (N.start())
+			noises += N
+		else
+			qdel(N)
+
+/// Влетел в облако помех: экран рвёт, звук трещит, облако рассыпается.
+/mob/observer/cyberspace/proc/noise_hit(datum/cyber_entity/noise/N)
+	if (world.time < next_noise_hit)
+		return
+	next_noise_hit = world.time + CYBER_NOISE_HIT_COOLDOWN
+	command_flash()
+	purge_flash()
+	cyber_shake(2, 4)
+	sound_to(src, sound(pick('sound/effects/sparks1.ogg', 'sound/effects/sparks2.ogg', 'sound/effects/sparks3.ogg'), volume = 30))
+	sound_to(src, sound('sound/effects/radio_chatter.ogg', volume = 20))
+	if (N)
+		N.vanish()
+
+/mob/observer/cyberspace/proc/noise_check()
+	var/turf/T = get_turf(src)
+	for (var/datum/cyber_entity/noise/N in noises)
+		if (!N.finished && N.spot == T)
+			noise_hit(N)
+			return
+
+/mob/observer/cyberspace/proc/drop_noises()
+	for (var/datum/cyber_entity/noise/N in noises.Copy())
+		qdel(N)
+	noises.Cut()

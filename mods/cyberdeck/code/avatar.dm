@@ -78,6 +78,7 @@
 	var/list/shown_decor = list()
 	var/list/shown_nodes = list()     // узлы с иконкой
 	var/list/shown_labels = list()    // узлы с NID: подпись вместо иконки
+	var/list/label_text = list()      // ключ подписи -> нарисованный текст
 	var/list/shown_actors = list()
 	var/list/shown_purge = list()     // зона надвигающегося сброса (красная пульсация)
 	var/list/store_fx = list()
@@ -272,6 +273,7 @@
 	var/turf/old = loc
 	forceMove(dest)
 	avatar_trail(old)
+	noise_check()
 	if (world.time >= next_refresh)
 		refresh_view()
 
@@ -313,21 +315,14 @@
 		D.scatter(vsz[1], vsz[2])
 		hud_dust += D
 		client.screen += D
-	hud_banner = new
-	hud_status = new
 	hud_alert = new
 	client.screen += hud_alert
 	hud_exit = new
 	hud_emerg = new
 	hud_stop = new
-	hud_console = new          // консоль вместо панели скриптов
-	client.screen += hud_banner
-	client.screen += hud_status
 	client.screen += hud_exit
 	client.screen += hud_emerg
-	client.screen += hud_console
-	if (length(console_log))
-		hud_console.maptext = jointext(console_log, "<br>")
+	console_hud_show(TRUE)
 
 	setup_style()
 	refresh_view(TRUE)
@@ -361,7 +356,8 @@
 		client.screen -= hud_stop
 		for (var/obj/screen/D in hud_dust)
 			client.screen -= D
-		client.screen -= hud_console
+		console_hud_show(FALSE)
+		close_console_window()
 		remove_web_renderers()
 	for (var/list/store in all_stores())
 		store.Cut()
@@ -378,7 +374,7 @@
 	QDEL_NULL(hud_emerg)
 	QDEL_NULL(hud_stop)
 	QDEL_NULL_LIST(hud_dust)
-	QDEL_NULL(hud_console)
+	QDEL_NULL_LIST(hud_console)
 
 
 /// Создать/обновить image на слое и вернуть его.
@@ -400,7 +396,7 @@
 	return I
 
 
-/// Подпись узла (NID) вместо иконки.
+/// Подпись узла (NID) цифровым шрифтом.
 /mob/observer/cyberspace/proc/place_label(key, obj/at, text, col, alpha_val)
 	var/image/I = shown_labels[key]
 	if (!I)
@@ -408,20 +404,20 @@
 		I.plane = CYBER_PLANE_TEXT   // вне bloom: текст чёткий
 		I.layer = CYBER_LAYER_NODE
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		I.maptext_width = 64
-		I.maptext_height = 12
-		I.maptext_x = -16
-		I.maptext_y = 10
+		I.appearance_flags = PIXEL_SCALE
 		shown_labels[key] = I
+		label_text -= key
 		client.images += I
 		// подпись "проявляется" и потом слегка парит, как голограмма
 		I.alpha = 0
 		animate(I, alpha = alpha_val, time = 4)
 		animate(I, pixel_y = 2, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 		animate(pixel_y = -1, time = 14, easing = SINE_EASING)
-	var/txt = "<center>[cyber_mt("\[[text]\]", col)]</center>"
-	if (I.maptext != txt)
-		I.maptext = txt
+	if (label_text[key] != text)
+		label_text[key] = text
+		cyber_draw_text(I, text, 12)
+	if (I.color != col)
+		I.color = col
 	if (I.alpha != alpha_val)
 		I.alpha = alpha_val
 	return I
@@ -448,6 +444,7 @@
 	update_view_extent()
 	visible = web.compute_visible(T, view_hx, view_hy)
 	sync_tiles()
+	sync_fortresses()
 	sync_nodes()
 	sync_actors(T)
 
@@ -471,12 +468,13 @@
 
 /// Вид льда на ступени близости: list(цвет, альфа). Ближе -- плотнее, ярче и непрозрачнее;
 /// у края экрана лёд тусклый (цвет уходит к фону) и почти прозрачный.
-/mob/observer/cyberspace/proc/ice_look(hard, level)
-	var/key = "ice[hard]-[level]"
+/mob/observer/cyberspace/proc/ice_look(ice, level)
+	var/hard = ice > 1
+	var/key = "ice[ice]-[level]"
 	var/list/look = fade_cache[key]
 	if (!look)
 		var/t = level / CYBER_FADE_STEPS
-		var/base = hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE
+		var/base = (ice > 2) ? CYBER_COLOR_ICE_BLACK : (hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE)
 		var/near_alpha = hard ? 255 : CYBER_ICE_ALPHA_NEAR
 		look = list(
 			BlendRGB(CYBER_COLOR_FAR, base, 0.3 + 0.7 * t),
@@ -521,8 +519,12 @@
 		var/ice = web.ice_level(T)
 		if (ice)
 			keep_ice[T] = TRUE
-			var/list/look = ice_look(ice > 1, level)
-			place(shown_ice, T, T, (ice > 1) ? "ice_hard" : "ice", CYBER_LAYER_ICE, look[1], look[2])
+			var/list/look = ice_look(ice, level)
+			var/col = look[1]
+			var/cracked = web.ice_crack(T)    // 0..1: трещины от ледокола светлеют
+			if (cracked)
+				col = BlendRGB(col, "#ffffff", cracked * 0.6)
+			place(shown_ice, T, T, (ice > 1) ? "ice_hard" : "ice", CYBER_LAYER_ICE, col, look[2])
 			continue
 		if (!web.can_enter(T))
 			continue
@@ -611,9 +613,11 @@
 		var/real_nid = N.label(O)
 		// Раскрытый только пингом узел: иконка -- лишь под курсором. В остальное время
 		// у узла с NID видна подпись, у узла без NID -- маленькая мигающая метка.
-		// Под курсором, у соединённых узлов и хостов прокси -- иконка и NID (для консоли).
+		// Под курсором -- только иконка (NID убирается, чтобы её было видно).
+		// Соединённые узлы и хосты прокси -- иконка и NID (для консоли).
 		var/ping_only = !is_linked && !is_proxy
-		if (ping_only && hover_turf != O.loc)
+		var/hovered = (hover_turf == O.loc)
+		if (ping_only && !hovered)
 			if (real_nid)
 				keep_label[O] = TRUE
 				place_label(O, O, real_nid, col, a)
@@ -622,11 +626,15 @@
 				set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, null), O, "blink", a)
 		else
 			keep_icon[O] = TRUE
-			keep_label[O] = TRUE
 			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
-			place_label(O, O, web.nid_of(O), col, a)
+			if (!hovered)
+				keep_label[O] = TRUE
+				place_label(O, O, web.nid_of(O), col, a)
 	prune(shown_nodes, keep_icon)
 	prune(shown_labels, keep_label)
+	for (var/key in label_text.Copy())
+		if (!shown_labels[key])
+			label_text -= key
 	for (var/O in node_mode.Copy())
 		if (!shown_nodes[O])
 			node_mode -= O
@@ -770,16 +778,24 @@
 
 
 /mob/observer/cyberspace/proc/refresh_cyber_hud()
-	if (!client || !deck || !hud_status)
+	if (!client || !deck)
 		return
 	if (hud_glitch)
 		hud_glitch.fit(client)
 		if (world.time > glitch_flash_until)
 			hud_glitch.alpha = glitch_alpha()
-	hud_status.maptext = cyber_mt(jointext(status_lines(), "<br>"), "#9ff3ff")
+	// На экране -- только то, что требует немедленной реакции; остальное: STATUS в консоли.
 	if (hud_alert)
 		var/datum/cyber_purge/P = web.purge_threat(src)
-		hud_alert.set_alert(P ? "!! ANTIVIRUS PURGE IN [max(0, round((P.fire_at - world.time) / 10))]s - LEAVE THE RED ZONE !!" : null)
+		var/alert
+		if (P)
+			alert = "!! ANTIVIRUS PURGE IN [max(0, round((P.fire_at - world.time) / 10))]s - LEAVE THE RED ZONE !!"
+		else if (deck.heat > deck.max_heat * 0.85)
+			alert = "!! DECK TEMPERATURE CRITICAL !!"
+		else if (session_end - world.time < 1 MINUTES)
+			alert = "!! LINK COLLAPSING - RETURN TO ENTRY !!"
+		hud_alert.set_alert(alert)
+	console_hud_tick()
 
 
 // ---------------------------------------------------------------------------
@@ -1013,6 +1029,8 @@
 		if (prob(45))
 			ice_glint()
 		phantom_tick()
+		noise_tick()
+		sentry_tick()
 		cutaway_tick()
 	forget_stale_devices()
 	refresh_cyber_hud()

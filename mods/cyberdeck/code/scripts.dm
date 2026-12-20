@@ -43,6 +43,40 @@
 	user.do_ping()
 
 
+// ICEBREAKER: бьёт по соседнему блоку льда; блок рассыпается за несколько ударов
+/singleton/cyber_script/icebreaker
+	name = "ICEBREAKER"
+	desc = "A hammer of malformed packets. Cracks an adjacent block of ICE; a few strikes shatter it for a while. Black fortress ICE takes many strikes and raises the alarm."
+	glyph = "btn_script"
+	chip_state = "chip"
+	heat = 4
+	cooldown = 8
+	command = "break"
+	usage = "break \[north|south|east|west\]"
+
+/singleton/cyber_script/icebreaker/console(mob/observer/cyberspace/user, list/args_list)
+	var/direction = user.dir
+	if (length(args_list))
+		var/word = lowertext(args_list[1])
+		var/static/list/short = list("n" = "north", "s" = "south", "e" = "east", "w" = "west", "up" = "north", "down" = "south", "left" = "west", "right" = "east")
+		if (short[word])
+			word = short[word]
+		direction = text2dir(word)
+		if (!(direction in GLOB.cardinal))
+			user.console_error("Usage: break \[north|south|east|west\]")
+			return
+	user.run_script(src, get_step(user, direction))
+
+/singleton/cyber_script/icebreaker/can_use(mob/observer/cyberspace/user, atom/target, mode)
+	var/turf/T = target
+	if (!istype(T) || !user.web.ice_level(T))
+		return "No ICE there. Face a block of ICE (bump into it) or name a direction."
+	return null
+
+/singleton/cyber_script/icebreaker/use(mob/observer/cyberspace/user, atom/target, mode)
+	user.ice_strike(target)
+
+
 // PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения
 /singleton/cyber_script/proxy
 	name = "PROXY"
@@ -56,7 +90,7 @@
 
 /singleton/cyber_script/proxy/console(mob/observer/cyberspace/user, list/args_list)
 	if (!length(args_list) || lowertext(args_list[1]) != "proxy")
-		user.console_error("Usage: install proxy <NID>")
+		user.console_error("Usage: install proxy &lt;NID&gt;")
 		return
 	var/obj/O = user.console_target(args_list, 2)
 	if (O)

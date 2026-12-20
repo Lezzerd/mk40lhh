@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	name = "cyberdeck"
-	desc = "A cranial cyberdeck: a neural processor with three script bays that lets its owner dive into the Web."
+	desc = "A cranial cyberdeck: a neural processor with four script bays that lets its owner dive into the Web."
 	action_button_name = "Cyberdeck scripts"
 	augment_slots = AUGMENT_HEAD
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
@@ -12,7 +12,7 @@
 	/// Скрипты в слотах: null или /singleton/cyber_script.
 	var/list/scripts
 	/// Что стоит в слотах при создании деки.
-	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy, /singleton/cyber_script/breach)
+	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy, /singleton/cyber_script/breach, /singleton/cyber_script/icebreaker)
 	var/heat = 0
 	var/max_heat = 100
 	/// Множитель мощности взлома.
@@ -151,3 +151,6 @@
 
 /obj/item/cyber_script_chip/breach
 	script_type = /singleton/cyber_script/breach
+
+/obj/item/cyber_script_chip/icebreaker
+	script_type = /singleton/cyber_script/icebreaker

@@ -2,7 +2,7 @@
 // КОНСОЛЬ РАННЕРА. Заменяет чат: клавиша T (Say) открывает строку команды.
 // Скрипты деки запускаются только отсюда (панели скриптов больше нет).
 //
-// Встроенные команды: help, scan, connect <NID>, open <NID>, lift up|down,
+// Встроенные команды: help, scan, connect <NID>, open <NID>, access, lift up|down,
 // say <текст>, stop, status, clear, exit, emergency.
 // Команды скриптов объявляет сам скрипт (/singleton/cyber_script: command,
 // usage, console()). ПРАВИЛО: каждый новый скрипт деки получает свою команду.
@@ -14,9 +14,13 @@
 // ---------------------------------------------------------------------------
 
 /mob/observer/cyberspace
-	/// последние строки консоли (уже в HTML)
+	/// строки консоли: list(list(текст HTML, цвет, вид))
 	var/list/console_log = list()
-	var/obj/screen/cyber_text/console/hud_console
+	/// экранная панель: подложка, акцент, рамка, текст
+	var/list/hud_console
+	var/obj/screen/cyber_text/console/hud_console_text
+	var/console_last_print = 0
+	var/console_window = FALSE
 	/// obj -> до какого времени раннер помнит NID устройства
 	var/list/known = list()
 	/// что делает текущая фоновая задача: "proxy" / "breach"
@@ -24,9 +28,8 @@
 
 
 // ---------------------------------------------------------------------------
-// Ввод
+// Ввод: окно-терминал (html/console.html). T (Say) у раннера открывает его вместо чата.
 // ---------------------------------------------------------------------------
-// T (Say) у раннера открывает консоль вместо чата.
 /mob/observer/cyberspace/say_wrapper()
 	open_console()
 
@@ -38,24 +41,160 @@
 /mob/observer/cyberspace/proc/open_console()
 	if (leaving || !client)
 		return
-	var/cmd = input(src, "Type HELP for the command list.", "WEB://[uppertext(ckey)]") as null | text
-	if (!cmd || leaving || QDELETED(src))
+	if (console_window)
+		winset(src, "cyberconsole", "focus=true")
+		to_target(src, output(null, "cyberconsole.browser:cyberFocus"))
 		return
-	run_command(cmd)
+	var/list/lines = list()
+	for (var/list/entry in console_log)
+		lines += "<div[entry[3] ? " class='[entry[3]]'" : ""] style='color:[entry[2]]'>[entry[1]]</div>"
+	var/html = file2text('mods/cyberdeck/html/console.html')
+	html = replacetext(html, "%CKEY%", uppertext(ckey))
+	html = replacetext(html, "%REF%", "\ref[src]")
+	html = replacetext(html, "%LOG%", jointext(lines, ""))
+	show_browser(src, html, "window=cyberconsole;size=600x340;can_minimize=0;can_resize=1")
+	onclose(src, "cyberconsole", src)
+	console_window = TRUE
+	console_hud_tick()
+
+/mob/observer/cyberspace/proc/close_console_window()
+	if (!console_window)
+		return
+	console_window = FALSE
+	if (client)
+		close_browser(src, "window=cyberconsole")
+		winset(src, "mapwindow.map", "focus=true")
+	console_hud_tick()
+
+/mob/observer/cyberspace/Topic(href, list/href_list)
+	if (usr == src)
+		if (href_list["cyber_cmd"])
+			run_command(href_list["cyber_cmd"])
+			return
+		if (href_list["cyber_console_close"])
+			close_console_window()
+			return
+		if (href_list["close"])   // окно закрыто крестиком (onclose)
+			console_window = FALSE
+			console_hud_tick()
+			return
+	return ..()
 
 
-/// Вывод в консоль: в экранную панель и (копией) в чат.
-/mob/observer/cyberspace/proc/console_print(text, col = "#9ff3ff")
-	console_log += cyber_mt(text, col)
-	while (length(console_log) > CYBER_CONSOLE_LINES)
+/// Вывод в консоль: в окно-терминал и в экранную панель. В чат -- только если окно закрыто.
+/mob/observer/cyberspace/proc/console_print(text, col = "#9ff3ff", kind)
+	console_log += list(list(text, col, kind))
+	while (length(console_log) > CYBER_CONSOLE_HISTORY)
 		console_log.Cut(1, 2)
-	if (hud_console)
-		hud_console.maptext = jointext(console_log, "<br>")
-	to_chat(src, "<span style='font-family: monospace; color: [col];'>[text]</span>")
+	console_last_print = world.time
+	if (!client)
+		return
+	if (console_window)
+		to_target(src, output(list2params(list(text, col, kind)), "cyberconsole.browser:cyberLine"))
+	else
+		to_chat(src, "<span style='font-family: monospace; color: [col];'>[kind == "cmd" ? "&gt; " : ""][text]</span>")
+	console_hud_tick(TRUE)
 
 /mob/observer/cyberspace/proc/console_error(text)
 	console_print("!! [text]", CYBER_COLOR_BREACHED)
 	sound_to(src, sound('sound/machines/buzz-two.ogg', volume = 15))
+
+
+// ---------------------------------------------------------------------------
+// Экранная панель: последние строки, старые тусклее; гаснет, если ничего не происходит
+// ---------------------------------------------------------------------------
+/obj/screen/cyber_console_part
+	name = ""
+	icon = null
+	plane = HUD_PLANE
+	layer = HUD_BASE_LAYER
+	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	appearance_flags = NO_CLIENT_COLOR
+
+/// Полупрозрачная тёмная подложка, тайлится на всю панель.
+/proc/cyber_console_bg_icon()
+	var/global/icon/cached
+	if (!cached)
+		var/icon/I = cyber_blank_icon(32)
+		I.DrawBox(rgb(2, 10, 16, 175), 1, 1, 32, 32)
+		for (var/y = 2 to 32 step 3)
+			I.DrawBox(rgb(0, 229, 255, 10), 1, y, 32, y)
+		cached = I
+	return cached
+
+/// Акцент слева: две полосы -- яркая и тусклая.
+/proc/cyber_console_edge_icon()
+	var/global/icon/cached
+	if (!cached)
+		var/icon/I = cyber_blank_icon(32)
+		I.DrawBox(rgb(255, 47, 160, 230), 1, 1, 2, 32)
+		I.DrawBox(rgb(0, 229, 255, 90), 4, 1, 4, 32)
+		cached = I
+	return cached
+
+/// Верхняя кромка: тонкая линия с разрывами.
+/proc/cyber_console_top_icon()
+	var/global/icon/cached
+	if (!cached)
+		var/icon/I = cyber_blank_icon(32)
+		I.DrawBox(rgb(0, 229, 255, 160), 1, 32, 20, 32)
+		I.DrawBox(rgb(0, 229, 255, 60), 24, 32, 28, 32)
+		cached = I
+	return cached
+
+/obj/screen/cyber_text/console
+	screen_loc = "WEST+1:6,SOUTH+1:4"
+	maptext_width = 404
+	maptext_height = 92
+	layer = HUD_ABOVE_ITEM_LAYER
+
+/mob/observer/cyberspace/proc/console_hud_show(on)
+	if (!client)
+		return
+	if (!on)
+		for (var/obj/screen/S in hud_console)
+			client.screen -= S
+		return
+	if (!hud_console)
+		var/obj/screen/cyber_console_part/bg = new
+		bg.icon = cyber_console_bg_icon()
+		bg.screen_loc = "WEST+1,SOUTH+1 to WEST+13,SOUTH+3"
+		var/obj/screen/cyber_console_part/edge = new
+		edge.icon = cyber_console_edge_icon()
+		edge.screen_loc = "WEST+1,SOUTH+1 to WEST+1,SOUTH+3"
+		edge.layer = HUD_BASE_LAYER + 0.1
+		var/obj/screen/cyber_console_part/top = new
+		top.icon = cyber_console_top_icon()
+		top.screen_loc = "WEST+1,SOUTH+3 to WEST+13,SOUTH+3"
+		top.layer = HUD_BASE_LAYER + 0.1
+		hud_console_text = new
+		hud_console = list(bg, edge, top, hud_console_text)
+		for (var/obj/screen/S in hud_console)
+			S.alpha = 0
+	for (var/obj/screen/S in hud_console)
+		client.screen |= S
+	console_hud_tick(TRUE)
+
+/// Перерисовать панель. fresh -- только что пришла строка: панель вспыхивает.
+/mob/observer/cyberspace/proc/console_hud_tick(fresh = FALSE)
+	if (!hud_console_text)
+		return
+	// пока открыто окно-терминал, панель не нужна
+	var/visible = !console_window && (world.time - console_last_print < CYBER_CONSOLE_FADE)
+	var/target = visible ? 255 : 0
+	if (fresh && visible)
+		var/list/lines = list()
+		var/start = max(1, length(console_log) - CYBER_CONSOLE_LINES + 1)
+		var/n = length(console_log) - start + 1
+		for (var/i = start to length(console_log))
+			var/list/entry = console_log[i]
+			var/t = (i - start + 1) / max(1, n)                // 1 -- самая свежая
+			var/col = BlendRGB("#0c2633", entry[2], 0.35 + 0.65 * t)
+			lines += cyber_mt("[entry[3] == "cmd" ? "&gt; " : "  "][entry[1]]", col)
+		hud_console_text.maptext = "[cyber_mt("WEB://[uppertext(ckey)] :: TTY0", "#ff2fa0", 6)]<br>[jointext(lines, "<br>")]"
+	for (var/obj/screen/S in hud_console)
+		if (S.alpha != target && !(S.alpha > 0 && target > 0))
+			animate(S, alpha = target, time = target ? 2 : 12)
 
 
 // ---------------------------------------------------------------------------
@@ -73,7 +212,7 @@
 		return
 	var/cmd = lowertext(words[1])
 	var/list/args_list = words.Copy(2)
-	console_print("&gt; [html_encode(raw)]", "#ffffff")
+	console_print(html_encode(raw), "#ffffff", "cmd")
 	command_flash()
 	sound_to(src, sound(pick('sound/machines/keyboard/keystroke1.ogg', 'sound/machines/keyboard/keystroke2.ogg', 'sound/machines/keyboard/keystroke3.ogg'), volume = 20))
 
@@ -101,11 +240,13 @@
 				console_error("No live link to [web.nid_of(O)]. CONNECT first.")
 				return
 			click_node(O, list())
+		if ("access", "root")
+			console_access()
 		if ("lift")
 			console_lift(length(args_list) ? lowertext(args_list[1]) : null)
 		if ("say")
 			if (!length(args_list))
-				console_error("Usage: say <text>")
+				console_error("Usage: say &lt;text&gt;")
 				return
 			say(copytext_char(raw, 5))
 		if ("stop")
@@ -115,8 +256,10 @@
 				console_print(line)
 		if ("clear", "cls")
 			console_log.Cut()
-			if (hud_console)
-				hud_console.maptext = null
+			if (console_window)
+				to_target(src, output(null, "cyberconsole.browser:cyberClear"))
+			if (hud_console_text)
+				hud_console_text.maptext = null
 		if ("exit", "jackout", "logout", "quit")
 			request_exit()
 		if ("emergency")
@@ -137,7 +280,7 @@
 
 
 /mob/observer/cyberspace/proc/console_help()
-	console_print("BUILT-IN: scan | connect &lt;NID&gt; | open &lt;NID&gt; | lift up/down | say &lt;text&gt; | stop | status | clear | exit | emergency")
+	console_print("BUILT-IN: scan | connect &lt;NID&gt; | open &lt;NID&gt; | access | lift up/down | say &lt;text&gt; | stop | status | clear | exit | emergency")
 	if (!deck)
 		return
 	var/list/parts = list()
@@ -168,6 +311,10 @@
 			flags += "DARK"
 		console_print("[web.nid_of(O)]  [uppertext(N.name)]  [get_dist(src, O)]m [dir2text(get_dir(src, O))][length(flags) ? "  [jointext(flags, " ")]" : ""]")
 		count++
+	for (var/datum/cyber_fortress/F in web.fortresses)
+		if (F.core && F.core.z == z && get_dist(src, F.core) <= CYBER_NODE_VIEW * 2)
+			console_print("[F.dept]-CORE  [F.name]  [get_dist(src, F.core)]m [dir2text(get_dir(src, F.core))]  [F.core_open() ? "CORE EXPOSED" : "BLACK ICE"]", F.color)
+			count++
 	if (!count)
 		console_print("No known devices nearby. PING to discover some.")
 
@@ -243,15 +390,6 @@
 	S.use(src, target, mode)
 	refresh_cyber_hud()
 	return TRUE
-
-
-// ---------------------------------------------------------------------------
-// Панель консоли на экране (вместо кнопок скриптов)
-// ---------------------------------------------------------------------------
-/obj/screen/cyber_text/console
-	screen_loc = "WEST+1,SOUTH+1"
-	maptext_width = 420
-	maptext_height = 112
 
 
 // ---------------------------------------------------------------------------
