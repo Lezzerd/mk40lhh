@@ -13,4 +13,5 @@
 #include "code\avatar.dm"
 #include "code\hacking.dm"
 #include "code\purge.dm"
+#include "code\style.dm"
 #include "code\loadout.dm"

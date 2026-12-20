@@ -65,6 +65,9 @@
 		if (threatens(C))
 			to_chat(C, SPAN_DANGER("<b>ANTIVIRUS PURGE INCOMING</b> from [source ? "\the [source]" : "the network"]: [CYBER_PURGE_WARNING / 10] seconds until the sweep. Get out of the red zone[(C.entry_apc && (C.entry_apc == source || has_turf(C.entry_apc))) ? " - it is sweeping your own entry point, too" : ""]!"))
 			C.purge_flash()
+			C.cyber_shake(2, 8)
+			sound_to(C, sound('sound/machines/warning-buzzer.ogg', volume = 40))
+			C.system_voice("purge", TRUE)
 		C.refresh_view(TRUE)   // красная зона появляется сразу, а не на следующем тике
 
 
@@ -103,6 +106,10 @@
 		if (P.threatens(C))
 			C.jack_out(CYBER_EXIT_FORCED, "An antivirus purge sweeps through the Web - your link is torn apart!")
 	purge_entities(P)
+	var/turf/ST = get_turf(P.source)
+	var/radius = clamp(round(sqrt(length(P.turfs)) / 1.2), 3, 14)
+	for (var/mob/observer/cyberspace/C in runners)
+		C.purge_wave(ST, radius)
 	var/atom/S = P.source
 	if (S && !QDELETED(S))
 		cyber_sparks(S, 4)

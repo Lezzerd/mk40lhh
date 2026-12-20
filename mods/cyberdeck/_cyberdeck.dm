@@ -20,6 +20,7 @@
  *   code/scripts.dm       реестр скриптов (ping, breach) и эффекты в реальном мире
  *   code/hacking.dm       хак людей с имплантами
  *   code/purge.dm         сброс: антивирус (программа консоли, кнопка на APC с прокси)
+ *   code/style.dm         стиль: ЭЛТ-экран, анимации, переходы, голос системы, звук
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
@@ -85,6 +86,18 @@
 /// Глитч-рамка по краям экрана (старый оверлей). Выключена, код оставлен -- будет заменена.
 #define CYBER_GLITCH_OVERLAY    FALSE
 
+// Стиль (code/style.dm)
+#define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
+#define CYBER_CHROMA            TRUE   // хроматические кромки на содержимом Веба
+#define CYBER_PULSE_PERIOD      (6 SECONDS)
+#define CYBER_VOICE_NAME        "WARDEN"
+// Фоновое видео: анимированный .dmi (кадр CYBER_BG_W x CYBER_BG_H). null -- выключено.
+#define CYBER_BG_ICON           null
+#define CYBER_BG_STATE          ""
+#define CYBER_BG_W              640
+#define CYBER_BG_H              360
+#define CYBER_BG_ALPHA          110
+
 // Лифты Веба: случайные площадки, не связанные с лестницами мира
 #define CYBER_LIFT_ROTATE       (60 SECONDS)
 #define CYBER_LIFTS_MIN         1
@@ -128,6 +141,7 @@
 #define CYBER_COLOR_ENTRY     "#ffffff"
 #define CYBER_COLOR_PAD       "#9d7bff"
 #define CYBER_COLOR_PURGE     "#ff2a2a"
+#define CYBER_COLOR_VOICE     "#c45cff"   // голос системы в чате
 #define CYBER_COLOR_FAR       "#06121f"   // к этому цвету тускнеет лёд у края экрана
 
 /singleton/modpack/cyberdeck

@@ -106,11 +106,13 @@
 			ntnet_global.add_log_with_ids_check("Unauthorized relay service detected on [O.name][id ? " ([id])" : ""].")
 		cyber_sparks_hud_flash()
 		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."]"))
+		system_voice("proxy", TRUE)
 	else
 		deck.take_internal_damage(rand(3, 8))
 		deck.heat = min(deck.max_heat, deck.heat + 10)
 		cyber_sparks(O, 4)
 		to_chat(src, SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
+		system_voice("denied", TRUE)
 
 
 // ---------------------------------------------------------------------------
@@ -163,6 +165,7 @@
 	cyber_sparks_hud_flash()
 	establish_link(O, N)
 	to_chat(src, SPAN_DANGER("<b>BRUTE FORCE:</b> the handshake is forced - and every sensor nearby has noticed."))
+	system_voice("brute")
 
 /// Снять истёкшие или потерявшие прокси соединения.
 /mob/observer/cyberspace/proc/expire_links()

@@ -271,7 +271,9 @@
 		bump(dest)
 		return
 	set_dir(direction)
+	var/turf/old = loc
 	forceMove(dest)
+	avatar_trail(old)
 	if (world.time >= next_refresh)
 		refresh_view()
 
@@ -333,10 +335,15 @@
 	for (var/obj/screen/cyber_button/B in hud_slots)
 		client.screen += B
 
+	setup_style()
 	update_slot_buttons()
 	refresh_view(TRUE)
 	refresh_cyber_hud()
-	to_chat(src, SPAN_NOTICE("<b>You dive into the Web.</b> Devices stay hidden until you PING. Install a PROXY on a console or APC, then click revealed devices in its reach to link with them. Coloured traffic lines can be tapped to listen to a department. Return to your entry point to disconnect cleanly."))
+	cyber_jack_in_fx(client)
+	boot_sequence()
+	sound_to(src, sound('sound/effects/phasein.ogg', volume = 35))
+	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), 4 SECONDS)
+	to_chat(src,SPAN_NOTICE("<b>You dive into the Web.</b> Devices stay hidden until you PING. Install a PROXY on a console or APC, then click revealed devices in its reach to link with them. Coloured traffic lines can be tapped to listen to a department. Return to your entry point to disconnect cleanly."))
 
 
 /mob/observer/cyberspace/proc/all_stores()
@@ -344,6 +351,7 @@
 
 
 /mob/observer/cyberspace/proc/teardown_view()
+	teardown_style()
 	if (client)
 		for (var/list/store in all_stores())
 			for (var/key in store)
@@ -417,7 +425,12 @@
 		I.filters = filter(type = "outline", size = 1, color = "#000000")
 		shown_labels[key] = I
 		client.images += I
-	var/txt = "<center><span style='font-family: monospace; font-size: 6px; color: [col];'>[text]</span></center>"
+		// подпись "проявляется" и потом слегка парит, как голограмма
+		I.alpha = 0
+		animate(I, alpha = alpha_val, time = 4)
+		animate(I, pixel_y = 2, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
+		animate(pixel_y = -1, time = 14, easing = SINE_EASING)
+	var/txt = "<center><span style='font-family: monospace; font-size: 6px; color: [col];'>\[[text]\]</span></center>"
 	if (I.maptext != txt)
 		I.maptext = txt
 	if (I.alpha != alpha_val)
@@ -641,8 +654,12 @@
 		animate(I, alpha = 210, time = 5, loop = -1)
 		animate(alpha = 40, time = 5)
 	else
-		I.transform = null
-		I.alpha = a
+		// узел "собирается" из точки и дальше парит: кристалл данных над полом
+		I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+		I.alpha = 0
+		animate(I, transform = matrix(), alpha = a, time = 4, easing = BACK_EASING | EASE_OUT)
+		animate(I, pixel_y = 3, time = 12, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
+		animate(pixel_y = 0, time = 12, easing = SINE_EASING)
 
 
 /// Курсор переехал на другой тайл: перерисовать узлы (иконка видна только под курсором).
@@ -653,6 +670,7 @@
 	hover_turf = T
 	if (client && !leaving && !web_suspended)
 		sync_nodes()
+		hover_blip(T)
 
 
 // Наведение курсора: клиент уже ловит MouseEntered для click handler'ов, дописываем раннера.
@@ -978,7 +996,9 @@
 		to_chat(src, SPAN_WARNING("The lift is offline."))
 		return TRUE
 	forceMove(landing)
-	cyber_sparks_hud_flash()
+	lift_fx(choice == "up")
+	if (prob(30))
+		system_voice("lift")
 	to_chat(src, SPAN_NOTICE("You ride the lift [choice]."))
 	refresh_view(TRUE)
 	return TRUE
@@ -1039,6 +1059,7 @@
 	if (!session_warned && left < 600)
 		session_warned = TRUE
 		to_chat(src, SPAN_DANGER("Link time is nearly spent. Return to your entry point."))
+		system_voice("time", TRUE)
 	deck.heat = max(0, deck.heat - 1)
 	if (deck.heat > deck.max_heat * 0.85 && prob(10))
 		deck.take_internal_damage(1)
@@ -1049,9 +1070,13 @@
 	if (!web_suspended)
 		set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
 		refresh_view()
+		if (world.time >= next_pulse)
+			next_pulse = world.time + CYBER_PULSE_PERIOD
+			grid_pulse()
+		if (prob(45))
+			ice_glint()
 	refresh_cyber_hud()
-	if (prob(4))
-		cyber_sparks_hud_flash()
+	refresh_style()
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 
 
@@ -1089,6 +1114,10 @@
 		H.resting = was_resting
 		if (ckey)
 			H.ckey = ckey            // клиент возвращается в тело
+		if (H.client)
+			cyber_jack_out_fx(H.client, mode != CYBER_EXIT_NORMAL)
+			sound_to(H, sound(mode == CYBER_EXIT_NORMAL ? 'sound/machines/sensors/contact_lost.ogg' : 'sound/effects/bsd_zap_1.ogg', volume = 35))
+		cyber_voice_to(H, mode == CYBER_EXIT_NORMAL ? "exit" : "kicked")
 		if (mode == CYBER_EXIT_NORMAL)
 			to_chat(H, SPAN_NOTICE("You disconnect from the Web cleanly."))
 		else
