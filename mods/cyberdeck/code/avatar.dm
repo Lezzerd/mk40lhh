@@ -1003,7 +1003,7 @@
 	if (!deck)
 		jack_out(CYBER_EXIT_FORCED, "Your cyberdeck is gone.")
 		return
-	if (QDELETED(jack) || jack.loc != body || !entry_apc || QDELETED(entry_apc) || !body.Adjacent(entry_apc))
+	if (!link_ok())
 		jack_out(CYBER_EXIT_FORCED, "The datajack link was severed!")
 		return
 	if (damage > last_damage + 0.5)
@@ -1098,3 +1098,8 @@
 		jack.session = null
 		jack = null
 	qdel(src)
+
+
+/// Жив ли физический канал связи (кабель в руке и в APC). Сисоп из кресла переопределяет.
+/mob/observer/cyberspace/proc/link_ok()
+	return !(QDELETED(jack) || jack.loc != body || !entry_apc || QDELETED(entry_apc) || !body.Adjacent(entry_apc))

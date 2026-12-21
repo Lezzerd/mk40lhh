@@ -21,4 +21,5 @@
 #include "code\fortress.dm"
 #include "code\fortress_defense.dm"
 #include "code\fortress_ops.dm"
+#include "code\infotech.dm"
 #include "code\loadout.dm"
