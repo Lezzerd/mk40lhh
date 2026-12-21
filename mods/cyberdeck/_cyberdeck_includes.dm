@@ -19,4 +19,5 @@
 #include "code\ambient.dm"
 #include "code\font.dm"
 #include "code\fortress.dm"
+#include "code\fortress_defense.dm"
 #include "code\loadout.dm"

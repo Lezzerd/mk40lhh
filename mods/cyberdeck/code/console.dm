@@ -265,6 +265,8 @@
 		if ("emergency")
 			emergency_exit()
 		else
+			if (extra_command(cmd, args_list, raw))
+				return
 			if (is_script_command(cmd))
 				console_error("The [uppertext(cmd)] script is not loaded in your deck.")
 			else
@@ -431,3 +433,8 @@
 		used_nids[id] = TRUE
 		fake_nids[key] = id
 	return id
+
+
+/// Крючок для команд из других файлов мода: вернуть TRUE, если команда обработана.
+/mob/observer/cyberspace/proc/extra_command(cmd, list/args_list, raw)
+	return FALSE

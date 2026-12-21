@@ -15,7 +15,7 @@
 	var/mob/observer/cyberspace/C = mover
 	if (istype(C))
 		C.cyber_step(direction)
-	next_step = world.time + CYBER_MOVE_DELAY
+	next_step = world.time + (istype(C) ? C.step_delay() : CYBER_MOVE_DELAY)
 	return MOVEMENT_HANDLED
 
 
