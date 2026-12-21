@@ -54,7 +54,6 @@
 
 	var/list/visible = list()     // turf -> TRUE (текущая линия зрения)
 	var/list/linked = list()      // obj -> время истечения соединения (личное)
-	var/list/taps = list()        // канал -> list(radio, expire)
 
 	// Установка прокси
 	var/obj/job_target
@@ -119,7 +118,6 @@
 	if (!leaving && body)
 		jack_out(CYBER_EXIT_FORCED)
 	web.unregister_runner(src)
-	expire_taps(TRUE)
 	QDEL_NULL(ear)
 	teardown_view()
 	QDEL_NULL(idcard)
@@ -775,9 +773,10 @@
 		for (var/singleton/cyber_script/S in deck.scripts)
 			var/ready = script_ready_at(S)
 			lines += "[uppertext(S.command)] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
-	for (var/singleton/cyber_channel/C in taps)
-		var/list/entry = taps[C]
-		lines += "TAP   [C.name] [cyber_clock(entry["expire"] - world.time)]"
+	if (deck)
+		var/list/keys = deck.live_keys()
+		for (var/singleton/cyber_channel/C in keys)
+			lines += "KEY   [C.name] [cyber_clock(keys[C] - world.time)]"
 	if (device_kind)
 		lines += "[uppertext(device_kind)] SESSION"
 	return lines
@@ -912,7 +911,7 @@
 			best_d = d
 			best = S
 	if (best)
-		tap_channel(best.channel)
+		grab_channel_key(best.channel)
 	return TRUE
 
 
@@ -984,7 +983,7 @@
 	else if (web.elevator_links(T))
 		text = "Lift: the only way between decks. Lifts drift to new spots every minute."
 	else if (web.stream_index[T])
-		text = "A traffic line. Click it to tap the department channel."
+		text = "A traffic line. Click it to crack a temporary key to the department channel, then load the key into an intercom with your datajack."
 	else
 		text = "Web floor."
 	to_chat(src, SPAN_NOTICE(text))
@@ -1022,7 +1021,6 @@
 	deck.heat = max(0, deck.heat - 1)
 	if (deck.heat > deck.max_heat * 0.85 && prob(10))
 		deck.take_internal_damage(1)
-	expire_taps()
 	expire_links()
 	process_job()
 	check_device_session()
@@ -1072,7 +1070,6 @@
 	leaving = TRUE
 	abort_job()
 	stop_device_session(TRUE)
-	expire_taps(TRUE)
 	web.unregister_runner(src)       // снимает и его прокси (APC снова выглядит целым)
 	teardown_view()
 	var/mob/living/carbon/human/H = body

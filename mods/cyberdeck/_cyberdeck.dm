@@ -72,7 +72,7 @@
 #define CYBER_CONNECT_COOLDOWN  30   // кулдаун между соединениями
 #define CYBER_BRUTE_WINDOW      20   // окно быстрых кликов для брутфорса
 #define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
-#define CYBER_TAP_TIME          (90 SECONDS)
+#define CYBER_KEY_TIME          (10 MINUTES)    // срок ключа канала, вскрытого на магистрали
 #define CYBER_HACK_COOLDOWN     30
 #define CYBER_SCRIPT_SLOTS      5
 

@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 /obj/item/cyber_datajack
 	name = "neuroport datajack"
-	desc = "A retractable fibre-optic cable running into the owner's forearm. Plug it into an APC to dive into the Web."
+	desc = "A retractable fibre-optic cable running into the owner's forearm. Plug it into an APC to dive into the Web, or into an intercom to load a cracked channel key."
 	icon = CYBER_ICON
 	icon_state = "datajack"
 	color = CYBER_COLOR_NODE
@@ -17,6 +17,9 @@
 /obj/item/cyber_datajack/resolve_attackby(atom/A, mob/user, click_params)
 	if (istype(A, /obj/machinery/power/apc))
 		try_jack_in(A, user)
+		return TRUE
+	if (istype(A, /obj/item/device/radio/intercom))
+		use_on_intercom(A, user)
 		return TRUE
 	return ..()
 
