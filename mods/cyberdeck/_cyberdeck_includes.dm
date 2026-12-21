@@ -4,6 +4,7 @@
 #include "code\datajack.dm"
 #include "code\web_core.dm"
 #include "code\web_nodes.dm"
+#include "code\handhelds.dm"
 #include "code\web_channels.dm"
 #include "code\web_decor.dm"
 #include "code\web_render.dm"
@@ -22,4 +23,5 @@
 #include "code\fortress_defense.dm"
 #include "code\fortress_ops.dm"
 #include "code\infotech.dm"
+#include "code\cybertech.dm"
 #include "code\loadout.dm"

@@ -240,7 +240,7 @@
 
 /// Есть живое соединение с объектом и его накрывает прокси.
 /mob/observer/cyberspace/proc/can_reach(obj/O)
-	if (QDELETED(O) || O.z != z)
+	if (QDELETED(O) || get_z(O) != z)
 		return FALSE
 	return (linked[O] > world.time) && web.proxy_covering(O)
 
@@ -385,6 +385,8 @@
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		store[key] = I
 		client.images += I
+	else if (I.loc != at)
+		I.loc = at                     // носитель сменился (КПК переложили)
 	if (I.icon_state != state)
 		I.icon_state = state
 	if (I.color != col)
@@ -411,6 +413,8 @@
 		animate(I, alpha = alpha_val, time = 4)
 		animate(I, pixel_y = 2, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 		animate(pixel_y = -1, time = 14, easing = SINE_EASING)
+	else if (I.loc != at)
+		I.loc = at
 	if (label_text[key] != text)
 		label_text[key] = text
 		cyber_draw_text(I, text, 12)
@@ -592,7 +596,9 @@
 		if (!QDELETED(P.target))
 			cands[P.target] = TRUE
 	for (var/obj/O in cands)
-		if (QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > CYBER_NODE_VIEW)
+		// КПК в кармане рисуется на том, кто его несёт, и ходит вместе с ним
+		var/atom/movable/AN = QDELETED(O) ? null : cyber_anchor(O)
+		if (!AN || AN.z != z || get_dist(src, AN) > CYBER_NODE_VIEW)
 			continue
 		var/singleton/cyber_node/N = web.node_for(O)
 		if (!N)
@@ -614,26 +620,20 @@
 			col = CYBER_COLOR_DEAD
 			a = min(a, 130)
 		remember_device(O)            // NID увиденного устройства годится для консоли
-		var/real_nid = N.label(O)
-		// Раскрытый только пингом узел: иконка -- лишь под курсором. В остальное время
-		// у узла с NID видна подпись, у узла без NID -- маленькая мигающая метка.
-		// Под курсором -- только иконка (NID убирается, чтобы её было видно).
+		// Раскрытый только пингом узел: подпись NID (настоящий у NTOS и ntnet, у остальных --
+		// псевдо-NID Веба), иконка -- лишь под курсором (NID тогда убирается, чтобы её было видно).
 		// Соединённые узлы и хосты прокси -- иконка и NID (для консоли).
 		var/ping_only = !is_linked && !is_proxy
-		var/hovered = (hover_turf == O.loc)
+		var/hovered = (hover_turf == AN.loc)
 		if (ping_only && !hovered)
-			if (real_nid)
-				keep_label[O] = TRUE
-				place_label(O, O, real_nid, col, a)
-			else
-				keep_icon[O] = TRUE
-				set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, null), O, "blink", a)
+			keep_label[O] = TRUE
+			cyber_follow(place_label(O, AN, web.nid_of(O), col, a), AN)
 		else
 			keep_icon[O] = TRUE
-			set_node_mode(place(shown_nodes, O, O, N.status_state(O), CYBER_LAYER_NODE, col, a), O, "glyph", a)
+			set_node_mode(cyber_follow(place(shown_nodes, O, AN, N.status_state(O), CYBER_LAYER_NODE, col, a), AN), O, "glyph", a)
 			if (!hovered)
 				keep_label[O] = TRUE
-				place_label(O, O, web.nid_of(O), col, a)
+				cyber_follow(place_label(O, AN, web.nid_of(O), col, a), AN)
 	prune(shown_nodes, keep_icon)
 	prune(shown_labels, keep_label)
 	for (var/key in label_text.Copy())
@@ -691,10 +691,12 @@
 		place(shown_actors, "entry", entry_turf, "entry", CYBER_LAYER_PAD, CYBER_COLOR_ENTRY, 255)
 	// радиус прокси консоли (у APC подсвечен весь отсек -- см. sync_tiles)
 	for (var/datum/cyber_proxy/P in web.proxies)
-		if (P.area || QDELETED(P.target) || P.target.z != z || get_dist(src, P.target) > CYBER_VIEW_RANGE + CYBER_PROXY_RADIUS)
+		// зона прокси на КПК висит на носителе и ходит вместе с ним
+		var/atom/movable/PA = (P.area || QDELETED(P.target)) ? null : cyber_anchor(P.target)
+		if (!PA || PA.z != z || get_dist(src, PA) > CYBER_VIEW_RANGE + CYBER_PROXY_RADIUS)
 			continue
 		keep[P] = TRUE
-		var/image/RI = place(shown_actors, P, get_turf(P.target), "ping", CYBER_LAYER_FX, CYBER_COLOR_PROXY, 110)
+		var/image/RI = cyber_follow(place(shown_actors, P, isturf(PA.loc) && !ismob(PA) ? PA.loc : PA, "ping", CYBER_LAYER_FX, CYBER_COLOR_PROXY, 110), PA)
 		var/sz = CYBER_PROXY_RADIUS * 2 + 1
 		RI.transform = matrix(sz, 0, 0, 0, sz, 0)
 	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
@@ -707,7 +709,7 @@
 		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > max(view_hx, view_hy) || !visible[O.loc])
 			continue
 		keep[O] = TRUE
-		place(shown_actors, O, O, "avatar", CYBER_LAYER_AVATAR, "#ffffff", 210)
+		place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", 210)   // у кибертехника свой аватар
 	prune(shown_actors, keep)
 
 
@@ -811,6 +813,12 @@
 	for (var/obj/O in T)
 		if (shown_nodes[O] || shown_labels[O])
 			return O
+	// устройства, которые кто-то несёт
+	for (var/list/store in list(shown_nodes, shown_labels))
+		for (var/obj/O in store)
+			var/atom/movable/A = cyber_anchor(O)
+			if (A && A != O && A.loc == T)
+				return O
 
 /mob/observer/cyberspace/proc/aug_at(turf/T)
 	for (var/mob/living/carbon/human/H in T)

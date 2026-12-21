@@ -246,7 +246,8 @@
 /mob/observer/cyberspace/proc/console_scan()
 	var/count = 0
 	for (var/obj/O in known)
-		if (!knows(O) || O.z != z || get_dist(src, O) > CYBER_NODE_VIEW)
+		var/turf/OT = get_turf(O)
+		if (!knows(O) || !OT || OT.z != z || get_dist(src, OT) > CYBER_NODE_VIEW)
 			continue
 		var/singleton/cyber_node/N = web.node_for(O)
 		if (!N)
@@ -262,7 +263,7 @@
 			flags += "IN REACH"
 		if (N.is_dead(O))
 			flags += "DARK"
-		console_print("[web.nid_of(O)]  [uppertext(N.name)]  [get_dist(src, O)]m [dir2text(get_dir(src, O))][length(flags) ? "  [jointext(flags, " ")]" : ""]")
+		console_print("[web.nid_of(O)]  [uppertext(N.name)]  [get_dist(src, OT)]m [dir2text(get_dir(src, OT))][length(flags) ? "  [jointext(flags, " ")]" : ""]")
 		count++
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core && F.core.z == z && get_dist(src, F.core) <= CYBER_NODE_VIEW * 2)
@@ -279,14 +280,14 @@
 		return null
 	var/id = uppertext(args_list[index])
 	for (var/obj/O in known)
-		if (knows(O) && O.z == z && uppertext(web.nid_of(O)) == id)
+		if (knows(O) && get_z(O) == z && uppertext(web.nid_of(O)) == id)
 			return O
 	console_error("Unknown NID '[id]'. PING to discover devices, SCAN to list them.")
 	return null
 
 
 /mob/observer/cyberspace/proc/knows(obj/O)
-	return !QDELETED(O) && isturf(O.loc) && known[O] > world.time
+	return !QDELETED(O) && cyber_anchor(O) && known[O] > world.time
 
 /mob/observer/cyberspace/proc/remember_device(obj/O)
 	known[O] = world.time + CYBER_KNOWN_TIME

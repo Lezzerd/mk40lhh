@@ -137,6 +137,9 @@
 		for (var/obj/O in T)
 			if (breached["\ref[O]"])
 				breached -= "\ref[O]"
+	for (var/obj/item/modular_computer/H in GLOB.cyber_handhelds)   // и в карманах
+		if (P.has_turf(H))
+			breached -= "\ref[H]"
 	// раскрытия пингом
 	for (var/obj/O in revealed.Copy())
 		if (P.has_turf(O))

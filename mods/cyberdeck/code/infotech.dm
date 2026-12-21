@@ -32,15 +32,27 @@
 
 /obj/structure/bed/chair/office/netrunner
 	name = "netrunner chair"
-	desc = "A padded operator chair wired straight into the telecommunications core. Buckle in and it lets the system operator dive into the Web without a neural deck."
+	desc = "A reworked operating table wired straight into the telecommunications core. Lie down, buckle in and it lets the system operator dive into the Web without a neural deck."
 	anchored = TRUE
-	color = "#3a4a6b"
+	// спрайт -- переделанный операционный стол: неоновый кабель, тёмная обивка; во время сессии мигает
+	icon = 'mods/cyberdeck/icons/netrunner_chair.dmi'
+	icon_state = "netrunner"
+	color = null
+	buckle_stance = BUCKLE_FORCE_PRONE
+	buckle_pixel_shift = list(0, 0, 4)
+	obj_flags = 0
 	var/obj/item/organ/internal/augment/active/cyberdeck/sysop/deck
 	var/mob/observer/cyberspace/session
 
 /obj/structure/bed/chair/office/netrunner/Initialize()
 	. = ..()
 	deck = new (src)
+
+// Без материалов, обивки и подлокотников офисного кресла: свой спрайт целиком.
+/obj/structure/bed/chair/office/netrunner/on_update_icon()
+	ClearOverlays()
+	icon_state = session ? "netrunner_active" : "netrunner"
+	SetName(initial(name))
 
 /obj/structure/bed/chair/office/netrunner/Destroy()
 	if (session)
@@ -155,6 +167,7 @@
 		return FALSE
 	allowed_z = GetConnectedZlevels(entry_turf.z)
 	chair.session = src
+	chair.update_icon()
 	real_name = "[H.real_name] (sysop)"
 	SetName(real_name)
 	color = "#7dff6a"
@@ -167,6 +180,7 @@
 	if (!client)
 		web.unregister_runner(src)
 		chair.session = null
+		chair.update_icon()
 		return FALSE
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION. NETSTAT -- who is in the Web; ACCESS -- maintenance root; HELP -- your scripts.", CYBER_COLOR_LINKED), CYBER_LOADING_TIME + 5)
@@ -180,6 +194,7 @@
 /mob/observer/cyberspace/jack_out(mode = CYBER_EXIT_NORMAL, reason)
 	if (sysop_chair)
 		sysop_chair.session = null
+		sysop_chair.update_icon()
 		sysop_chair = null
 	for (var/datum/cyber_defense/D in sysop_traps)
 		if (!QDELETED(D))
@@ -209,8 +224,8 @@
 
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	if (cmd == "netstat")
-		if (!sysop)
-			console_error("NETSTAT needs sysop credentials.")
+		if (!is_cybertech())
+			console_error("NETSTAT needs sysop credentials or a cybertech deck.")
 		else
 			console_netstat()
 		return TRUE
@@ -218,7 +233,7 @@
 
 /mob/observer/cyberspace/console_help()
 	. = ..()
-	console_print("EXTRA: defuse | run &lt;op&gt; [args][sysop ? " | netstat" : ""]")
+	console_print("EXTRA: defuse | run &lt;op&gt; [args][is_cybertech() ? " | netstat" : ""]")
 
 /mob/observer/cyberspace/proc/console_netstat()
 	var/n = 0

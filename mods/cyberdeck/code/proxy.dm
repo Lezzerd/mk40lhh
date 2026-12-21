@@ -46,11 +46,16 @@
 	return ..()
 
 /datum/cyber_proxy/proc/covers(obj/O)
-	if (QDELETED(target) || QDELETED(O) || O.z != target.z)
+	if (QDELETED(target) || QDELETED(O))
+		return FALSE
+	// по тайлам, а не по объектам: прокси на КПК в кармане покрывает радиус вокруг носителя
+	var/turf/TT = get_turf(target)
+	var/turf/OT = get_turf(O)
+	if (!TT || !OT || TT.z != OT.z)
 		return FALSE
 	if (area)
-		return get_area(O) == area
-	return get_dist(O, target) <= CYBER_PROXY_RADIUS
+		return get_area(OT) == area
+	return get_dist(OT, TT) <= CYBER_PROXY_RADIUS
 
 
 // Журнал консоли: никнейм раннера остаётся в системе. Видит тот, кто разбирается в компьютерах.
@@ -88,7 +93,8 @@
 	var/obj/O = job_target
 	if (!O)
 		return
-	if (QDELETED(O) || O.z != z || get_dist(src, O) > CYBER_PROXY_RANGE)
+	var/turf/OT = get_turf(O)
+	if (QDELETED(O) || !OT || OT.z != z || get_dist(src, OT) > CYBER_PROXY_RANGE)
 		abort_job("The [job_kind == "breach" ? "breach" : "proxy injection"] failed: the link to the target was lost.")
 		return
 	job_steps++
@@ -116,7 +122,7 @@
 			var/id = N.label(O)
 			ntnet_global.add_log_with_ids_check("Unauthorized relay service detected on [O.name][id ? " ([id])" : ""].")
 		cyber_sparks_hud_flash()
-		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."]"))
+		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
 	else
 		deck.take_internal_damage(rand(3, 8))

@@ -121,7 +121,8 @@
 		return "The [N.name]'s firewall is intact. BREACH it first."
 	if (user.job_target)
 		return "Another injection is already running."
-	if (user.z != O.z || get_dist(user, O) > CYBER_PROXY_RANGE)
+	var/turf/OT = get_turf(O)
+	if (!OT || user.z != OT.z || get_dist(user, OT) > CYBER_PROXY_RANGE)
 		return "The target is out of range."
 	return null
 
@@ -161,7 +162,8 @@
 		return "That firewall is already down."
 	if (N.is_dead(O))
 		return "The [N.name] is dark: no signal."
-	if (user.z != O.z || get_dist(user, O) > CYBER_PROXY_RANGE)
+	var/turf/OT = get_turf(O)
+	if (!OT || user.z != OT.z || get_dist(user, OT) > CYBER_PROXY_RANGE)
 		return "The target is out of range."
 	if (mode == "soft" && user.job_target)
 		return "Another injection is already running."
@@ -186,6 +188,16 @@
 			continue
 		var/delay = get_dist(src, O)   // узлы проявляются, когда до них доходит волна
 		web.reveal(O, world.time + delay, world.time + delay + CYBER_DETECT_TIME)
+		found++
+	// портативные NTOS-устройства в карманах и руках: range() их не видит
+	for (var/obj/item/modular_computer/H in GLOB.cyber_handhelds)
+		if (isturf(H.loc))
+			continue
+		var/turf/HT = get_turf(H)
+		if (!HT || HT.z != T.z || get_dist(T, HT) > CYBER_PING_RANGE)
+			continue
+		var/hdelay = get_dist(T, HT)
+		web.reveal(H, world.time + hdelay, world.time + hdelay + CYBER_DETECT_TIME)
 		found++
 	for (var/mob/observer/cyberspace/C in web.runners)
 		C.show_ping_fx(T)
