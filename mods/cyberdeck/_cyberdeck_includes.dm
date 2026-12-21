@@ -20,4 +20,5 @@
 #include "code\font.dm"
 #include "code\fortress.dm"
 #include "code\fortress_defense.dm"
+#include "code\fortress_ops.dm"
 #include "code\loadout.dm"
