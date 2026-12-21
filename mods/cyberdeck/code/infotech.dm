@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ИНФОТЕХНИК -- СИСОП СЕТИ.
 //
-// В комнате управления телекоммуникациями стоит КРЕСЛО НЕТРАННЕРА со встроенной
+// В комнате мониторинга телекоммуникаций стоит КРЕСЛО НЕТРАННЕРА со встроенной
 // декой сисопа: имплант не нужен, нужен доступ к телекомам. Сел, пристегнулся,
 // "Dive into the Web" -- и ты в Сети как сисоп:
 //  * защита крепостей тебя не трогает, мины и приманки видны, чёрный лёд
@@ -92,20 +92,45 @@
 		if (istype(N) && N.deck && !N.deck.is_broken())
 			return N.deck
 
-/// Кресло в комнате управления телекомами (если на карте его ещё нет).
+/// Свободна ли клетка под кресло: пол без плотных вещей, конструкций и машин (кабели и трубы не мешают).
+/proc/cyber_chair_spot_ok(turf/T)
+	if (!istype(T, /turf/simulated/floor) || T.density)
+		return FALSE
+	for (var/atom/movable/AM in T)
+		if (AM.density || istype(AM, /obj/structure) || istype(AM, /obj/machinery))
+			return FALSE
+	return TRUE
+
+/// Кресло в комнате мониторинга телекомов (если на карте его ещё нет): у компьютера, лицом к нему.
 /hook/roundstart/proc/cyber_place_netrunner_chair()
 	if (locate(/obj/structure/bed/chair/office/netrunner) in world)
 		return TRUE
 	for (var/area/tcommsat/computer/A in world)
-		var/list/spots = list()
-		for (var/turf/simulated/floor/T in A)
-			if (T.density || length(T.contents))
-				continue
-			spots += T
-		if (length(spots))
-			new /obj/structure/bed/chair/office/netrunner(pick(spots))
-			break
+		var/turf/best
+		var/face
+		for (var/obj/machinery/computer/C in A)
+			for (var/d in GLOB.cardinal)
+				var/turf/T = get_step(C, d)
+				if (T && T.loc == A && cyber_chair_spot_ok(T))
+					best = T
+					face = get_dir(T, C)
+					break
+			if (best)
+				break
+		if (!best)
+			for (var/turf/T in A)
+				if (cyber_chair_spot_ok(T))
+					best = T
+					break
+		if (best)
+			var/obj/structure/bed/chair/office/netrunner/N = new (best)
+			if (face)
+				N.set_dir(face)
+			log_debug("Netrunner chair placed at [best.x],[best.y],[best.z] ([A.name]).")
+			return TRUE
+	log_debug("Netrunner chair: no free spot in /area/tcommsat/computer.")
 	return TRUE
+
 
 
 // ---------------------------------------------------------------------------
