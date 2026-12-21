@@ -110,9 +110,6 @@
 #define CYBER_CUTAWAY_MAX       (90 SECONDS)
 #define CYBER_CUTAWAY_ALPHA     85
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
-#define CYBER_LOADING_ICON      'mods/cyberdeck/icons/cyber_loading.dmi'
-#define CYBER_LOADING_W         300
-#define CYBER_LOADING_H         424
 #define CYBER_LOADING_TIME      (7 SECONDS)
 
 // Стиль (code/style.dm)
@@ -209,3 +206,4 @@
 #define CYBER_HUSSAR_LIFE       (60 SECONDS)
 #define CYBER_HUSSAR_LEASH      2               // держится в стольких тайлах от раннера
 #define CYBER_HUSSAR_SIGHT      10              // с какого расстояния видит стражей
+#define CYBER_PING_SOUND        'sound/machines/sensors/contactgeneric.ogg'   // звук пинга; поменять -- здесь

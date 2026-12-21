@@ -290,7 +290,6 @@
 	for (var/turf/T in list(C, get_step(C, turn(mode, 90)), get_step(C, turn(mode, -90))))
 		if (user.web.raise_temp_ice(T, CYBER_SYSOP_WALL_TIME))
 			n++
-			user.ice_shards(T, 6, 12)
 	user.console_print("WALL: [n] block\s of ICE raised for [CYBER_SYSOP_WALL_TIME / (1 MINUTE)] min.", CYBER_COLOR_ICE)
 	for (var/mob/observer/cyberspace/R in user.web.runners)
 		R.refresh_view(TRUE)

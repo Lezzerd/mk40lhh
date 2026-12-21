@@ -157,3 +157,13 @@
 
 /obj/item/cyber_script_chip/hussar
 	script_type = /singleton/cyber_script/hussar
+
+
+// Готовые имплантеры для проверки и спавна: ударить себя (выбрав голову / руку) -- имплант встанет сразу.
+/obj/item/device/augment_implanter/cyberdeck
+	augment = /obj/item/organ/internal/augment/active/cyberdeck
+	instant = TRUE
+
+/obj/item/device/augment_implanter/neuroport
+	augment = /obj/item/organ/internal/augment/active/item/neuroport
+	instant = TRUE

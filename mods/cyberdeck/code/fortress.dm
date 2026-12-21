@@ -194,14 +194,14 @@
 	sound_to(src, sound('sound/effects/explosionfar.ogg', volume = 30))
 	refresh_view(TRUE)
 
-/// Разбитый блок разлетается.
+/// Разбитый блок гаснет на месте: без разлёта и осколков.
 /mob/observer/cyberspace/proc/ice_shatter_fx(turf/T)
 	var/image/I = shown_ice[T]
 	if (I)
 		shown_ice -= T
-		animate(I, transform = matrix(1.6, 0, 0, 0, 1.6, 0), alpha = 0, color = "#ffffff", time = 4, easing = QUAD_EASING | EASE_OUT)
+		animate(I, color = "#ffffff", time = 1)
+		animate(alpha = 0, time = 3)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 5)
-	ice_shards(T, 8, 22)
 
 /mob/observer/cyberspace/proc/drop_fx_image(image/I)
 	if (client)

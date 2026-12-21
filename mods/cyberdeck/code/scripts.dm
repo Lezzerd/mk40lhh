@@ -190,7 +190,7 @@
 	for (var/mob/observer/cyberspace/C in web.runners)
 		C.show_ping_fx(T)
 	to_chat(src, SPAN_NOTICE("PING: [found] device\s answered."))
-	sound_to(src, sound('sound/effects/scanbeep.ogg', volume = 30))
+	sound_to(src, sound(CYBER_PING_SOUND, volume = 25))
 	if (prob(25))
 		system_voice("ping")
 	addtimer(new Callback(src, PROC_REF(refresh_view), TRUE), 3)

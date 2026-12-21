@@ -341,9 +341,6 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/list/loading_fx                       // объекты экрана загрузки
 	var/obj/screen/cyber_fx/text/loading_text
 	var/obj/screen/cyber_fx/text/loading_log
-	var/obj/screen/cyber_fx/loading_poster
-	var/obj/screen/cyber_fx/loading_red
-	var/obj/screen/cyber_fx/loading_cyan
 	var/obj/screen/cyber_fx/loading_glitch
 	var/list/loading_lines
 
@@ -512,15 +509,16 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 // ---------------------------------------------------------------------------
-// ЭКРАН ЗАГРУЗКИ. Постер растянут на весь экран, как фоновые картинки (cyber_cover),
-// поверх -- запечённые глитч-кадры, разъезд каналов, разрывы строк, вспышки помех,
-// статический шум и сканлайны. Внизу -- журнал и прогресс. В конце постер
-// схлопывается в линию, и шторки открывают Веб.
+// ЭКРАН ЗАГРУЗКИ. Без картинок-постеров: все слои -- тайлы на весь экран
+// ("WEST,SOUTH to EAST,NORTH"), поэтому он всегда занимает экран целиком при
+// любом размере окна. Слои: чёрный фон, бегущая вверх неоновая сетка, статика,
+// кадры помех, сканлайны, яркие разрывы-строки; по центру -- заголовок, внизу --
+// журнал и прогресс. В конце всё вспыхивает и гаснет, шторки открывают Веб.
 // ---------------------------------------------------------------------------
 #define CYBER_LOADING_LAYER (HUD_ABOVE_ITEM_LAYER + 2)
-#define CYBER_POSTER_LILAC  "#dccff0"
-#define CYBER_POSTER_CORAL  "#f28c6b"
-#define CYBER_POSTER_FILL   1.2         // постер растянут по высоте с запасом за края, как фоновые картинки
+#define CYBER_LOAD_LILAC    "#dccff0"
+#define CYBER_LOAD_CORAL    "#f28c6b"
+#define CYBER_LOAD_FULL     "WEST,SOUTH to EAST,NORTH"
 
 /// Статический шум: 4 кадра случайных серых точек, тайлится на весь экран.
 /proc/cyber_static_icon()
@@ -537,21 +535,41 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	cached = I
 	return cached
 
-/mob/observer/cyberspace
-	var/obj/screen/cyber_fx/loading_poster_glitch
-	var/obj/screen/cyber_fx/loading_static
-	var/list/loading_tears
-	var/loading_scale = 1
+/// Неоновая клетка 32x32: линии по краям, точка на пересечении.
+/proc/cyber_load_grid_icon()
+	var/global/icon/cached
+	if (!cached)
+		var/icon/I = cyber_blank_icon(32)
+		I.DrawBox(rgb(0, 229, 255, 70), 1, 1, 32, 1)
+		I.DrawBox(rgb(0, 229, 255, 70), 1, 1, 1, 32)
+		I.DrawBox(rgb(220, 207, 240, 200), 1, 1, 2, 2)
+		cached = I
+	return cached
 
-/mob/observer/cyberspace/proc/loading_poster_part(state, layer_add)
-	var/obj/screen/cyber_fx/P = new
-	P.icon = CYBER_LOADING_ICON
-	P.icon_state = state
-	P.layer = CYBER_LOADING_LAYER + layer_add
-	cyber_center(P, CYBER_LOADING_W, CYBER_LOADING_H)
-	P.transform = matrix(loading_scale, 0, 0, 0, loading_scale, 0)
-	loading_fx += P
-	return P
+/// Тонкая полоса-разрыв на всю ширину: строка 32x3 по центру тайла.
+/proc/cyber_load_tear_icon()
+	var/global/icon/cached
+	if (!cached)
+		var/icon/I = cyber_blank_icon(32)
+		I.DrawBox(rgb(255, 255, 255, 255), 1, 15, 32, 17)
+		cached = I
+	return cached
+
+/mob/observer/cyberspace
+	var/obj/screen/cyber_fx/loading_static
+	var/obj/screen/cyber_fx/loading_grid
+	var/obj/screen/cyber_fx/text/loading_title
+	var/list/loading_tears
+
+/mob/observer/cyberspace/proc/loading_layer(icon/ic, state, layer_add, alpha_val = 255)
+	var/obj/screen/cyber_fx/F = new
+	F.icon = ic
+	F.icon_state = state
+	F.screen_loc = CYBER_LOAD_FULL
+	F.layer = CYBER_LOADING_LAYER + layer_add
+	F.alpha = alpha_val
+	loading_fx += F
+	return F
 
 /mob/observer/cyberspace/proc/loading_screen()
 	if (!client)
@@ -559,84 +577,43 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	end_loading(FALSE)
 	loading_fx = list()
 	loading_lines = list()
-	// чёрная подложка
-	var/obj/screen/cyber_fx/back = new
+	// чёрный фон на весь экран
+	var/obj/screen/cyber_fx/back = loading_layer(CYBER_ICON, "void", 0)
 	back.solid(0, 0, 0)
-	back.layer = CYBER_LOADING_LAYER
-	back.transform = matrix(80, 0, 0, 0, 80, 0)
-	loading_fx += back
-	// статический шум
-	loading_static = new
-	loading_static.icon = cyber_static_icon()
-	loading_static.icon_state = "static"
-	loading_static.screen_loc = "WEST,SOUTH to EAST,NORTH"
-	loading_static.layer = CYBER_LOADING_LAYER + 0.05
-	loading_static.alpha = 120
-	animate(loading_static, alpha = 25, time = 12)
-	loading_fx += loading_static
-	// постер на всю высоту экрана; поля по бокам -- его же размытая затемнённая копия
-	var/list/vs = cyber_view_size(client)
-	loading_scale = (vs[2] + 2) * world.icon_size * CYBER_POSTER_FILL / CYBER_LOADING_H
-	var/obj/screen/cyber_fx/fill = new
-	fill.icon = CYBER_LOADING_ICON
-	fill.icon_state = "poster"
-	fill.layer = CYBER_LOADING_LAYER + 0.1
-	fill.color = list(0.45, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0)
-	fill.filters = filter(type = "blur", size = 3)
-	cyber_cover(fill, client, CYBER_LOADING_W, CYBER_LOADING_H, 1.15)
-	loading_fx += fill
-	animate(fill, pixel_y = 6, time = 30, loop = -1, easing = SINE_EASING)
-	animate(pixel_y = -6, time = 30, easing = SINE_EASING)
-	// постер: чистый, глитч-кадры поверх, цветовые копии для разъезда каналов
-	loading_poster = loading_poster_part("poster", 0.2)
-	loading_poster.alpha = 0
-	animate(loading_poster, alpha = 200, time = 2)
-	animate(alpha = 30, time = 1)
-	animate(alpha = 255, time = 1)
-	animate(alpha = 90, time = 1)
-	animate(alpha = 255, time = 3)
-	loading_poster_glitch = loading_poster_part("poster_glitch", 0.25)
-	loading_poster_glitch.alpha = 255
-	animate(loading_poster_glitch, time = 5)
-	animate(alpha = 0, time = 1)
-	loading_red = loading_poster_part("poster", 0.3)
-	loading_red.blend_mode = BLEND_ADD
-	loading_red.color = list(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-	loading_red.alpha = 0
-	loading_cyan = loading_poster_part("poster", 0.3)
-	loading_cyan.blend_mode = BLEND_ADD
-	loading_cyan.color = list(0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-	loading_cyan.alpha = 0
-	// кадры видео-помех на весь экран
-	loading_glitch = new
-	loading_glitch.icon = CYBER_GLITCH_FX_ICON
-	loading_glitch.icon_state = "flash"
-	loading_glitch.layer = CYBER_LOADING_LAYER + 0.4
+	// неоновая сетка бежит вверх (сдвиг на клетку и обратно -- бесшовно)
+	loading_grid = loading_layer(cyber_load_grid_icon(), null, 0.1, 0)
+	animate(loading_grid, alpha = 255, time = 8)
+	animate(loading_grid, pixel_y = 32, time = 6, loop = -1, flags = ANIMATION_PARALLEL)
+	animate(pixel_y = 0, time = 0)
+	// статика
+	loading_static = loading_layer(cyber_static_icon(), "static", 0.2, 150)
+	animate(loading_static, alpha = 30, time = 12)
+	// кадры помех (тайлы 320x180, всплывают ударами глитча)
+	loading_glitch = loading_layer(CYBER_GLITCH_FX_ICON, "flash", 0.3, 0)
 	loading_glitch.blend_mode = BLEND_ADD
-	loading_glitch.alpha = 0
-	cyber_cover(loading_glitch, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
-	loading_fx += loading_glitch
-	// разрывы: тонкие яркие полосы через весь экран
+	cyber_cover(loading_glitch, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)   // один кадр на весь экран, не мозаикой
+	// разрывы: яркие строки через весь экран
 	loading_tears = list()
 	for (var/col in list("#ffffff", "#00e5ff", "#ff2fa0"))
-		var/obj/screen/cyber_fx/T = new
-		T.solid(hex2num(copytext(col, 2, 4)) / 255, hex2num(copytext(col, 4, 6)) / 255, hex2num(copytext(col, 6, 8)) / 255)
-		T.layer = CYBER_LOADING_LAYER + 0.45
+		var/obj/screen/cyber_fx/T = loading_layer(cyber_load_tear_icon(), null, 0.4, 0)
+		T.color = col
 		T.blend_mode = BLEND_ADD
-		T.alpha = 0
-		T.transform = matrix(60, 0, 0, 0, 0.1, 0)
 		loading_tears += T
-		loading_fx += T
 	// сканлайны
-	var/obj/screen/cyber_fx/scan = new
-	scan.icon = cyber_scanline_icon()
-	scan.icon_state = null
-	scan.screen_loc = "WEST,SOUTH to EAST,NORTH"
-	scan.layer = CYBER_LOADING_LAYER + 0.5
+	var/obj/screen/cyber_fx/scan = loading_layer(cyber_scanline_icon(), null, 0.5)
 	animate(scan, pixel_y = 2, time = 6, loop = -1)
 	animate(pixel_y = 0, time = 0)
-	loading_fx += scan
-	// журнал (одна-две строки) и прогресс под постером
+	// заголовок по центру
+	loading_title = new
+	loading_title.layer = CYBER_LOADING_LAYER + 0.6
+	loading_title.screen_loc = "CENTER-7,CENTER-1"
+	loading_title.maptext_width = 15 * world.icon_size
+	loading_title.maptext_height = 80
+	loading_title.maptext = "<center>[cyber_mt("THE WEB", CYBER_LOAD_LILAC, 16)]<br>[cyber_mt("AD ASTRA // EX ABYSSO", CYBER_LOAD_CORAL, 7)]</center>"
+	loading_title.alpha = 0
+	animate(loading_title, alpha = 255, time = 3)
+	loading_fx += loading_title
+	// журнал и прогресс внизу
 	loading_log = new
 	loading_log.layer = CYBER_LOADING_LAYER + 0.6
 	loading_log.screen_loc = "CENTER-6,SOUTH:30"
@@ -652,7 +629,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	for (var/obj/screen/S in loading_fx)
 		client.screen += S
 
-	// расписание: прогресс, журнал, удары глитча (к концу чаще), схлопывание
+	// расписание: прогресс, журнал, удары глитча (к концу чаще), финал
 	var/total = CYBER_LOADING_TIME
 	var/span = total - 12
 	for (var/t = 4 to span step 3)
@@ -663,11 +640,10 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		"HANDSHAKE ........... OK",
 		"DECK [deck ? deck.integrity_percent() : 0]% // HEAT [deck ? round(deck.heat) : 0]",
 		"MAPPING ICE ......... OK",
-		"SIGNAL [uppertext(num2text(rand(4096, 65535), 4, 16))]:[uppertext(num2text(rand(4096, 65535), 4, 16))] // CARRIER LOCK",
-		"AD ASTRA // EX ABYSSO")
+		"SIGNAL [uppertext(num2text(rand(4096, 65535), 4, 16))]:[uppertext(num2text(rand(4096, 65535), 4, 16))] // CARRIER LOCK")
 	for (var/i = 1 to length(log_lines))
 		addtimer(new Callback(src, PROC_REF(loading_line), log_lines[i]), 4 + round(span * (i - 1) / length(log_lines)))
-	var/t = 7
+	var/t = 6
 	while (t < total - 8)
 		addtimer(new Callback(src, PROC_REF(loading_glitch_hit), t > total * 0.6), t)
 		t += rand(2, 7)
@@ -687,69 +663,58 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/label = "ESTABLISHING NEURAL LINK ... [pct]%"
 	if (prob(20))
 		label = cyber_glitch_text(label, 30)
-	loading_text.maptext = "<center>[cyber_mt(label, CYBER_POSTER_LILAC)]<br>[cyber_mt("\[[bar]\]", CYBER_POSTER_CORAL)]</center>"
+	loading_text.maptext = "<center>[cyber_mt(label, CYBER_LOAD_LILAC)]<br>[cyber_mt("\[[bar]\]", CYBER_LOAD_CORAL)]</center>"
 
 /mob/observer/cyberspace/proc/loading_line(line)
 	if (!loading_log)
 		return
 	loading_lines += line
 	var/prev = length(loading_lines) > 1 ? cyber_mt(loading_lines[length(loading_lines) - 1], "#5d5a6e", 6) : ""
-	loading_log.maptext = "<center>[prev]<br>[cyber_mt("&gt; [line]", CYBER_POSTER_LILAC, 6)]</center>"
+	loading_log.maptext = "<center>[prev]<br>[cyber_mt("&gt; [line]", CYBER_LOAD_LILAC, 6)]</center>"
 	sound_to(src, sound(pick('sound/machines/keyboard/keystroke1.ogg', 'sound/machines/keyboard/keystroke2.ogg', 'sound/machines/keyboard/keystroke3.ogg'), volume = 20))
 
 /// Удар глитча: случайный набор эффектов; heavy -- ближе к концу, сильнее.
 /mob/observer/cyberspace/proc/loading_glitch_hit(heavy)
-	if (!loading_poster)
+	if (!loading_grid)
 		return
-	var/kinds = heavy ? rand(3, 5) : rand(1, 3)
-	var/list/pool = list("frames", "split", "tear", "video", "jump", "blackout", "static")
+	var/kinds = heavy ? rand(3, 4) : rand(1, 2)
+	var/list/pool = list("tear", "video", "jump", "blackout", "static")
 	for (var/k = 1 to kinds)
-		var/kind = pick_n_take(pool)
-		switch (kind)
-			if ("frames")   // запечённые глитч-кадры постера
-				animate(loading_poster_glitch, alpha = 255, time = 0.5)
-				animate(time = heavy ? rand(3, 6) : rand(1, 3))
-				animate(alpha = 0, time = 0.5)
-			if ("split")    // разъезд красного и голубого каналов
-				var/shift = rand(3, heavy ? 14 : 8)
-				animate(loading_red, pixel_x = shift, pixel_y = rand(-3, 3), alpha = 180, time = 0.5)
-				animate(pixel_x = 0, pixel_y = 0, alpha = 0, time = 3)
-				animate(loading_cyan, pixel_x = -shift, pixel_y = rand(-3, 3), alpha = 180, time = 0.5)
-				animate(pixel_x = 0, pixel_y = 0, alpha = 0, time = 3)
-			if ("tear")     // яркие полосы через экран
+		switch (pick_n_take(pool))
+			if ("tear")     // яркие строки через весь экран
 				for (var/obj/screen/cyber_fx/T in loading_tears)
 					if (prob(60))
-						T.screen_loc = "CENTER,CENTER:[rand(-200, 220)]"
-						animate(T, alpha = rand(120, 230), time = 0.5)
+						T.pixel_y = rand(-200, 200)
+						animate(T, alpha = rand(90, 200), time = 0.5)
 						animate(alpha = 0, time = rand(1, 3))
-			if ("video")    // кадры видео-помех
-				animate(loading_glitch, alpha = heavy ? 220 : 150, time = 0.5)
+			if ("video")    // кадры помех
+				animate(loading_glitch, alpha = heavy ? 200 : 130, time = 0.5)
 				animate(time = rand(2, 4))
 				animate(alpha = 0, time = 2)
-			if ("jump")     // постер дёргается
-				animate(loading_poster, pixel_x = rand(-12, 12), pixel_y = rand(-4, 4), time = 0.5)
+			if ("jump")     // заголовок дёргается
+				animate(loading_title, pixel_x = rand(-12, 12), pixel_y = rand(-4, 4), time = 0.5)
 				animate(pixel_x = rand(-4, 4), pixel_y = 0, time = 0.5)
 				animate(pixel_x = 0, time = 1)
 			if ("blackout") // провал сигнала
-				animate(loading_poster, alpha = 0, time = 0.5)
+				animate(loading_grid, alpha = 0, time = 0.5)
 				animate(time = 1)
 				animate(alpha = 255, time = 0.5)
 			if ("static")   // всплеск шума
 				animate(loading_static, alpha = heavy ? 170 : 110, time = 0.5)
-				animate(alpha = 25, time = 4)
+				animate(alpha = 30, time = 4)
 	sound_to(src, sound(pick('sound/effects/sparks1.ogg', 'sound/effects/sparks2.ogg', 'sound/effects/bsd_zap_2.ogg'), volume = heavy ? 30 : 18))
 
-/// Конец загрузки: вспышка, постер схлопывается в светящуюся линию.
+/// Конец загрузки: вспышка, сетка и заголовок гаснут.
 /mob/observer/cyberspace/proc/loading_collapse()
-	if (!loading_poster || !client)
+	if (!loading_grid || !client)
 		return
 	if (loading_text)
-		loading_text.maptext = "<center>[cyber_mt("LINK ESTABLISHED", "#ffffff", 8)]<br>[cyber_mt("\[|||||||||||||||||||||||||\]", CYBER_POSTER_CORAL)]</center>"
+		loading_text.maptext = "<center>[cyber_mt("LINK ESTABLISHED", "#ffffff", 8)]<br>[cyber_mt("\[|||||||||||||||||||||||||\]", CYBER_LOAD_CORAL)]</center>"
 	loading_glitch_hit(TRUE)
-	for (var/obj/screen/cyber_fx/F in list(loading_poster, loading_poster_glitch, loading_red, loading_cyan))
-		animate(F, color = "#ffffff", time = 2)
-		animate(transform = matrix(loading_scale * 1.05, 0, 0, 0, 0.02, 0), time = 3, easing = QUAD_EASING | EASE_IN)
-		animate(transform = matrix(0.01, 0, 0, 0, 0.02, 0), alpha = 0, time = 2)
+	animate(loading_grid, color = "#ffffff", time = 2)
+	animate(alpha = 0, time = 4)
+	animate(loading_title, color = "#ffffff", time = 2)
+	animate(alpha = 0, transform = matrix(1.6, 0, 0, 0, 0.1, 0), time = 3, easing = QUAD_EASING | EASE_IN)
 	animate(loading_static, alpha = 200, time = 4)
 	animate(alpha = 0, time = 3)
 	sound_to(src, sound('sound/effects/phasein.ogg', volume = 30))
@@ -760,10 +725,8 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		for (var/obj/screen/S in loading_fx)
 			client.screen -= S
 	QDEL_NULL_LIST(loading_fx)
-	loading_poster = null
-	loading_poster_glitch = null
-	loading_red = null
-	loading_cyan = null
+	loading_grid = null
+	loading_title = null
 	loading_glitch = null
 	loading_static = null
 	loading_tears = null
@@ -776,9 +739,9 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 			hud_cutaway.reveal()
 
 #undef CYBER_LOADING_LAYER
-#undef CYBER_POSTER_LILAC
-#undef CYBER_POSTER_CORAL
-#undef CYBER_POSTER_FILL
+#undef CYBER_LOAD_LILAC
+#undef CYBER_LOAD_CORAL
+#undef CYBER_LOAD_FULL
 
 
 /// Пульс сетки: от раннера по полу расходится тусклая волна.
