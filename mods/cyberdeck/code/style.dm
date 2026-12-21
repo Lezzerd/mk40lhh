@@ -363,7 +363,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	animate(pixel_x = -10, time = 90, easing = SINE_EASING)
 	hud_glitchfx = new
 	hud_glitchfx.icon = CYBER_GLITCH_FX_ICON
-	hud_glitchfx.icon_state = "g1"
+	hud_glitchfx.icon_state = "flash"
 	hud_glitchfx.layer = HUD_BASE_LAYER + 0.2
 	hud_glitchfx.blend_mode = BLEND_ADD
 	hud_glitchfx.alpha = 0
@@ -451,19 +451,18 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 // ---------------------------------------------------------------------------
-// Вспышка глитча при командах консоли: случайный фрагмент (~0.7 с) поверх экрана
+// Вспышка глитча при командах консоли: три кадра пиксель-сорта (~0.7 с) поверх экрана
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/command_flash()
 	if (!hud_glitchfx)
 		return
-	hud_glitchfx.icon_state = "g[rand(1, 6)]"
 	animate(hud_glitchfx, alpha = 170, time = 1)
 	animate(time = 5)
 	animate(alpha = 0, time = 2)
 
 
 // ---------------------------------------------------------------------------
-// Фон Веба: кадры чужих экранов (диск загрузки, бегущий код) изредка проступают
+// Фон Веба: кадры бегущего чужого кода изредка проступают
 // под полом на 2-3 с -- перебивкой раз в 40-90 с, потом гаснут.
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_cutaway
@@ -479,7 +478,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 /obj/screen/cyber_cutaway/Initialize()
 	. = ..()
-	icon_state = pick("bg_disc1", "bg_disc2", "bg_code1", "bg_code2")
+	icon_state = pick("bg_code1", "bg_code2")
 
 /obj/screen/cyber_cutaway/proc/fit(client/C)
 	if (!C || C.view == last_view)
@@ -509,11 +508,11 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	if (!hud_cutaway || world.time < next_cutaway)
 		return
 	next_cutaway = world.time + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
-	hud_cutaway.flash(pick(list("bg_disc1", "bg_disc2", "bg_code1", "bg_code2") - hud_cutaway.icon_state))
+	hud_cutaway.flash(hud_cutaway.icon_state == "bg_code1" ? "bg_code2" : "bg_code1")
 
 
 // ---------------------------------------------------------------------------
-// ЭКРАН ЗАГРУЗКИ. Постер в центре (в натуральную величину, без масштабирования),
+// ЭКРАН ЗАГРУЗКИ. Постер растянут на весь экран, как фоновые картинки (cyber_cover),
 // поверх -- запечённые глитч-кадры, разъезд каналов, разрывы строк, вспышки помех,
 // статический шум и сканлайны. Внизу -- журнал и прогресс. В конце постер
 // схлопывается в линию, и шторки открывают Веб.
@@ -521,7 +520,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 #define CYBER_LOADING_LAYER (HUD_ABOVE_ITEM_LAYER + 2)
 #define CYBER_POSTER_LILAC  "#dccff0"
 #define CYBER_POSTER_CORAL  "#f28c6b"
-#define CYBER_POSTER_FILL   1.02        // постер по высоте экрана (чуть с запасом)
+#define CYBER_POSTER_FILL   1.2         // постер растянут по высоте с запасом за края, как фоновые картинки
 
 /// Статический шум: 4 кадра случайных серых точек, тайлится на весь экран.
 /proc/cyber_static_icon()
@@ -577,7 +576,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	loading_fx += loading_static
 	// постер на всю высоту экрана; поля по бокам -- его же размытая затемнённая копия
 	var/list/vs = cyber_view_size(client)
-	loading_scale = (vs[2] + 1) * world.icon_size * CYBER_POSTER_FILL / CYBER_LOADING_H
+	loading_scale = (vs[2] + 2) * world.icon_size * CYBER_POSTER_FILL / CYBER_LOADING_H
 	var/obj/screen/cyber_fx/fill = new
 	fill.icon = CYBER_LOADING_ICON
 	fill.icon_state = "poster"
@@ -611,7 +610,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	// кадры видео-помех на весь экран
 	loading_glitch = new
 	loading_glitch.icon = CYBER_GLITCH_FX_ICON
-	loading_glitch.icon_state = "g1"
+	loading_glitch.icon_state = "flash"
 	loading_glitch.layer = CYBER_LOADING_LAYER + 0.4
 	loading_glitch.blend_mode = BLEND_ADD
 	loading_glitch.alpha = 0
@@ -724,7 +723,6 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 						animate(T, alpha = rand(120, 230), time = 0.5)
 						animate(alpha = 0, time = rand(1, 3))
 			if ("video")    // кадры видео-помех
-				loading_glitch.icon_state = "g[rand(1, 6)]"
 				animate(loading_glitch, alpha = heavy ? 220 : 150, time = 0.5)
 				animate(time = rand(2, 4))
 				animate(alpha = 0, time = 2)

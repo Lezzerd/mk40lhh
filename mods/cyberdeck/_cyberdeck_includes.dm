@@ -16,6 +16,7 @@
 #include "code\style.dm"
 #include "code\console.dm"
 #include "code\entities.dm"
+#include "code\ambient.dm"
 #include "code\font.dm"
 #include "code\fortress.dm"
 #include "code\loadout.dm"

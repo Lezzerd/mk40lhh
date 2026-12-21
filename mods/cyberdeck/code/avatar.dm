@@ -529,8 +529,14 @@
 		if (!web.can_enter(T))
 			continue
 		keep_floor[T] = TRUE
-		// отсек под прокси APC подсвечивается
-		place(shown_floor, T, T, ((T.x + T.y) % 5) ? "floor" : "floor_alt", CYBER_LAYER_FLOOR, proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR, floor_alpha(level))
+		// отсек под прокси APC подсвечивается; по свежей плитке пускаем волну
+		var/floor_alt = !((T.x + T.y) % 5)
+		var/floor_col = proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR
+		var/image/old_floor = shown_floor[T]
+		var/fresh_floor = !old_floor || old_floor.color != floor_col   // новая плитка или сменился цвет отсека
+		var/image/FI = place(shown_floor, T, T, floor_alt ? "floor_alt" : "floor", CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))
+		if (fresh_floor)
+			floor_wave(FI, T, floor_col, floor_alt)
 		var/occupied = (T == entry_turf)
 		var/list/streams_here = web.stream_index[T]
 		if (streams_here)
@@ -1033,6 +1039,7 @@
 		hussar_tick()   // гусар бьёт первым
 		sentry_tick()
 		cutaway_tick()
+		ambient_tick()
 	forget_stale_devices()
 	refresh_cyber_hud()
 	refresh_style()
