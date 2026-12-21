@@ -127,6 +127,7 @@
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_text
 	name = ""
+	icon = null   // иначе наследуется screen1.dmi, и пустое состояние рисуется серым квадратом
 	plane = HUD_PLANE
 	layer = HUD_ABOVE_ITEM_LAYER
 	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE

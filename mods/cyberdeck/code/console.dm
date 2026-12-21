@@ -103,45 +103,6 @@
 // ---------------------------------------------------------------------------
 // Экранная панель: последние строки, старые тусклее; гаснет, если ничего не происходит
 // ---------------------------------------------------------------------------
-/obj/screen/cyber_console_part
-	name = ""
-	icon = null
-	plane = HUD_PLANE
-	layer = HUD_BASE_LAYER
-	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	appearance_flags = NO_CLIENT_COLOR
-
-/// Полупрозрачная тёмная подложка, тайлится на всю панель.
-/proc/cyber_console_bg_icon()
-	var/global/icon/cached
-	if (!cached)
-		var/icon/I = cyber_blank_icon(32)
-		I.DrawBox(rgb(2, 10, 16, 175), 1, 1, 32, 32)
-		for (var/y = 2 to 32 step 3)
-			I.DrawBox(rgb(0, 229, 255, 10), 1, y, 32, y)
-		cached = I
-	return cached
-
-/// Акцент слева: две полосы -- яркая и тусклая.
-/proc/cyber_console_edge_icon()
-	var/global/icon/cached
-	if (!cached)
-		var/icon/I = cyber_blank_icon(32)
-		I.DrawBox(rgb(255, 47, 160, 230), 1, 1, 2, 32)
-		I.DrawBox(rgb(0, 229, 255, 90), 4, 1, 4, 32)
-		cached = I
-	return cached
-
-/// Верхняя кромка: тонкая линия с разрывами.
-/proc/cyber_console_top_icon()
-	var/global/icon/cached
-	if (!cached)
-		var/icon/I = cyber_blank_icon(32)
-		I.DrawBox(rgb(0, 229, 255, 160), 1, 32, 20, 32)
-		I.DrawBox(rgb(0, 229, 255, 60), 24, 32, 28, 32)
-		cached = I
-	return cached
-
 /obj/screen/cyber_text/console
 	screen_loc = "WEST+1:6,SOUTH+1:4"
 	maptext_width = 404
@@ -156,19 +117,9 @@
 			client.screen -= S
 		return
 	if (!hud_console)
-		var/obj/screen/cyber_console_part/bg = new
-		bg.icon = cyber_console_bg_icon()
-		bg.screen_loc = "WEST+1,SOUTH+1 to WEST+13,SOUTH+3"
-		var/obj/screen/cyber_console_part/edge = new
-		edge.icon = cyber_console_edge_icon()
-		edge.screen_loc = "WEST+1,SOUTH+1 to WEST+1,SOUTH+3"
-		edge.layer = HUD_BASE_LAYER + 0.1
-		var/obj/screen/cyber_console_part/top = new
-		top.icon = cyber_console_top_icon()
-		top.screen_loc = "WEST+1,SOUTH+3 to WEST+13,SOUTH+3"
-		top.layer = HUD_BASE_LAYER + 0.1
+		// только текст: рамка и фон панели убраны
 		hud_console_text = new
-		hud_console = list(bg, edge, top, hud_console_text)
+		hud_console = list(hud_console_text)
 		for (var/obj/screen/S in hud_console)
 			S.alpha = 0
 	for (var/obj/screen/S in hud_console)
