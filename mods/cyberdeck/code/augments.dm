@@ -15,14 +15,16 @@
 	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy, /singleton/cyber_script/breach, /singleton/cyber_script/solntsepek, /singleton/cyber_script/hussar)
 	var/heat = 0
 	var/max_heat = 100
+	/// Сколько в деке слотов под скрипты.
+	var/script_bays = CYBER_SCRIPT_SLOTS
 	/// Множитель мощности взлома.
 	var/hack_power = 1
 
 
 /obj/item/organ/internal/augment/active/cyberdeck/Initialize()
 	. = ..()
-	scripts = new /list(CYBER_SCRIPT_SLOTS)
-	for (var/i = 1 to min(length(default_scripts), CYBER_SCRIPT_SLOTS))
+	scripts = new /list(script_bays)
+	for (var/i = 1 to min(length(default_scripts), script_bays))
 		scripts[i] = GET_SINGLETON(default_scripts[i])
 
 
@@ -40,7 +42,7 @@
 	if (!can_activate())
 		return
 	var/list/options = list()
-	for (var/i = 1 to CYBER_SCRIPT_SLOTS)
+	for (var/i = 1 to script_bays)
 		var/singleton/cyber_script/S = scripts[i]
 		options["Eject bay [i]: [S ? S.name : "empty"]"] = i
 	options["Deck status"] = 0
@@ -67,7 +69,7 @@
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/install_script(obj/item/cyber_script_chip/chip, mob/user)
 	var/list/options = list()
-	for (var/i = 1 to CYBER_SCRIPT_SLOTS)
+	for (var/i = 1 to script_bays)
 		var/singleton/cyber_script/S = scripts[i]
 		options["Bay [i]: [S ? S.name : "empty"]"] = i
 	var/choice = input(user, "Install \the [chip.script.name] into which bay?", "Cyberdeck") as null | anything in options

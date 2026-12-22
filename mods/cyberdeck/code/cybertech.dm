@@ -10,6 +10,9 @@
 //    TRACE -- пеленгует ближайшего чужого раннера: его тело видно в NETSTAT,
 //             охрана получает сигнал по радио;
 //    SEVER -- жжёт деку чужого раннера рядом; перегретая дека выбрасывает его из Сети.
+//             Нет раннера -- рубит охотника или бьёт сетевую сущность;
+//    QUARANTINE (anomaly.dm) -- клетка для сущности;
+//    DECRYPT (milbase.dm) -- тихий проход в военном льду и цифры шифра.
 // Слабее в нападении: взлом (BREACH, PROXY) идёт с меньшей мощностью.
 // ---------------------------------------------------------------------------
 #define CYBER_TECH_MEND_RANGE   6
@@ -23,8 +26,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/tech
 	name = "cybertech deck"
 	desc = "A hardened cranial deck issued to information technicians: built to guard the Web rather than to break it. In the Web its owner shows up as a shielded warden."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
 	max_heat = 120
+	script_bays = 7
 	hack_power = 0.8
 
 /obj/item/device/augment_implanter/cybertech
@@ -52,7 +56,7 @@
 		color = CYBER_TECH_COLOR
 		real_name = "[H.real_name] (cybertech)"
 		SetName(real_name)
-		addtimer(new Callback(src, PROC_REF(console_print), "CYBERTECH DECK. MEND -- regrow ICE; SCRUB -- wipe foreign proxies; TRACE -- locate an intruder; SEVER -- burn an intruder's deck; NETSTAT -- who is in the Web.", CYBER_TECH_COLOR), CYBER_LOADING_TIME + 5)
+		addtimer(new Callback(src, PROC_REF(console_print), "CYBERTECH DECK. MEND -- regrow ICE; SCRUB -- wipe foreign proxies; TRACE -- locate an intruder; SEVER -- burn an intruder, a hunter or a network entity; QUARANTINE -- cage an entity; DECRYPT -- open military ICE and ciphers; NETSTAT -- who is in the Web.", CYBER_TECH_COLOR), CYBER_LOADING_TIME + 5)
 
 /mob/observer/cyberspace/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	. = ..()
@@ -173,8 +177,8 @@
 		user.console_error("TRACE: no foreign runner within [CYBER_TECH_TRACE_RANGE] tiles.")
 		return
 	R.traced_until = world.time + CYBER_TECH_TRACE_TIME
-	var/where = R.body ? get_area_name(R.body) : (R.entry_apc ? get_area_name(R.entry_apc) : "unknown")
-	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? get_area_name(R.entry_apc) : "?"]. Security alerted.", CYBER_COLOR_PURGE)
+	var/where = R.body ? cyber_area_name(R.body) : (R.entry_apc ? cyber_area_name(R.entry_apc) : "unknown")
+	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"]. Security alerted.", CYBER_COLOR_PURGE)
 	R.console_error("TRACE: a cybertech has locked onto your link. Security knows where your body is.")
 	sound_to(R, sound('sound/machines/warning-buzzer.ogg', volume = 25))
 	if (GLOB.global_announcer)
@@ -184,7 +188,7 @@
 
 /singleton/cyber_script/tech/sever
 	name = "SEVER"
-	desc = "Cybertech only. Burns the deck of the nearest foreign runner within three tiles. An overheated deck is thrown out of the Web."
+	desc = "Cybertech only. Burns the deck of the nearest foreign runner within three tiles; an overheated deck is thrown out of the Web. With no runner in reach it cuts down a hunting sentry or damages a network entity."
 	heat = 20
 	cooldown = 15 SECONDS
 	command = "sever"
@@ -193,7 +197,18 @@
 /singleton/cyber_script/tech/sever/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/mob/observer/cyberspace/R = user.nearest_foreign(CYBER_TECH_SEVER_RANGE)
 	if (!R || !R.deck)
-		user.console_error("SEVER: no foreign runner within [CYBER_TECH_SEVER_RANGE] tiles.")
+		// чужих раннеров нет: режем охотника рядом, затем сетевую сущность
+		for (var/datum/cyber_entity/sentry/S in user.sentries)
+			if (!S.finished && S.spot && S.spot.z == user.z && get_dist(user, S.spot) <= CYBER_TECH_SEVER_RANGE)
+				S.cut_down()
+				user.console_print("SEVER: hunter cut down.", CYBER_COLOR_LINKED)
+				sound_to(user, sound('sound/effects/bsd_zap_2.ogg', volume = 35))
+				return
+		var/datum/cyber_anomaly/A = user.web.nearest_anomaly(get_turf(user), CYBER_TECH_SEVER_RANGE)
+		if (A)
+			A.hurt(1, user)
+			return
+		user.console_error("SEVER: nothing to cut within [CYBER_TECH_SEVER_RANGE] tiles.")
 		return
 	R.deck.heat = min(R.deck.max_heat, R.deck.heat + CYBER_TECH_SEVER_HEAT)
 	R.deck.take_internal_damage(rand(4, 8))

@@ -24,4 +24,7 @@
 #include "code\fortress_ops.dm"
 #include "code\infotech.dm"
 #include "code\cybertech.dm"
+#include "code\spectacle.dm"
+#include "code\milbase.dm"
+#include "code\anomaly.dm"
 #include "code\loadout.dm"

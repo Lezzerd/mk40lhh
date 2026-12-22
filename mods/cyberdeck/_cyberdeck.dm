@@ -21,6 +21,10 @@
  *   code/hacking.dm       хак людей с имплантами
  *   code/purge.dm         сброс: антивирус (программа консоли, кнопка на APC с прокси)
  *   code/style.dm         стиль: ЭЛТ-экран, анимации, переходы, голос системы, звук
+ *   code/fortress_ops.dm операции корня: ивенты билда и базы данных по отделам
+ *   code/spectacle.dm    общие эффекты крупных событий: надписи, кольца, потоки данных
+ *   code/milbase.dm      военные сегменты: шифр, охотники, кража чертежей
+ *   code/anomaly.dm      сетевые сущности и QUARANTINE
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
@@ -156,6 +160,7 @@
 #define CYBER_COLOR_ICE       "#8fe9ff"
 #define CYBER_COLOR_ICE_HARD  "#ffb347"
 #define CYBER_COLOR_ICE_BLACK "#ff2fa0"   // лёд крепости данных
+#define CYBER_COLOR_MIL       "#ff2b1c"   // военный сегмент: лёд, ядро, охотники
 #define CYBER_COLOR_NODE      "#00e5ff"
 #define CYBER_COLOR_DEAD      "#5d6b78"
 #define CYBER_COLOR_DETECTED  "#c9f4ff"
@@ -186,6 +191,7 @@
 #define CYBER_ICE_HP_1          3               // ударов ледокола: обычный лёд
 #define CYBER_ICE_HP_2          5               // укреплённый
 #define CYBER_ICE_HP_3          9               // чёрный лёд крепости
+#define CYBER_ICE_HP_4          14              // военный лёд заброшенных баз (milbase.dm)
 #define CYBER_ICE_REGROW        (2 MINUTES)     // через сколько разбитый лёд нарастает
 #define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
 #define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу

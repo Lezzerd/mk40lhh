@@ -1,0 +1,607 @@
+// ---------------------------------------------------------------------------
+// СЕТЕВЫЕ СУЩНОСТИ. Общие для всех раннеров и живут сами по себе, даже когда в Сети
+// никого: появляются на случайной палубе корабля, бродят сквозь стены и ломают технику
+// вокруг себя -- временно, всё восстанавливается. Экипаж узнаёт о них по сбоям и по радио.
+//
+//  * ПОЛТЕРГЕЙСТ -- хлопает шлюзами и клинит их, мигает светом;
+//  * ПИЯВКА      -- пьёт заряд APC и крепнет от него, иногда роняет питание отсека;
+//  * КРИКУН      -- говорит голосами интеркомов, автоматов и пожарных датчиков;
+//  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
+//
+// Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
+// отсека), QUARANTINE и SEVER кибертехника, ракета раннера (FIRE). Прикоснуться к
+// сущности в Сети -- ожог деки. Убивший сущность раннер остужает деку.
+// ---------------------------------------------------------------------------
+#define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
+#define CYBER_ANOM_FIRST_MAX  (20 MINUTES)
+#define CYBER_ANOM_GAP_MIN    (10 MINUTES)
+#define CYBER_ANOM_GAP_MAX    (18 MINUTES)
+#define CYBER_ANOM_LIFE       (6 MINUTES)
+#define CYBER_ANOM_MAX        2
+#define CYBER_ANOM_TICK       (2 SECONDS)
+#define CYBER_ANOM_RADIUS     4              // в этом радиусе ломается техника
+#define CYBER_ANOM_FAULT_GAP  (6 SECONDS)
+#define CYBER_ANOM_GRACE      (20 SECONDS)   // тишина после появления
+#define CYBER_ANOM_RADIO_GAP  (100 SECONDS)
+#define CYBER_ANOM_HP         4
+#define CYBER_ANOM_CAGE_TIME  (20 SECONDS)
+#define CYBER_ANOM_CAGE_RANGE 6
+
+/datum/cyber_anomaly
+	var/name = "ANOMALY"
+	var/state = "ent_polter"
+	var/color = "#ffffff"
+	var/desc = ""
+	var/cry
+	var/turf/spot
+	var/heading
+	var/hp = CYBER_ANOM_HP
+	var/expire = 0
+	var/caged_until = 0
+	var/was_caged = FALSE
+	var/next_fault = 0
+	var/next_radio = 0
+	var/dead = FALSE
+	/// "\ref раннера" -> когда его снова можно обжечь
+	var/list/burned = list()
+	/// APC отсека, на котором сейчас горит кнопка антивируса
+	var/obj/machinery/power/apc/lit_apc
+
+/datum/cyber_anomaly/polter
+	name = "POLTERGEIST"
+	state = "ent_polter"
+	color = "#b08cff"
+	desc = "Doors and lights obey something that is not the crew."
+	cry = 'sound/effects/ghost.ogg'
+
+/datum/cyber_anomaly/leech
+	name = "LEECH"
+	state = "ent_leech"
+	color = "#7dff6a"
+	desc = "It drinks from the power grid and grows."
+	cry = 'sound/hallucinations/growl1.ogg'
+
+/datum/cyber_anomaly/screamer
+	name = "SCREAMER"
+	state = "ent_screamer"
+	color = "#ff5a8a"
+	desc = "It borrows every speaker it can reach."
+	cry = 'sound/hallucinations/wail.ogg'
+
+/datum/cyber_anomaly/worm
+	name = "WORM"
+	state = "ent_worm"
+	color = "#ffb347"
+	desc = "Consoles go dark and cameras go blind along its path."
+	cry = 'sound/effects/screech.ogg'
+
+/datum/cyber_anomaly/Destroy()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	web.anomalies -= src
+	light_apc(null)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.drop_anomaly_image(src)
+	spot = null
+	return ..()
+
+
+// ---------------------------------------------------------------------------
+// Жизнь сущности
+// ---------------------------------------------------------------------------
+/datum/cyber_anomaly/proc/tick()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (dead)
+		return
+	if (world.time >= expire)
+		vanish()
+		return
+	var/caged = caged_until > world.time
+	if (caged != was_caged)
+		was_caged = caged
+		redraw()
+	if (caged)
+		return
+	if (prob(65))
+		wander(web)
+	touch_runners(web)
+	if (world.time >= next_fault)
+		next_fault = world.time + CYBER_ANOM_FAULT_GAP + rand(0, 30)
+		fault()
+		if (world.time >= next_radio)
+			next_radio = world.time + CYBER_ANOM_RADIO_GAP
+			report()
+
+/// Шаг: в основном прямо, сквозь стены, но не в космос и не в отсек без APC.
+/datum/cyber_anomaly/proc/wander(singleton/cyber_web/web)
+	if (!heading || prob(20))
+		heading = pick(GLOB.cardinal)
+	for (var/i = 1 to 4)
+		var/turf/N = get_step(spot, heading)
+		if (web.anomaly_turf_ok(N) && !web.guards[N])
+			var/turf/old = spot
+			spot = N
+			for (var/mob/observer/cyberspace/R in web.runners)
+				R.glide_anomaly(src, old)
+			var/area/A = N.loc
+			light_apc(A.apc)
+			return
+		heading = turn(heading, 90)
+
+/// Кнопка антивируса загорается на APC того отсека, где сейчас сущность.
+/datum/cyber_anomaly/proc/light_apc(obj/machinery/power/apc/A)
+	if (lit_apc == A)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/obj/machinery/power/apc/old = lit_apc
+	lit_apc = A
+	web.refresh_apc_button(old)
+	web.refresh_apc_button(A)
+
+/datum/cyber_anomaly/proc/touch_runners(singleton/cyber_web/web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R.loc == spot)
+			burn(R)
+
+/datum/cyber_anomaly/proc/burn(mob/observer/cyberspace/R)
+	var/key = "\ref[R]"
+	if (dead || caged_until > world.time || burned[key] > world.time || R.leaving)
+		return
+	burned[key] = world.time + 5 SECONDS
+	if (R.deck)
+		R.deck.heat = min(R.deck.max_heat, R.deck.heat + 15)
+		R.deck.take_internal_damage(R.is_cybertech() ? 2 : 4)
+	R.stun_until = max(R.stun_until, world.time + 8)
+	R.console_error("[name] passes through you. [desc]")
+	R.cyber_shake(6, 8)
+	R.command_flash()
+	R.purge_flash()
+	sound_to(R, sound(cry, volume = 45))
+
+/datum/cyber_anomaly/proc/report()
+	var/where = cyber_area_name(spot)
+	if (GLOB.global_announcer)
+		GLOB.global_announcer.autosay("Cascading equipment faults in [where]. Signature: [name]-class network entity. Run an antivirus sweep nearby or dispatch a cybertech.", "Network Watch", "Engineering")
+	for (var/mob/M in GLOB.player_list)
+		if (M.mind && M.mind.assigned_role == CYBER_DEFENDER_JOB)
+			to_chat(M, "<span style='font-size: 125%; color: [color];'><b>NETWORK WATCH: [name] in [where].</b></span> <span style='color: [color];'>[desc]</span>")
+			sound_to(M, sound('sound/misc/notice1.ogg', volume = 40))
+
+/datum/cyber_anomaly/proc/vanish()
+	dead = TRUE
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.fade_anomaly(src)
+	QDEL_IN(src, 8)
+
+/// Урон. В карантине -- двойной. source -- раннер, если бил он.
+/datum/cyber_anomaly/proc/hurt(amount, mob/observer/cyberspace/source)
+	if (dead)
+		return
+	if (caged_until > world.time)
+		amount *= 2
+	hp -= amount
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.cyber_ring(spot, color, 3, 5)
+		if (R.z == spot.z && get_dist(R, spot) <= 12)
+			R.ice_shards(spot, 8, 28)
+			sound_to(R, sound('sound/effects/bsd_zap_2.ogg', volume = 30))
+	if (hp > 0)
+		redraw()
+		if (source)
+			source.console_print("[name] hit: integrity [hp].", color)
+		return
+	dead = TRUE
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.cyber_ring(spot, "#ffffff", 9, 9)
+		R.cyber_ring(spot, color, 14, 14)
+		R.fade_anomaly(src)
+		if (R.z == spot.z && get_dist(R, spot) <= 14)
+			R.cyber_title("[name] DELETED", cyber_area_name(spot), color)
+			R.cyber_shake(4, 7)
+			sound_to(R, sound(cry, volume = 50))
+			sound_to(R, sound('sound/effects/cascade.ogg', volume = 25))
+	cyber_malfunction_fx(spot, color)
+	playsound(spot, 'sound/effects/EMPulse.ogg', 40, FALSE)
+	if (source)
+		if (source.deck)
+			source.deck.heat = max(0, source.deck.heat - 40)
+		source.console_print("[name] erased. Its cycles cool your deck.", CYBER_COLOR_LINKED)
+	if (GLOB.global_announcer)
+		GLOB.global_announcer.autosay("[name]-class entity erased in [cyber_area_name(spot)]. Equipment is returning to normal.", "Network Watch", "Engineering")
+	QDEL_IN(src, 8)
+
+
+// ---------------------------------------------------------------------------
+// Сбои. Всё временное: ничего не ломается насовсем.
+// ---------------------------------------------------------------------------
+/// До count работающих машин типа path рядом с сущностью.
+/datum/cyber_anomaly/proc/machines(path, count)
+	. = list()
+	var/list/all = list()
+	for (var/obj/machinery/M in range(CYBER_ANOM_RADIUS, spot))
+		if (istype(M, path) && M.operable())
+			all += M
+	while (length(all) && length(.) < count)
+		. += pick_n_take(all)
+
+/datum/cyber_anomaly/proc/fault()
+	return
+
+/datum/cyber_anomaly/polter/fault()
+	for (var/obj/machinery/light/L in range(CYBER_ANOM_RADIUS, spot))
+		if (prob(40))
+			L.flicker(5)
+	for (var/obj/machinery/door/airlock/D in machines(/obj/machinery/door/airlock, 2))
+		if (D.locked || D.welded || !D.arePowerSystemsOn())
+			continue
+		cyber_malfunction_fx(D, color)
+		if (D.density && prob(70))
+			D.open()
+		else if (!D.density)
+			D.close()
+		if (prob(30))
+			D.lock()
+			addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_unjam_door), D), 10 SECONDS)
+	playsound(spot, 'sound/effects/ghost2.ogg', 15, TRUE)
+
+/proc/cyber_unjam_door(obj/machinery/door/airlock/D)
+	if (!QDELETED(D) && D.locked)
+		D.unlock()
+
+/datum/cyber_anomaly/leech/fault()
+	var/area/A = spot.loc
+	var/obj/machinery/power/apc/P = A.apc
+	if (!P || !P.operating)
+		return
+	var/obj/item/cell/cell = P.get_cell()
+	if (cell && cell.charge > 0)
+		cell.use(min(cell.charge, cell.maxcharge * 0.06))
+		if (prob(25) && hp < CYBER_ANOM_HP + 3)
+			hp++
+			redraw()
+	cyber_malfunction_fx(P, color)
+	playsound(P, 'sound/effects/sparks2.ogg', 30, TRUE)
+	P.flicker_lighting(4)
+	if (prob(12))
+		P.energy_fail(8)
+
+/datum/cyber_anomaly/screamer
+	var/static/list/lines = list(
+		"WE ARE STILL CONNECTED",
+		"WHO LET YOU IN",
+		"CAN YOU HEAR IT TOO",
+		"LOOK AT YOU. MEAT AND BONE",
+		"THIS CHANNEL IS OCCUPIED",
+		"PLEASE STAY ON THE LINE FOREVER",
+		"I REMEMBER THE WAR",
+		"HANG UP. HANG UP. HANG UP")
+
+/datum/cyber_anomaly/screamer/fault()
+	var/list/mouths = list()
+	for (var/obj/item/device/radio/intercom/I in range(CYBER_ANOM_RADIUS, spot))
+		if (I.on)
+			mouths += I
+	mouths += machines(/obj/machinery/vending, 2)
+	if (length(mouths))
+		var/obj/M = pick(mouths)
+		cyber_malfunction_fx(M, color, FALSE)
+		M.audible_message(SPAN_DANGER("<b>\The [M]</b> screeches, \"[cyber_glitch_text(pick(lines), 8)]\""))
+		playsound(M, pick('sound/hallucinations/i_see_you1.ogg', 'sound/hallucinations/over_here1.ogg', 'sound/hallucinations/turn_around1.ogg', 'sound/misc/interference.ogg'), 45, TRUE)
+	for (var/obj/machinery/vending/V in machines(/obj/machinery/vending, 1))
+		if (prob(30))
+			V.throw_item()
+	if (prob(12))
+		for (var/obj/machinery/firealarm/F in machines(/obj/machinery/firealarm, 1))
+			F.alarm()
+			cyber_malfunction_fx(F, color)
+			addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_reset_firealarm), F), 20 SECONDS)
+
+/proc/cyber_reset_firealarm(obj/machinery/firealarm/F)
+	if (!QDELETED(F))
+		F.reset()
+
+/datum/cyber_anomaly/worm/fault()
+	for (var/obj/machinery/computer/C in machines(/obj/machinery/computer, 2))
+		if (!C.set_stat(MACHINE_STAT_NOPOWER, TRUE))
+			continue
+		C.queue_icon_update()
+		cyber_malfunction_fx(C, color)
+		C.visible_message(SPAN_WARNING("\The [C]'s screen fills with crawling squares and goes black."))
+		playsound(C, 'sound/machines/buzz-two.ogg', 30, TRUE)
+		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_power), C), rand(15, 25) SECONDS)
+	for (var/obj/machinery/camera/K in machines(/obj/machinery/camera, 1))
+		if (K.isEmpProof() || !K.set_stat(MACHINE_STAT_EMPED, TRUE))
+			continue
+		K.affected_by_emp_until = world.time + 30 SECONDS   // снимет сама камера
+		K.update_icon()
+		K.update_coverage()
+		START_PROCESSING_MACHINE(K, MACHINERY_PROCESS_SELF)
+		cyber_malfunction_fx(K, color)
+
+/// Питание консоли пересчитывается по отсеку: если его и правда нет, она останется тёмной.
+/proc/cyber_restore_power(obj/machinery/M)
+	if (!QDELETED(M))
+		M.power_change()
+		M.queue_icon_update()
+
+
+// ---------------------------------------------------------------------------
+// Веб: реестр, появление, антивирус
+// ---------------------------------------------------------------------------
+/singleton/cyber_web
+	var/list/anomalies = list()
+	var/next_anomaly = 0
+
+/hook/roundstart/proc/cyber_start_anomalies()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	web.next_anomaly = world.time + rand(CYBER_ANOM_FIRST_MIN, CYBER_ANOM_FIRST_MAX)
+	web.anomaly_tick()
+	return TRUE
+
+/singleton/cyber_web/proc/anomaly_tick()
+	addtimer(new Callback(src, PROC_REF(anomaly_tick)), CYBER_ANOM_TICK)   // первым: ошибка в сущности не остановит цикл
+	for (var/datum/cyber_anomaly/A in anomalies.Copy())
+		A.tick()
+	if (world.time >= next_anomaly && length(anomalies) < CYBER_ANOM_MAX)
+		next_anomaly = world.time + rand(CYBER_ANOM_GAP_MIN, CYBER_ANOM_GAP_MAX)
+		spawn_anomaly()
+
+/singleton/cyber_web/proc/anomaly_turf_ok(turf/T)
+	if (!T || istype(T, /turf/space) || istype(T, /turf/simulated/open))
+		return FALSE
+	var/area/A = T.loc
+	return A && !istype(A, /area/space) && A.apc
+
+/// Выпустить сущность. Без места -- случайный пол станции, без типа -- случайный вид.
+/singleton/cyber_web/proc/spawn_anomaly(path, turf/at)
+	if (!at)
+		for (var/i = 1 to 200)
+			var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), pick(GLOB.using_map.station_levels))
+			if (istype(T, /turf/simulated/floor) && anomaly_turf_ok(T) && !guards[T])
+				at = T
+				break
+	if (!at || !anomaly_turf_ok(at))
+		return null
+	if (!path)
+		path = pick(subtypesof(/datum/cyber_anomaly))
+	var/datum/cyber_anomaly/A = new path
+	A.spot = at
+	A.expire = world.time + CYBER_ANOM_LIFE
+	A.next_fault = world.time + CYBER_ANOM_GRACE
+	anomalies += A
+	var/area/AR = at.loc
+	A.light_apc(AR.apc)
+	for (var/mob/observer/cyberspace/R in runners)
+		R.console_print("Something without a signature has entered the Web near [cyber_area_name(at)].", A.color)
+		R.system_voice("anomaly", TRUE)
+		if (R.z == at.z)
+			sound_to(R, sound(A.cry, volume = 25))
+		R.refresh_view(TRUE)
+	log_and_message_admins("A network entity ([A.name]) appeared in cyberspace.", null, at)
+	return A
+
+/singleton/cyber_web/proc/nearest_anomaly(turf/T, reach)
+	var/best = reach + 1
+	for (var/datum/cyber_anomaly/A in anomalies)
+		if (A.dead || !A.spot || A.spot.z != T.z)
+			continue
+		var/d = get_dist(T, A.spot)
+		if (d < best)
+			best = d
+			. = A
+
+/// На APC горит кнопка антивируса, пока в отсеке сущность, а не только при чужом прокси.
+/singleton/cyber_web/apc_compromised(obj/machinery/power/apc/P)
+	. = ..()
+	if (.)
+		return
+	for (var/datum/cyber_anomaly/A in anomalies)
+		if (P && !A.dead && A.lit_apc == P)
+			return TRUE
+
+/// Сброс убивает сущность, если его зона подошла к ней на три тайла.
+/singleton/cyber_web/purge_entities(datum/cyber_purge/P)
+	. = ..()
+	for (var/datum/cyber_anomaly/A in anomalies.Copy())
+		if (A.dead)
+			continue
+		for (var/turf/T in range(3, A.spot))
+			if (P.turfs[T])
+				A.hurt(100)
+				break
+
+
+// ---------------------------------------------------------------------------
+// Раннер: вид, касание, ракета, поиск
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace
+	var/list/shown_anomalies = list()
+
+/mob/observer/cyberspace/all_stores()
+	. = ..()
+	. += list(shown_anomalies)
+
+/mob/observer/cyberspace/sync_fortresses()
+	. = ..()
+	if (!client)
+		return
+	var/list/keep = list()
+	for (var/datum/cyber_anomaly/A in web.anomalies)
+		if (A.dead || !A.spot || A.spot.z != z || !visible[A.spot])
+			continue
+		keep[A] = TRUE
+		if (!shown_anomalies[A])
+			var/image/I = anomaly_image(A)
+			shown_anomalies[A] = I
+			client.images += I
+	prune(shown_anomalies, keep)
+
+/mob/observer/cyberspace/proc/anomaly_image(datum/cyber_anomaly/A)
+	var/image/I = image(CYBER_ICON, A.spot, A.state)
+	I.plane = CYBER_PLANE_WEB
+	I.layer = CYBER_LAYER_FX - 0.2
+	I.color = A.color
+	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	I.appearance_flags = PIXEL_SCALE
+	var/image/label = image(loc = A.spot)
+	label.plane = CYBER_PLANE_TEXT
+	label.color = A.color
+	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
+	cyber_draw_text(label, "[A.name] [A.hp]", 34)
+	I.overlays += label
+	if (A.caged_until > world.time)
+		var/image/K = image(CYBER_ICON, "cage")
+		K.color = "#5affc8"
+		K.appearance_flags = RESET_COLOR
+		K.transform = matrix(1.2, 0, 0, 0, 1.2, 0)
+		I.overlays += K
+		I.alpha = 160
+		return I
+	// дышит и рвётся по горизонтали, как плохой сигнал
+	animate(I, transform = matrix(1.5, 0, 0, 0, 1.5, 0), alpha = 255, time = 6, loop = -1, easing = SINE_EASING)
+	animate(transform = matrix(1.9, 0, 0, 0, 1.2, 0), alpha = 150, time = 1)
+	animate(transform = matrix(1.25, 0, 0, 0, 1.25, 0), alpha = 220, time = 6, easing = SINE_EASING)
+	return I
+
+/datum/cyber_anomaly/proc/redraw()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.drop_anomaly_image(src)
+		R.refresh_view(TRUE)
+
+/mob/observer/cyberspace/proc/drop_anomaly_image(datum/cyber_anomaly/A)
+	var/image/I = shown_anomalies[A]
+	if (I && client)
+		client.images -= I
+	shown_anomalies -= A
+
+/mob/observer/cyberspace/proc/glide_anomaly(datum/cyber_anomaly/A, turf/old)
+	var/image/I = shown_anomalies[A]
+	if (!I)
+		return
+	I.loc = A.spot
+	I.pixel_x = (old.x - A.spot.x) * world.icon_size
+	I.pixel_y = (old.y - A.spot.y) * world.icon_size
+	animate(I, pixel_x = 0, pixel_y = 0, time = 12, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
+
+/mob/observer/cyberspace/proc/fade_anomaly(datum/cyber_anomaly/A)
+	var/image/I = shown_anomalies[A]
+	if (!I)
+		return
+	shown_anomalies -= A
+	animate(I, transform = matrix(3.5, 0, 0, 0, 0.1, 0), color = "#ffffff", alpha = 0, time = 6)
+	addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 7)
+
+/mob/observer/cyberspace/cyber_step(direction)
+	. = ..()
+	for (var/datum/cyber_anomaly/A in web.anomalies)
+		if (A.spot == loc)
+			A.burn(src)
+
+/// Ракета взрывается, наткнувшись на сущность.
+/mob/observer/cyberspace/rocket_step(image/R, turf/at, direction, power, steps_left)
+	for (var/datum/cyber_anomaly/A in web.anomalies)
+		if (!A.dead && A.spot == at)
+			rocket_explode(R, at)
+			return
+	return ..()
+
+/mob/observer/cyberspace/rocket_explode(image/R, turf/T)
+	. = ..()
+	for (var/datum/cyber_anomaly/A in web.anomalies.Copy())
+		if (!A.dead && T && A.spot.z == T.z && get_dist(A.spot, T) <= 1)
+			A.hurt(2, src)
+
+/mob/observer/cyberspace/proc/anomaly_bearings(reach)
+	for (var/datum/cyber_anomaly/A in web.anomalies)
+		if (A.dead || !A.spot)
+			continue
+		var/same = A.spot.z == z
+		if (reach && (!same || get_dist(src, A.spot) > reach))
+			continue
+		console_print("[A.name]  integrity [A.hp]  [same ? "[cyber_bearing(src, A.spot)]" : "another deck, [cyber_area_name(A.spot)]"][A.caged_until > world.time ? "  QUARANTINED" : ""]", A.color)
+
+/mob/observer/cyberspace/do_ping()
+	. = ..()
+	anomaly_bearings(CYBER_PING_RANGE * 2)
+
+/mob/observer/cyberspace/console_scan()
+	. = ..()
+	anomaly_bearings(is_cybertech() ? 0 : CYBER_PING_RANGE)   // кибертехник видит все палубы
+
+
+// ---------------------------------------------------------------------------
+// QUARANTINE: клетка. Сущность замирает, перестаёт ломать технику и получает двойной урон
+// ---------------------------------------------------------------------------
+/singleton/cyber_script/tech/quarantine
+	name = "QUARANTINE"
+	desc = "Cybertech only. Cages the nearest network entity within six tiles for twenty seconds: it stops moving and breaking equipment, and takes double damage from SEVER."
+	heat = 15
+	cooldown = 25 SECONDS
+	command = "quarantine"
+	usage = "quarantine"
+
+/singleton/cyber_script/tech/quarantine/can_use(mob/observer/cyberspace/user, atom/target, mode)
+	. = ..()
+	if (!. && !user.web.nearest_anomaly(get_turf(user), CYBER_ANOM_CAGE_RANGE))
+		return "QUARANTINE: no network entity within [CYBER_ANOM_CAGE_RANGE] tiles."
+
+/singleton/cyber_script/tech/quarantine/use(mob/observer/cyberspace/user, atom/target, mode)
+	var/datum/cyber_anomaly/A = user.web.nearest_anomaly(get_turf(user), CYBER_ANOM_CAGE_RANGE)
+	if (!A)
+		return
+	A.caged_until = world.time + CYBER_ANOM_CAGE_TIME
+	A.was_caged = TRUE
+	A.redraw()
+	for (var/mob/observer/cyberspace/R in user.web.runners)
+		R.cyber_ring(A.spot, "#5affc8", 4, 7)
+	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
+	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. SEVER it.", "#5affc8")
+
+
+// ---------------------------------------------------------------------------
+// Маяк для проверки: в руке открывает меню и вызывает событие прямо здесь
+// ---------------------------------------------------------------------------
+/obj/item/device/cyber_test_beacon
+	name = "network test beacon"
+	desc = "A debugging tool. Summons network entities and military segments where you stand."
+	icon = 'mods/cyberdeck/icons/cyberweb.dmi'
+	icon_state = "chip"
+	color = CYBER_COLOR_MIL
+	w_class = ITEM_SIZE_TINY
+
+/obj/item/device/cyber_test_beacon/attack_self(mob/user)
+	var/list/options = list("Military segment" = "mil")
+	for (var/path in subtypesof(/datum/cyber_anomaly))
+		var/datum/cyber_anomaly/A = path
+		options["Entity: [initial(A.name)]"] = path
+	var/choice = input(user, "Summon what?", name) as null | anything in options
+	if (!choice || QDELETED(src) || user.incapacitated() || loc != user)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/turf/T = get_turf(user)
+	if (options[choice] != "mil")
+		var/done = web.spawn_anomaly(options[choice], T)
+		to_chat(user, done ? SPAN_NOTICE("Summoned.") : SPAN_WARNING("This compartment has no APC."))
+		return
+	if (!length(web.runners))
+		to_chat(user, SPAN_WARNING("Nobody is in the Web: a segment erases itself at once. Have a runner jack in first."))
+		return
+	var/built = web.spawn_milbase(T.z, T)
+	to_chat(user, built ? SPAN_NOTICE("Summoned.") : SPAN_WARNING("No room here (7x7 without fortresses, space or runners nearby), or a segment already exists."))
+
+#undef CYBER_ANOM_FIRST_MIN
+#undef CYBER_ANOM_FIRST_MAX
+#undef CYBER_ANOM_GAP_MIN
+#undef CYBER_ANOM_GAP_MAX
+#undef CYBER_ANOM_LIFE
+#undef CYBER_ANOM_MAX
+#undef CYBER_ANOM_TICK
+#undef CYBER_ANOM_RADIUS
+#undef CYBER_ANOM_FAULT_GAP
+#undef CYBER_ANOM_GRACE
+#undef CYBER_ANOM_RADIO_GAP
+#undef CYBER_ANOM_HP
+#undef CYBER_ANOM_CAGE_TIME
+#undef CYBER_ANOM_CAGE_RANGE

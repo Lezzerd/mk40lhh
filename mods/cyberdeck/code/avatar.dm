@@ -476,7 +476,7 @@
 	var/list/look = fade_cache[key]
 	if (!look)
 		var/t = level / CYBER_FADE_STEPS
-		var/base = (ice > 2) ? CYBER_COLOR_ICE_BLACK : (hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE)
+		var/base = (ice > 3) ? CYBER_COLOR_MIL : (ice > 2) ? CYBER_COLOR_ICE_BLACK : (hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE)
 		var/near_alpha = hard ? 255 : CYBER_ICE_ALPHA_NEAR
 		look = list(
 			BlendRGB(CYBER_COLOR_FAR, base, 0.3 + 0.7 * t),
@@ -526,14 +526,14 @@
 			var/cracked = web.ice_crack(T)    // 0..1: трещины от ледокола светлеют
 			if (cracked)
 				col = BlendRGB(col, "#ffffff", cracked * 0.6)
-			place(shown_ice, T, T, (ice > 1) ? "ice_hard" : "ice", CYBER_LAYER_ICE, col, look[2])
+			place(shown_ice, T, T, (ice > 3) ? "ice_mil" : ((ice > 1) ? "ice_hard" : "ice"), CYBER_LAYER_ICE, col, look[2])
 			continue
 		if (!web.can_enter(T))
 			continue
 		keep_floor[T] = TRUE
 		// отсек под прокси APC подсвечивается; по свежей плитке пускаем волну
 		var/floor_alt = !((T.x + T.y) % 5)
-		var/floor_col = proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR
+		var/floor_col = web.floor_tint(T) || (proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR)
 		var/image/old_floor = shown_floor[T]
 		var/fresh_floor = !old_floor || old_floor.color != floor_col   // новая плитка или сменился цвет отсека
 		var/image/FI = place(shown_floor, T, T, floor_alt ? "floor_alt" : "floor", CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))

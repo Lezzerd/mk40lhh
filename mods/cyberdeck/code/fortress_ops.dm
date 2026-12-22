@@ -3,14 +3,15 @@
 //
 // После ACCESS у ядра раннер на CYBER_ROOT_TIME получает корень крепости и
 // запускает операции командой RUN <op> [аргументы]. Операции двух видов:
-//  * служебные (sabotage = FALSE) -- отчёты и диагностика, нужны и самому
-//    инфотехнику: он запускает их из кресла сисопа без тревоги и без нагрева;
-//  * саботаж (sabotage = TRUE) -- только раннеру; всё временное и само
-//    откатывается, каждый запуск поднимает тревогу и пишется инфотехнику.
+//  * чтение баз (sabotage = FALSE): досье охраны, медкарты, трудовые дела; тихо, без
+//    отдельной тревоги. Их же читает сисоп из кресла (кроме hacker_only -- компромата);
+//  * саботаж (sabotage = TRUE) -- только раннеру. Запускает ивенты билда, закреплённые за
+//    отделом крепости; каждый запуск поднимает тревогу, идёт инфотехнику и админам.
 // Новая операция = подтип /singleton/cyber_root_op.
 // ---------------------------------------------------------------------------
 
 #define CYBER_ROOT_TIME (90 SECONDS)
+#define CYBER_MELTDOWN_STEPS 5   // по 2 секунды до взрыва пролата
 
 /singleton/cyber_root_op
 	var/id
@@ -19,6 +20,8 @@
 	/// "ENG"/"MED"/"SEC"/"CMD"/"SCI"; null -- есть у любой крепости
 	var/dept
 	var/sabotage = FALSE
+	/// не саботаж, но сисопу недоступно (компромат)
+	var/hacker_only = FALSE
 	var/heat = 5
 	var/cooldown = 30 SECONDS
 	var/usage
@@ -29,39 +32,11 @@
 
 
 // ---------------------------------------------------------------------------
-// Крепость: отсеки отдела и кулдауны операций
+// Крепость: операции и их кулдауны
 // ---------------------------------------------------------------------------
 /datum/cyber_fortress
-	var/list/dept_areas
 	/// id операции -> world.time готовности
 	var/list/op_ready = list()
-
-/datum/cyber_fortress/proc/channel_path()
-	switch (dept)
-		if ("ENG")
-			return /singleton/cyber_channel/engineering
-		if ("MED")
-			return /singleton/cyber_channel/medical
-		if ("SEC")
-			return /singleton/cyber_channel/security
-		if ("CMD")
-			return /singleton/cyber_channel/command
-		if ("SCI")
-			return /singleton/cyber_channel/science
-
-/// Отсеки отдела (по префиксам канала отдела) на палубах станции.
-/datum/cyber_fortress/proc/areas()
-	if (dept_areas)
-		return dept_areas
-	dept_areas = list()
-	var/singleton/cyber_channel/ch = GET_SINGLETON(channel_path())
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	for (var/area/A in world)
-		if (web.channel_for(A) == ch)
-			dept_areas += A
-	if (area && !(area in dept_areas))
-		dept_areas += area
-	return dept_areas
 
 /datum/cyber_fortress/proc/ops()
 	. = list()
@@ -105,10 +80,10 @@
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		var/list/names = list()
 		for (var/singleton/cyber_root_op/O in F.ops())
-			if (!O.sabotage)
+			if (!O.sabotage && !O.hacker_only)
 				names += O.usage ? O.usage : O.id
 		console_print("[F.dept]: [jointext(names, " | ")]", F.color)
-	console_print("Usage: RUN &lt;op&gt; &lt;dept&gt; [args] (e.g. run audit med).", CYBER_COLOR_DEAD)
+	console_print("Usage: RUN &lt;op&gt; &lt;dept&gt; [args] (e.g. run patients).", CYBER_COLOR_DEAD)
 
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	if (cmd == "run")
@@ -154,8 +129,8 @@
 	if (!O)
 		console_error("[F.name] has no '[id]' operation.")
 		return
-	if (O.sabotage && sysop)
-		console_error("Sysop credentials cannot run sabotage payloads.")
+	if ((O.sabotage || O.hacker_only) && sysop)
+		console_error("Sysop credentials cannot run that payload.")
 		return
 	if (F.op_ready[O.id] > world.time)
 		console_error("[uppertext(O.id)] is cooling down: [cyber_clock(F.op_ready[O.id] - world.time)].")
@@ -177,351 +152,363 @@
 // ---------------------------------------------------------------------------
 // Помощники
 // ---------------------------------------------------------------------------
-/proc/cyber_areas_airlocks(list/areas)
-	. = list()
-	for (var/area/A in areas)
-		for (var/obj/machinery/door/airlock/D in A)
-			. += D
+/// Запустить ивент билда один раз: в очередь случайных ивентов он не вернётся.
+/proc/cyber_launch_event(path, severity, name)
+	return new path(new /datum/event_meta(severity, name, path, 0, null, 1, 0, 0, 0))
 
-/proc/cyber_restore_bolts(list/doors)
-	for (var/obj/machinery/door/airlock/D in doors)
-		if (!QDELETED(D))
-			D.unlock(TRUE)
-
-/proc/cyber_restore_cameras(list/cams)
-	for (var/obj/machinery/camera/K in cams)
-		if (!QDELETED(K) && !K.status)
-			K.set_status(TRUE)
-
-/proc/cyber_restore_breakers(list/apcs)
-	for (var/obj/machinery/power/apc/P in apcs)
-		if (!QDELETED(P) && !P.operating)
-			P.toggle_breaker()
-
-/proc/cyber_restore_sensors(list/modes)
-	for (var/obj/item/clothing/under/U in modes)
-		if (!QDELETED(U))
-			U.sensor_mode = modes[U]
-
-/proc/cyber_restore_borg(mob/living/silicon/robot/R)
-	if (!QDELETED(R))
-		R.SetLockdown(FALSE)
+/// Саботаж виден всем раннерам: удар по ядру, волна цвета крепости и надпись на весь экран.
+/mob/observer/cyberspace/proc/sabotage_fx(datum/cyber_fortress/F, title, subtitle)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.cyber_ring(F.core, F.color, 14, 12)
+		R.cyber_ring(F.core, "#ffffff", 8, 7)
+		R.cyber_title(title, subtitle, F.color)
+		R.cyber_shake(5, 9)
+		R.command_flash()
+		sound_to(R, sound('sound/ambience/bsd_alarm.ogg', volume = 30))
+	system_voice("sabotage", TRUE)
 
 
 // ---------------------------------------------------------------------------
-// ОБЩИЕ
+// ИНЖЕНЕРНЫЙ: обесточивание, метеоры, отключение связи
 // ---------------------------------------------------------------------------
-/singleton/cyber_root_op/audit
-	id = "audit"
-	name = "door & power audit"
-	desc = "bolted, welded and dead airlocks; APCs low on charge or switched off"
-	heat = 5
-	cooldown = 20 SECONDS
-
-/singleton/cyber_root_op/audit/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/out = list()
-	for (var/obj/machinery/door/airlock/D in cyber_areas_airlocks(F.areas()))
-		var/list/flags = list()
-		if (D.locked)
-			flags += "BOLTED"
-		if (D.welded)
-			flags += "WELDED"
-		if (D.inoperable())
-			flags += "DEAD"
-		if (length(flags))
-			out += "  [D.name] ([get_area_name(D)]): [jointext(flags, " ")]"
-	for (var/area/A in F.areas())
-		var/obj/machinery/power/apc/P = A.apc
-		if (!P)
-			continue
-		var/obj/item/cell/cell = P.get_cell()
-		if (!P.operating)
-			out += "  APC [A.name]: BREAKER OFF"
-		else if (!cell || cell.percent() < 25)
-			out += "  APC [A.name]: CELL [cell ? round(cell.percent()) : 0]%"
-	C.console_print(length(out) ? "Audit, [length(out)] finding\s:" : "Audit clean: no faults in the department.", CYBER_COLOR_LINKED)
-	for (var/line in out)
-		C.console_print(line, "#9ff3ff")
-	return TRUE
-
-/singleton/cyber_root_op/bolt
-	id = "doors"
-	name = "door lockdown"
-	desc = "bolt every airlock of the department for 30s"
-	sabotage = TRUE
-	heat = 25
-	cooldown = 3 MINUTES
-
-/singleton/cyber_root_op/bolt/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/done = list()
-	for (var/obj/machinery/door/airlock/D in cyber_areas_airlocks(F.areas()))
-		if (!D.locked && !(D.inoperable()))
-			D.lock(TRUE)
-			done += D
-	addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_bolts), done), 30 SECONDS)
-	C.console_print("[length(done)] airlock\s bolted for 30s.", CYBER_COLOR_BREACHED)
-	return TRUE
-
-/singleton/cyber_root_op/lights
-	id = "lights"
-	name = "light storm"
-	desc = "make every light of the department flicker"
-	sabotage = TRUE
-	heat = 10
-	cooldown = 60 SECONDS
-
-/singleton/cyber_root_op/lights/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/n = 0
-	for (var/area/A in F.areas())
-		for (var/obj/machinery/light/L in A)
-			L.flicker(rand(15, 30))
-			n++
-	C.console_print("[n] light\s set to flicker.", CYBER_COLOR_BREACHED)
-	return TRUE
-
-
-// ---------------------------------------------------------------------------
-// ИНЖЕНЕРИЯ
-// ---------------------------------------------------------------------------
-/singleton/cyber_root_op/power
-	id = "power"
-	dept = "ENG"
-	name = "grid report"
-	desc = "charge of every SMES and the count of starving APCs on your deck"
-	heat = 5
-	cooldown = 20 SECONDS
-
-/singleton/cyber_root_op/power/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/zs = GetConnectedZlevels(C.z)
-	for (var/obj/machinery/power/smes/S in SSmachines.get_machinery_of_type(/obj/machinery/power/smes))
-		if (S.z in zs)
-			C.console_print("  SMES [get_area_name(S)]: [round(S.Percentage())]%", "#ffb347")
-	var/starving = 0
-	var/off = 0
-	for (var/obj/machinery/power/apc/P in SSmachines.get_machinery_of_type(/obj/machinery/power/apc))
-		if (!(P.z in zs))
-			continue
-		if (!P.operating)
-			off++
-			continue
-		var/obj/item/cell/cell = P.get_cell()
-		if (!cell || cell.percent() < 20)
-			starving++
-	C.console_print("APCs below 20%: [starving]. Breakers off: [off].", CYBER_COLOR_LINKED)
-	return TRUE
-
 /singleton/cyber_root_op/blackout
 	id = "blackout"
 	dept = "ENG"
-	name = "breaker flip"
-	desc = "trip the breakers of the department's APCs for 20s"
+	name = "grid collapse"
+	desc = "drop every APC and SMES on the ship for a few minutes"
 	sabotage = TRUE
-	heat = 30
-	cooldown = 4 MINUTES
+	heat = 45
+	cooldown = 15 MINUTES
 
 /singleton/cyber_root_op/blackout/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/done = list()
-	for (var/area/A in F.areas())
-		var/obj/machinery/power/apc/P = A.apc
-		if (P && P.operating && A != F.area)
-			P.toggle_breaker()
-			done += P
-	addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_breakers), done), 20 SECONDS)
-	C.console_print("[length(done)] breaker\s tripped for 20s.", CYBER_COLOR_BREACHED)
+	cyber_launch_event(/datum/event/grid_check, EVENT_LEVEL_MODERATE, "Netrunner: Grid Check")
+	C.sabotage_fx(F, "GRID COLLAPSE", "ALL COMPARTMENTS // 0 kW")
+	C.console_print("Breaker network folded. The ship goes dark.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("collapsed the power grid via cyberdeck.", C)
+	return TRUE
+
+/singleton/cyber_root_op/meteors
+	id = "meteors"
+	dept = "ENG"
+	name = "debris vectoring"
+	desc = "blind the deflection grid and pull a meteor wave onto the hull"
+	sabotage = TRUE
+	heat = 60
+	cooldown = 30 MINUTES
+
+/singleton/cyber_root_op/meteors/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	cyber_launch_event(/datum/event/meteor_wave, EVENT_LEVEL_MODERATE, "Netrunner: Meteor Wave")
+	C.sabotage_fx(F, "COLLISION COURSE", "IMPACT IN ~60 SECONDS")
+	C.console_print("Course correction denied. Debris field inbound in about a minute. Your body is on this ship too.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("called a meteor wave via cyberdeck.", C)
+	return TRUE
+
+/singleton/cyber_root_op/silence
+	id = "silence"
+	dept = "ENG"
+	name = "comms blackout"
+	desc = "overload the telecommunications core"
+	sabotage = TRUE
+	heat = 40
+	cooldown = 15 MINUTES
+
+/singleton/cyber_root_op/silence/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	cyber_launch_event(/datum/event/communications_blackout, EVENT_LEVEL_MODERATE, "Netrunner: Communications Blackout")
+	C.sabotage_fx(F, "SILENCE", "NO CARRIER // NO CARRIER // NO CARRIER")
+	C.console_print("Telecommunications overloaded. Nobody can call for help.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("blacked out telecommunications via cyberdeck.", C)
 	return TRUE
 
 
 // ---------------------------------------------------------------------------
-// МЕДИЦИНА
+// Досье: общая основа. Без имени -- список, с именем -- полная запись.
+// Чтение баз тихое: тревогу поднимает уже сам вход в ядро.
 // ---------------------------------------------------------------------------
-/singleton/cyber_root_op/vitals
-	id = "vitals"
-	dept = "MED"
-	name = "triage feed"
-	desc = "crew in critical condition or dead, by suit sensors"
-	heat = 5
-	cooldown = 20 SECONDS
+/singleton/cyber_root_op/records
+	heat = 8
+	cooldown = 3 SECONDS
 
-/singleton/cyber_root_op/vitals/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/n = 0
-	for (var/mob/living/carbon/human/H in GLOB.human_mobs)
-		var/obj/item/clothing/under/U = H.w_uniform
-		if (!istype(U) || U.sensor_mode < SUIT_SENSOR_VITAL || H.stat == CONSCIOUS)
+/// Есть ли у человека запись в этой базе.
+/singleton/cyber_root_op/records/proc/has_entry(datum/computer_file/report/crew_record/R)
+	return TRUE
+
+/// Приписка к строке списка.
+/singleton/cyber_root_op/records/proc/summary(datum/computer_file/report/crew_record/R)
+	return ""
+
+/// Поля полной записи: list("Подпись" = значение).
+/singleton/cyber_root_op/records/proc/fields(datum/computer_file/report/crew_record/R)
+	return list()
+
+/singleton/cyber_root_op/records/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	var/word = lowertext(jointext(args_list, " "))
+	if (!word)
+		var/n = 0
+		for (var/datum/computer_file/report/crew_record/R in GLOB.all_crew_records)
+			if (!has_entry(R))
+				continue
+			C.console_print("  [R.get_name()] :: [R.get_job()][summary(R)]", F.color)
+			n++
+		C.console_print(n ? "[n] entr[n == 1 ? "y" : "ies"]. RUN [uppertext(id)] &lt;name&gt; opens the file." : "The database is empty.", CYBER_COLOR_LINKED)
+		sound_to(C, sound('sound/machines/dotprinter.ogg', volume = 20))
+		return TRUE
+	for (var/datum/computer_file/report/crew_record/R in GLOB.all_crew_records)
+		if (!has_entry(R) || !findtext(lowertext(html_decode("[R.get_name()]")), word))
 			continue
-		var/where = (U.sensor_mode >= SUIT_SENSOR_TRACKING) ? get_area_name(H) : "position hidden"
-		C.console_print("  [H.real_name]: [H.stat == DEAD ? "DEAD" : "CRITICAL"] -- [where]", H.stat == DEAD ? CYBER_COLOR_BREACHED : "#ffd23f")
+		C.console_print("===== [uppertext("[R.get_name()]")] // [R.get_job()] =====", "#ffffff")
+		var/list/data = fields(R)
+		for (var/key in data)
+			var/value = "[data[key]]"
+			if (!length(value))
+				value = "no data"
+			C.console_print("[key]: [replacetext(value, "\n", "<br>")]", F.color)
+		C.command_flash()
+		sound_to(C, sound('sound/machines/dotprinter.ogg', volume = 25))
+		return TRUE
+	C.console_error("No file matching '[html_encode(word)]'.")
+	return FALSE
+
+
+// ---------------------------------------------------------------------------
+// ОХРАННЫЙ: Gr3yT1d3, деавторизация оружия, база охраны
+// ---------------------------------------------------------------------------
+/singleton/cyber_root_op/greytide
+	id = "greytide"
+	dept = "SEC"
+	name = "Gr3yT1d3 virus"
+	desc = "infect the brig: in two minutes every door there opens and bolts"
+	sabotage = TRUE
+	heat = 45
+	cooldown = 20 MINUTES
+
+/singleton/cyber_root_op/greytide/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	cyber_launch_event(/datum/event/prison_break, EVENT_LEVEL_MODERATE, "Netrunner: Gr3yT1d3")
+	C.sabotage_fx(F, "Gr3yT1d3", "TH3 D00RS B3L0NG T0 US N0W")
+	C.console_print("Gr3yT1d3 seeded into the brig subroutines. Doors fold in about two minutes.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("released the Gr3yT1d3 virus into the brig via cyberdeck.", C)
+	return TRUE
+
+/singleton/cyber_root_op/disarm
+	id = "disarm"
+	dept = "SEC"
+	name = "firearms deauthorization"
+	desc = "wipe the registration and fire authorization of every secured weapon aboard"
+	sabotage = TRUE
+	heat = 45
+	cooldown = 20 MINUTES
+
+/singleton/cyber_root_op/disarm/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	var/list/zlevels = GetConnectedZlevels(F.core.z)
+	var/n = 0
+	for (var/obj/item/gun/G in GLOB.secure_weapons)
+		if (!(get_z(G) in zlevels))
+			continue
+		// всегда разрешённые режимы не трогаем: без регистрации оружие всё равно не стреляет,
+		// а программа Use of Force вернуть такой режим не умеет
+		for (var/i = 1 to length(G.authorized_modes))
+			if (G.authorized_modes[i] == AUTHORIZED)
+				G.authorized_modes[i] = UNAUTHORIZED
+		G.registered_owner = null
+		G.verbs -= /obj/item/gun/proc/reset_registration
+		var/mob/holder = get_holder_of_type(G, /mob)
+		if (holder)
+			to_chat(holder, SPAN_DANGER("\The [G]'s registration screen flashes red: \"AUTHORIZATION REVOKED\"."))
+			playsound(get_turf(holder), 'sound/machines/buzz-sigh.ogg', 25, FALSE)
 		n++
 	if (!n)
-		C.console_print("Triage feed: nobody in critical condition.", CYBER_COLOR_LINKED)
+		C.console_error("No secured weapons answer the network.")
+		return FALSE
+	C.sabotage_fx(F, "WEAPONS LOCKED", "[n] FIREARMS // AUTHORIZATION REVOKED")
+	C.console_print("[n] secured weapon\s stripped of registration.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("deauthorized [n] secured weapons via cyberdeck.", C)
 	return TRUE
 
-/singleton/cyber_root_op/sensors
-	id = "sensors"
+/singleton/cyber_root_op/records/crime
+	id = "crime"
+	dept = "SEC"
+	name = "security records"
+	usage = "crime \[name\]"
+	desc = "security database: criminal status, records, DNA and prints"
+
+/singleton/cyber_root_op/records/crime/summary(datum/computer_file/report/crew_record/R)
+	var/status = R.get_criminalStatus()
+	return (status && status != GLOB.default_security_status) ? " <b>\[[status]\]</b>" : ""
+
+/singleton/cyber_root_op/records/crime/fields(datum/computer_file/report/crew_record/R)
+	return list("CRIMINAL STATUS" = R.get_criminalStatus(), "RECORD" = R.get_secRecord(), "DNA" = R.get_dna(), "FINGERPRINT" = R.get_fingerprint())
+
+
+// ---------------------------------------------------------------------------
+// МЕДИЦИНСКИЙ: датчики костюмов, ложная биоугроза, медкарты
+// ---------------------------------------------------------------------------
+/singleton/cyber_root_op/flatline
+	id = "flatline"
 	dept = "MED"
-	name = "sensor blackout"
-	desc = "switch off every suit sensor for 2 minutes"
+	name = "life-sign failure"
+	desc = "scramble suit sensors across the crew for a few minutes"
 	sabotage = TRUE
-	heat = 30
-	cooldown = 6 MINUTES
+	heat = 35
+	cooldown = 12 MINUTES
 
-/singleton/cyber_root_op/sensors/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/modes = list()
-	for (var/mob/living/carbon/human/H in GLOB.human_mobs)
-		var/obj/item/clothing/under/U = H.w_uniform
-		if (istype(U) && U.sensor_mode != SUIT_SENSOR_OFF)
-			modes[U] = U.sensor_mode
-			U.sensor_mode = SUIT_SENSOR_OFF
-	addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_sensors), modes), 2 MINUTES)
-	C.console_print("[length(modes)] suit sensor\s silenced for 2 minutes.", CYBER_COLOR_BREACHED)
+/singleton/cyber_root_op/flatline/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	cyber_launch_event(/datum/event/sensor_suit_jamming, EVENT_LEVEL_MAJOR, "Netrunner: Sensor Jamming")
+	C.sabotage_fx(F, "FLATLINE", "ALL LIFE SIGNS LOST")
+	sound_to(C, sound('sound/machines/flatline.ogg', volume = 25))
+	C.console_print("Life-sign telemetry scrambled.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("jammed suit sensors via cyberdeck.", C)
 	return TRUE
 
-
-// ---------------------------------------------------------------------------
-// ОХРАНА
-// ---------------------------------------------------------------------------
-/singleton/cyber_root_op/cameras
-	id = "cameras"
-	dept = "SEC"
-	name = "camera health"
-	desc = "every disabled camera on your deck, by compartment"
-	heat = 5
-	cooldown = 20 SECONDS
-
-/singleton/cyber_root_op/cameras/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/zs = GetConnectedZlevels(C.z)
-	var/list/where = list()
-	for (var/obj/machinery/camera/K in SSmachines.get_machinery_of_type(/obj/machinery/camera))
-		if ((K.z in zs) && !K.can_use())
-			var/a = get_area_name(K)
-			where[a] = (where[a] || 0) + 1
-	if (!length(where))
-		C.console_print("All cameras on the deck are online.", CYBER_COLOR_LINKED)
-	for (var/a in where)
-		C.console_print("  [a]: [where[a]] offline", "#ffd23f")
-	return TRUE
-
-/singleton/cyber_root_op/loop
-	id = "loop"
-	dept = "SEC"
-	name = "camera loop"
-	usage = "loop &lt;area word&gt;"
-	desc = "blind the cameras of compartments matching a word for 2 minutes"
+/singleton/cyber_root_op/outbreak
+	id = "outbreak"
+	dept = "MED"
+	name = "false biohazard"
+	desc = "announce a level 5 biohazard that does not exist"
 	sabotage = TRUE
-	heat = 25
-	cooldown = 3 MINUTES
+	heat = 35
+	cooldown = 20 MINUTES
 
-/singleton/cyber_root_op/loop/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	if (!length(args_list))
-		C.console_error("Usage: run loop &lt;word from the compartment name&gt;")
-		return FALSE
-	var/word = lowertext(jointext(args_list, " "))
-	var/list/zs = GetConnectedZlevels(C.z)
-	var/list/done = list()
-	for (var/obj/machinery/camera/K in SSmachines.get_machinery_of_type(/obj/machinery/camera))
-		if ((K.z in zs) && K.status && findtext(lowertext(get_area_name(K)), word))
-			K.set_status(FALSE)
-			done += K
-	if (!length(done))
-		C.console_error("No live cameras in compartments matching '[word]'.")
-		return FALSE
-	addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_cameras), done), 2 MINUTES)
-	C.console_print("[length(done)] camera\s looped for 2 minutes.", CYBER_COLOR_BREACHED)
+/singleton/cyber_root_op/outbreak/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	GLOB.using_map.level_x_biohazard_announcement(5)
+	C.sabotage_fx(F, "OUTBREAK", "BIOHAZARD LEVEL 5 // CONFIRMED BY NOBODY")
+	C.console_print("Level 5 biohazard announced. Let them hunt shadows.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("faked a level 5 biohazard announcement via cyberdeck.", C)
 	return TRUE
+
+/singleton/cyber_root_op/records/medical
+	id = "patients"
+	dept = "MED"
+	name = "medical records"
+	usage = "patients \[name\]"
+	desc = "medical database: status, blood type, implants, allergies"
+
+/singleton/cyber_root_op/records/medical/summary(datum/computer_file/report/crew_record/R)
+	return " ([R.get_status()], [R.get_bloodtype()])"
+
+/singleton/cyber_root_op/records/medical/fields(datum/computer_file/report/crew_record/R)
+	return list("STATUS" = R.get_status(), "SPECIES" = R.get_species(), "BLOOD TYPE" = R.get_bloodtype(), "RECORD" = R.get_medRecord(), "IMPLANTS" = R.get_implants(), "ALLERGIES" = R.get_allergies())
 
 
 // ---------------------------------------------------------------------------
-// КОМАНДОВАНИЕ
+// НАУЧНЫЙ: ложный псионический хор, подрыв пролатов
 // ---------------------------------------------------------------------------
-/singleton/cyber_root_op/roster
-	id = "roster"
-	dept = "CMD"
-	name = "crew roster"
-	desc = "crew aboard by department, and where the heads of staff are"
-	heat = 5
-	cooldown = 30 SECONDS
+/singleton/cyber_root_op/choir
+	id = "choir"
+	dept = "SCI"
+	name = "false psionic choir"
+	desc = "announce a psionic signal that nobody is singing"
+	sabotage = TRUE
+	heat = 35
+	cooldown = 20 MINUTES
 
-/singleton/cyber_root_op/roster/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/list/count = list()
-	for (var/mob/living/carbon/human/H in GLOB.human_mobs)
-		if (!H.mind || !H.mind.assigned_role || H.stat == DEAD)
-			continue
-		var/datum/job/J = SSjobs.get_by_title(H.mind.assigned_role)
-		if (J && (J.head_position || (J.title in list("Captain", "Commanding Officer", "Executive Officer"))))
-			C.console_print("  [J.title]: [H.real_name] -- [get_area_name(H)]", "#5aa7ff")
-		count[H.mind.assigned_role] = (count[H.mind.assigned_role] || 0) + 1
-	var/list/parts = list()
-	for (var/role in count)
-		parts += "[role] x[count[role]]"
-	C.console_print("Crew aboard: [jointext(parts, ", ")]", CYBER_COLOR_LINKED)
+/singleton/cyber_root_op/choir/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	// тот же текст, что у настоящего ивента (mods/psionics, minispasm): отличить на слух нельзя
+	priority_announcement.Announce("ПРИОРИТЕТНОЕ ОПОВЕЩЕНИЕ: Ф-[rand(50, 80)] ОБНАРУЖЕНА ЛОКАЛЬНАЯ ПЕРЕДАЧА ПСИОНИЧЕСКОГО СИГНАЛА ([rand(70, 100)]% СОВПАДЕНИЕ) (ИСТОЧНИК СИГНАЛА ТРИАНГУЛИРОВАН — СОСЕДНИЙ МЕСТНЫЙ УЧАСТОК): Всем сотрудникам рекомендуется избегать воздействия активного аудиопередающего оборудования, включая радиогарнитуры и переговорные устройства на время трансляции сигнала.", "Автоматическое сообщение массива датчиков Фонда Кухулин")
+	C.sabotage_fx(F, "THE CHOIR", "SIGNAL SIGNAL SIGNAL SIGNAL")
+	sound_to(C, sound('sound/hallucinations/wail.ogg', volume = 25))
+	C.console_print("The Foundation array reports a choir. There is no choir.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("faked a psionic signal announcement via cyberdeck.", C)
 	return TRUE
 
-/singleton/cyber_root_op/announce
-	id = "announce"
+/singleton/cyber_root_op/meltdown
+	id = "meltdown"
+	dept = "SCI"
+	name = "protolathe meltdown"
+	desc = "overload every protolathe aboard until it explodes"
+	sabotage = TRUE
+	heat = 60
+	cooldown = 30 MINUTES
+
+/singleton/cyber_root_op/meltdown/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	var/list/zlevels = GetConnectedZlevels(F.core.z)
+	var/list/lathes = list()
+	for (var/obj/machinery/fabricator/rnd/protolathe/P in SSmachines.get_machinery_of_type(/obj/machinery/fabricator/rnd/protolathe))
+		if (P.z in zlevels)
+			lathes += P
+	if (!length(lathes))
+		C.console_error("No protolathe answers the network.")
+		return FALSE
+	for (var/obj/machinery/fabricator/rnd/protolathe/P in lathes)
+		cyber_lathe_meltdown(P, CYBER_MELTDOWN_STEPS)
+	C.sabotage_fx(F, "MELTDOWN", "[length(lathes)] PROTOLATHE[length(lathes) == 1 ? "" : "S"] // CONTAINMENT RELEASED")
+	C.console_print("[length(lathes)] protolathe\s past the safety limit. Detonation in [CYBER_MELTDOWN_STEPS * 2] seconds.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("is detonating [length(lathes)] protolathe\s via cyberdeck.", C, get_turf(lathes[1]))
+	return TRUE
+
+/// Пролат воет и искрит всё чаще -- время убежать есть, -- затем взрывается.
+/proc/cyber_lathe_meltdown(obj/machinery/P, steps_left)
+	if (QDELETED(P))
+		return
+	var/turf/T = get_turf(P)
+	if (!T)
+		return
+	if (steps_left <= 0)
+		P.visible_message(SPAN_DANGER("<b>\The [P] ruptures!</b>"))
+		qdel(P)
+		explosion(T, 6, EX_ACT_HEAVY)
+		return
+	if (steps_left == CYBER_MELTDOWN_STEPS)
+		P.visible_message(SPAN_DANGER("<b>\The [P] screams as its containment field unlocks! GET AWAY FROM IT!</b>"))
+		var/obj/effect/cyber_purge_warning/W = new (T)
+		QDEL_IN(W, CYBER_MELTDOWN_STEPS * 2 SECONDS)
+		playsound(T, 'sound/effects/siren.ogg', 60, FALSE)
+	playsound(T, 'sound/machines/warning-buzzer.ogg', 70, FALSE)
+	cyber_sparks(P, 6 - steps_left)
+	P.shake_animation(4)
+	addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_lathe_meltdown), P, steps_left - 1), 2 SECONDS)
+
+
+// ---------------------------------------------------------------------------
+// КОМАНДНЫЙ: взломанное оповещение, компромат, трудовые дела
+// ---------------------------------------------------------------------------
+/singleton/cyber_root_op/hijack
+	id = "hijack"
 	dept = "CMD"
-	name = "forged announcement"
-	usage = "announce &lt;text&gt;"
-	desc = "broadcast a priority announcement in the bridge's name"
+	name = "hijacked broadcast"
+	usage = "hijack &lt;text&gt;"
+	desc = "break into the announcement channel with your own words"
 	sabotage = TRUE
 	heat = 35
 	cooldown = 5 MINUTES
 
-/singleton/cyber_root_op/announce/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+/singleton/cyber_root_op/hijack/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
 	var/text = sanitize(jointext(args_list, " "), 300)
 	if (!text)
-		C.console_error("Usage: run announce &lt;text&gt;")
+		C.console_error("Usage: run hijack &lt;text&gt;")
 		return FALSE
-	priority_announcement.Announce(text, "Priority Announcement")
-	log_and_message_admins("forged a priority announcement via cyberdeck: [text]", C)
-	C.console_print("Announcement broadcast.", CYBER_COLOR_BREACHED)
+	// слова хакера не портим, помехи -- только вокруг них
+	var/frame_a = cyber_glitch_text("ЗАЩИЩЁННЫЙ КАНАЛ КОМАНДОВАНИЯ", 45)
+	var/frame_b = cyber_glitch_text("ПОДПИСЬ ОТПРАВИТЕЛЯ НЕ НАЙДЕНА", 35)
+	priority_announcement.Announce("<span style='font-family: monospace'>[frame_a]<br><br><b>&gt; [text]</b><br><br>[frame_b]</span>", "▓▒░ К4НАЛ П3РЕХВ4ЧЕН ░▒▓", new_sound = sound('sound/misc/interference.ogg', volume = 55), msg_sanitized = 1)
+	C.sabotage_fx(F, "ON AIR", "EVERYONE IS LISTENING")
+	C.console_print("Broadcast hijacked. They all heard you.", CYBER_COLOR_BREACHED)
+	log_and_message_admins("hijacked the announcement channel via cyberdeck: [text]", C)
 	return TRUE
 
+/singleton/cyber_root_op/records/leverage
+	id = "leverage"
+	dept = "CMD"
+	name = "compromising material"
+	usage = "leverage \[name\]"
+	desc = "exploitable information, the kind syndicate uplinks sell"
+	hacker_only = TRUE
+	heat = 20
+	cooldown = 10 SECONDS
 
-// ---------------------------------------------------------------------------
-// НАУКА
-// ---------------------------------------------------------------------------
-/singleton/cyber_root_op/borgs
-	id = "borgs"
-	dept = "SCI"
-	name = "synthetic status"
-	desc = "every cyborg: module, cell charge, location, lockdown"
-	heat = 5
-	cooldown = 20 SECONDS
+/singleton/cyber_root_op/records/leverage/has_entry(datum/computer_file/report/crew_record/R)
+	return length(R.get_antagRecord())
 
-/singleton/cyber_root_op/borgs/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/n = 0
-	for (var/mob/living/silicon/robot/R in GLOB.silicon_mobs)
-		if (R.stat == DEAD)
-			continue
-		var/obj/item/cell/cell = R.get_cell()
-		C.console_print("  [R.name] [R.module ? "([R.module.name])" : ""]: cell [cell ? round(cell.percent()) : 0]%, [get_area_name(R)][R.lockcharge ? ", LOCKED DOWN" : ""]", "#c45cff")
-		n++
-	if (!n)
-		C.console_print("No active synthetics.", CYBER_COLOR_LINKED)
-	return TRUE
+/singleton/cyber_root_op/records/leverage/fields(datum/computer_file/report/crew_record/R)
+	return list("FACTION" = R.get_faction(), "EXPLOITABLE" = R.get_antagRecord())
 
-/singleton/cyber_root_op/lockdown
-	id = "lockdown"
-	dept = "SCI"
-	name = "synthetic lockdown"
-	usage = "lockdown &lt;name&gt;"
-	desc = "freeze a cyborg for 30s"
-	sabotage = TRUE
-	heat = 30
-	cooldown = 3 MINUTES
+/singleton/cyber_root_op/records/employment
+	id = "employment"
+	dept = "CMD"
+	name = "employment records"
+	usage = "employment \[name\]"
+	desc = "employment database: home system, qualifications, history"
 
-/singleton/cyber_root_op/lockdown/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	var/word = lowertext(jointext(args_list, " "))
-	if (!word)
-		C.console_error("Usage: run lockdown &lt;cyborg name&gt;")
-		return FALSE
-	for (var/mob/living/silicon/robot/R in GLOB.silicon_mobs)
-		if (R.stat != DEAD && !R.lockcharge && findtext(lowertext(R.name), word))
-			R.SetLockdown(TRUE)
-			to_chat(R, SPAN_DANGER("Foreign root override: motor functions locked."))
-			addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_borg), R), 30 SECONDS)
-			C.console_print("[R.name] locked down for 30s.", CYBER_COLOR_BREACHED)
-			return TRUE
-	C.console_error("No active cyborg matching '[word]'.")
-	return FALSE
+/singleton/cyber_root_op/records/employment/fields(datum/computer_file/report/crew_record/R)
+	return list("RANK" = R.get_rank(), "BRANCH" = R.get_branch(), "HOME SYSTEM" = R.get_homeSystem(), "QUALIFICATIONS" = R.get_skillset(), "RECORD" = R.get_emplRecord())
 
 #undef CYBER_ROOT_TIME
+#undef CYBER_MELTDOWN_STEPS

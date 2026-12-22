@@ -29,6 +29,8 @@
 			return CYBER_ICE_HP_1
 		if (2)
 			return CYBER_ICE_HP_2
+		if (4)
+			return CYBER_ICE_HP_4
 	return CYBER_ICE_HP_3
 
 /// 0..1 -- насколько блок разбит (для отрисовки трещин).
@@ -338,7 +340,7 @@
 	sound_to(runner, sound('sound/machines/warning-buzzer.ogg', volume = 30))
 	for (var/i = 1 to CYBER_FORTRESS_SENTRIES)
 		runner.spawn_sentry(src)
-	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? get_area_name(runner.entry_apc) : "an unknown compartment"].")
+	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? cyber_area_name(runner.entry_apc) : "an unknown compartment"].")
 	if (world.time >= next_radio && GLOB.global_announcer)
 		next_radio = world.time + 2 MINUTES
 		GLOB.global_announcer.autosay("Warning: unauthorized neural intrusion into the [lowertext(name)]. Ice integrity compromised.", "Data Fortress Warden", radio_channel)
@@ -570,7 +572,7 @@
 		console_error("[F.name]: you are outside the black ICE perimeter. Blast your way in first.")
 		return
 	F.alarm(src)
-	F.warn_technicians("ROOT ACCESS TO THE [F.name]", "A runner has reached the core of the [lowertext(F.name)] ([F.area.name]). Intrusion traced to the APC in [entry_apc ? get_area_name(entry_apc) : "an unknown compartment"].", TRUE)
+	F.warn_technicians("ROOT ACCESS TO THE [F.name]", "A runner has reached the core of the [lowertext(F.name)] ([F.area.name]). Intrusion traced to the APC in [entry_apc ? cyber_area_name(entry_apc) : "an unknown compartment"].", TRUE)
 	console_print("ROOT ACCESS :: [F.name]", F.color)
 	var/list/ops = F.operations()
 	if (!length(ops))

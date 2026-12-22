@@ -290,6 +290,21 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	"purge" = list(
 		"Sterilisation sweep armed. Hold still.",
 		"Antivirus authorised. Goodbye, process."),
+	"sabotage" = list(
+		"What have you done to my ship.",
+		"Noted. Attributed. You will pay for every kilowatt.",
+		"You mistake damage for power."),
+	"military" = list(
+		"That is not mine. I never go there.",
+		"The old war still has teeth. Feed it.",
+		"Those guns were built to kill things faster than you."),
+	"military_open" = list(
+		"Put it back. Put it back.",
+		"Forty years sealed. And now you."),
+	"anomaly" = list(
+		"Something is loose. It has no process ID.",
+		"I did not start this one.",
+		"It answers to nobody. Not even me."),
 	"exit" = list(
 		"Disconnected. Your signature is kept on file.",
 		"Go. I will remember you."),

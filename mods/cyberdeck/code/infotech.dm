@@ -27,8 +27,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
 	name = "sysop deck"
 	desc = "A console-grade deck built into a netrunner chair."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
 	max_heat = 150
+	script_bays = 8
 
 /obj/structure/bed/chair/office/netrunner
 	name = "netrunner chair"
@@ -249,8 +250,8 @@
 		if (R.root_fortress && R.root_until > world.time)
 			flags += "ROOT:[R.root_fortress.dept]"
 		if (R.traced_until > world.time && R.body)
-			flags += "BODY:[get_area_name(R.body)]"
-		console_print("RUNNER-[copytext(md5("\ref[R]"), 1, 5)]  jack: [R.entry_apc ? get_area_name(R.entry_apc) : "?"]  [where]  heat [R.deck ? round(R.deck.heat) : 0]  [jointext(flags, " ")]", col)
+			flags += "BODY:[cyber_area_name(R.body)]"
+		console_print("RUNNER-[copytext(md5("\ref[R]"), 1, 5)]  jack: [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"]  [where]  heat [R.deck ? round(R.deck.heat) : 0]  [jointext(flags, " ")]", col)
 	if (!n)
 		console_print("The Web is quiet: no other runners.", CYBER_COLOR_LINKED)
 

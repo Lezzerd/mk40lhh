@@ -91,7 +91,7 @@
 	sound_to(C, sound('sound/effects/Explosion1.ogg', volume = 40))
 	if (fortress)
 		fortress.alarm(C)
-	tell_owner("Your logic mine at [get_area_name(T)] caught a runner.")
+	tell_owner("Your logic mine at [cyber_area_name(T)] caught a runner.")
 	qdel(src)
 
 /datum/cyber_defense/proc/tell_owner(text)
@@ -152,8 +152,8 @@
 	sound_to(C, sound('sound/machines/warning-buzzer.ogg', volume = 40))
 	if (fortress)
 		fortress.alarm(C)
-		fortress.warn_technicians("DECOY TRIPPED IN THE [fortress.name]", "A runner tried root access on a honeypot core. Their jack-in point: the APC in [C.entry_apc ? get_area_name(C.entry_apc) : "an unknown compartment"].", TRUE)
-	tell_owner("Your decoy core at [get_area_name(spot)] was tripped.")
+		fortress.warn_technicians("DECOY TRIPPED IN THE [fortress.name]", "A runner tried root access on a honeypot core. Their jack-in point: the APC in [C.entry_apc ? cyber_area_name(C.entry_apc) : "an unknown compartment"].", TRUE)
+	tell_owner("Your decoy core at [cyber_area_name(spot)] was tripped.")
 
 
 // ---------------------------------------------------------------------------
@@ -350,7 +350,7 @@
 	console_print("Logic mine disarmed.", CYBER_COLOR_LINKED)
 	sound_to(src, sound('sound/machines/twobeep.ogg', volume = 30))
 	ice_shards(M.spot, 8, 16)
-	M.tell_owner("A runner disarmed your logic mine at [get_area_name(M.spot)].")
+	M.tell_owner("A runner disarmed your logic mine at [cyber_area_name(M.spot)].")
 	qdel(M)
 
 /// Взрыв мины/приманки: красные кольца, искры, тряска (виден всем раннерам рядом).
@@ -401,7 +401,7 @@
 	sound_to(C, sound('sound/machines/sensors/newcontact.ogg', volume = 50))
 	C.traced_until = world.time + 5 MINUTES
 	if (fortress)
-		var/where = C.body ? get_area_name(C.body) : "unknown"
+		var/where = C.body ? cyber_area_name(C.body) : "unknown"
 		fortress.warn_technicians("TRACE COMPLETE", "Tracer from the [lowertext(fortress.name)] caught a runner. Their BODY is in: [where] (jacked into the APC there).", TRUE)
 	QDEL_IN(src, 6)
 
