@@ -27,4 +27,8 @@
 #include "code\spectacle.dm"
 #include "code\milbase.dm"
 #include "code\anomaly.dm"
+#include "code\network.dm"
+#include "code\tapeworm.dm"
+#include "code\backdoor.dm"
+#include "code\schematics.dm"
 #include "code\loadout.dm"

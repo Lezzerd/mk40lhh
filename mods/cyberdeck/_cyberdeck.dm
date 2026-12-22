@@ -25,6 +25,10 @@
  *   code/spectacle.dm    общие эффекты крупных событий: надписи, кольца, потоки данных
  *   code/milbase.dm      военные сегменты: шифр, охотники, кража чертежей
  *   code/anomaly.dm      сетевые сущности и QUARANTINE
+ *   code/network.dm      покрытие NTNet, полёт над пустотой, портативная нет-станция
+ *   code/tapeworm.dm     червь: тихая дыра во льду
+ *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
+ *   code/schematics.dm   схематики скриптов, ботнет, сборка
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
@@ -78,7 +82,8 @@
 #define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
 #define CYBER_KEY_TIME          (10 MINUTES)    // срок ключа канала, вскрытого на магистрали
 #define CYBER_HACK_COOLDOWN     30
-#define CYBER_SCRIPT_SLOTS      5
+#define CYBER_SCRIPT_SLOTS      6
+#define CYBER_LOOT_MAX          3    // файлов в кэше деки: чертежи и схематики вместе
 
 // Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE
 #define CYBER_DRAW_MARGIN       1    // тайлов за краем экрана (чтобы края не "мигали" при шаге)

@@ -29,7 +29,6 @@
 #define CYBER_MIL_CODE_MAX    6
 #define CYBER_MIL_TAKE_TIME   (8 SECONDS)
 #define CYBER_MIL_FILE_SIZE   8              // GQ: на обычный кристалл влезает два чертежа
-#define CYBER_MIL_LOOT_MAX    3
 #define CYBER_MIL_OPEN_TIME   (45 SECONDS)   // сколько держится проход от DECRYPT
 
 // ---------------------------------------------------------------------------
@@ -543,7 +542,7 @@
 	return jointext(out, " ")
 
 /mob/observer/cyberspace/proc/milbase_list(datum/cyber_fortress/military/M)
-	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[CYBER_MIL_LOOT_MAX].", "#ffd23f")
+	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[CYBER_LOOT_MAX].", "#ffd23f")
 	for (var/i = 1 to length(M.files))
 		var/singleton/cyber_mil_file/F = M.files[i]
 		console_print("  [i]. [F.name]", "#ffffff")
@@ -634,8 +633,8 @@
 	if (mil_taking)
 		console_error("A transfer is already running.")
 		return
-	if (!deck || length(deck.loot) >= CYBER_MIL_LOOT_MAX)
-		console_error("The deck cache is full ([CYBER_MIL_LOOT_MAX]). Write it to a drive first.")
+	if (!deck || length(deck.loot) >= CYBER_LOOT_MAX)
+		console_error("The deck cache is full ([CYBER_LOOT_MAX]). Write it to a drive first.")
 		return
 	if (!isnum(index) || index < 1 || index > length(M.files) || index != round(index))
 		console_error("Usage: take &lt;1-[length(M.files)]&gt;")
@@ -711,11 +710,11 @@
 /// Разрыв связи портит каждый украденный файл с шансом 50%.
 /mob/observer/cyberspace/jack_out(mode = CYBER_EXIT_NORMAL, reason)
 	if (!leaving && mode != CYBER_EXIT_NORMAL && deck && length(deck.loot))
-		for (var/singleton/cyber_mil_file/F in deck.loot.Copy())
+		for (var/singleton/F in deck.loot.Copy())
 			if (prob(50))
 				deck.loot -= F
 				if (body)
-					to_chat(body, SPAN_DANGER("The torn link shreds a stolen file in your deck: [F.name]."))
+					to_chat(body, SPAN_DANGER("The torn link shreds a stolen file in your deck: [cyber_loot_name(F)]."))
 	return ..()
 
 /// Дать хозяину деки действие записи (дека -- имплант или в кресле сисопа).
@@ -727,11 +726,12 @@
 			H = N.buckled_mob
 	if (istype(H))
 		H.verbs |= /mob/living/carbon/human/proc/cyber_write_loot
+		H.verbs |= /mob/living/carbon/human/proc/cyber_compile_schematic
 
 /mob/living/carbon/human/proc/cyber_write_loot()
 	set name = "Write Stolen Data"
 	set category = "Object"
-	set desc = "Write blueprints from your deck cache to a data disk or crystal in your hand."
+	set desc = "Write stolen files from your deck cache to a data disk or crystal in your hand."
 
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_cyberdeck()
 	if (!deck || !length(deck.loot))
@@ -752,19 +752,18 @@
 	if (!do_after(src, 4 SECONDS, drive) || QDELETED(drive) || QDELETED(deck) || drive.loc != src)
 		return
 	var/written = 0
-	for (var/singleton/cyber_mil_file/F in deck.loot.Copy())
-		var/datum/design/D = F.get_design()
-		var/datum/computer_file/binary/design/copy = D.file.clone()
+	for (var/singleton/F in deck.loot.Copy())
+		var/datum/computer_file/copy = cyber_loot_file(F)
 		if (!drive.save_file(copy))
 			qdel(copy)
-			to_chat(src, SPAN_WARNING("\The [drive] refuses [F.name]: no space ([CYBER_MIL_FILE_SIZE] GQ needed) or write protection."))
+			to_chat(src, SPAN_WARNING("\The [drive] refuses [cyber_loot_name(F)]: no space or write protection."))
 			continue
 		deck.loot -= F
 		written++
-		to_chat(src, SPAN_NOTICE("Written: <b>[F.name]</b>."))
+		to_chat(src, SPAN_NOTICE("Written: <b>[cyber_loot_name(F)]</b>."))
 	if (written)
 		playsound(src, 'sound/machines/twobeep.ogg', 40, FALSE)
-		log_and_message_admins("wrote [written] stolen military blueprint\s to \the [drive].", src)
+		log_and_message_admins("wrote [written] stolen file\s to \the [drive].", src)
 	if (!length(deck.loot))
 		verbs -= /mob/living/carbon/human/proc/cyber_write_loot
 
@@ -837,5 +836,4 @@
 #undef CYBER_MIL_CODE_MAX
 #undef CYBER_MIL_TAKE_TIME
 #undef CYBER_MIL_FILE_SIZE
-#undef CYBER_MIL_LOOT_MAX
 #undef CYBER_MIL_OPEN_TIME

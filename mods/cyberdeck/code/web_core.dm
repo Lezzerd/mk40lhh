@@ -407,7 +407,7 @@
 	var/turf/start
 	for (var/attempt = 1 to 40)
 		var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), zlevel)
-		if (T && can_enter(T))
+		if (T && can_enter(T) && !cyber_is_void(T))
 			start = T
 			break
 	if (!start)

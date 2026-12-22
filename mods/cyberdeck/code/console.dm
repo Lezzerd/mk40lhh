@@ -170,7 +170,7 @@
 	// сначала -- команды установленных скриптов
 	if (deck)
 		for (var/singleton/cyber_script/S in deck.scripts)
-			if (S.command == cmd)
+			if (S.command == cmd && S.accepts(args_list))
 				S.console(src, args_list)
 				return
 

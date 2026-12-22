@@ -572,7 +572,7 @@
 	w_class = ITEM_SIZE_TINY
 
 /obj/item/device/cyber_test_beacon/attack_self(mob/user)
-	var/list/options = list("Military segment" = "mil")
+	var/list/options = list("Military segment" = "mil", "Script schematic" = "schem")
 	for (var/path in subtypesof(/datum/cyber_anomaly))
 		var/datum/cyber_anomaly/A = path
 		options["Entity: [initial(A.name)]"] = path
@@ -581,6 +581,10 @@
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/T = get_turf(user)
+	if (options[choice] == "schem")
+		web.spawn_schematic(T.z, T)
+		to_chat(user, SPAN_NOTICE("Summoned."))
+		return
 	if (options[choice] != "mil")
 		var/done = web.spawn_anomaly(options[choice], T)
 		to_chat(user, done ? SPAN_NOTICE("Summoned.") : SPAN_WARNING("This compartment has no APC."))

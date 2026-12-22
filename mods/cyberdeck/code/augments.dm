@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	name = "cyberdeck"
-	desc = "A cranial cyberdeck: a neural processor with five script bays that lets its owner dive into the Web."
+	desc = "A cranial cyberdeck: a neural processor with six script bays that lets its owner dive into the Web."
 	action_button_name = "Cyberdeck scripts"
 	augment_slots = AUGMENT_HEAD
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
@@ -46,10 +46,26 @@
 		var/singleton/cyber_script/S = scripts[i]
 		options["Eject bay [i]: [S ? S.name : "empty"]"] = i
 	options["Deck status"] = 0
+	if (length(backdoors))
+		options["Trigger backdoor ([length(backdoors)])"] = "backdoor"
+	options["Compile schematic"] = "compile"
+	if (length(loot))
+		options["Write stolen data ([length(loot)])"] = "write"
 	var/choice = input(owner, "Script bays. To install a script, use a script chip in your hand.", "Cyberdeck") as null | anything in options
 	if (isnull(choice) || !owner || QDELETED(src))
 		return
 	var/slot = options[choice]
+	var/mob/living/carbon/human/H = owner
+	switch (slot)
+		if ("backdoor")
+			H.cyber_trigger_backdoor()
+			return
+		if ("compile")
+			H.cyber_compile_schematic()
+			return
+		if ("write")
+			H.cyber_write_loot()
+			return
 	if (!slot)
 		to_chat(owner, SPAN_NOTICE(status_text()))
 		return

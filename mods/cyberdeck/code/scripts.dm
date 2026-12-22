@@ -23,6 +23,10 @@
 /singleton/cyber_script/proc/use(mob/observer/cyberspace/user, atom/target, mode)
 	return
 
+/// Берёт ли скрипт эту команду: у нескольких скриптов может быть одно первое слово (INSTALL).
+/singleton/cyber_script/proc/accepts(list/args_list)
+	return TRUE
+
 /// Разбор аргументов команды. По умолчанию -- запуск без цели.
 /singleton/cyber_script/proc/console(mob/observer/cyberspace/user, list/args_list)
 	user.run_script(src)
@@ -97,6 +101,9 @@
 	cooldown = 20 SECONDS
 	command = "install"
 	usage = "install proxy &lt;NID&gt;"
+
+/singleton/cyber_script/proxy/accepts(list/args_list)
+	return !length(args_list) || !(lowertext(args_list[1]) in list("backdoor", "botnet"))
 
 /singleton/cyber_script/proxy/console(mob/observer/cyberspace/user, list/args_list)
 	if (!length(args_list) || lowertext(args_list[1]) != "proxy")
