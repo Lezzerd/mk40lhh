@@ -683,7 +683,8 @@
 		keep[P] = TRUE
 		var/image/RI = cyber_follow(place(shown_actors, P, isturf(PA.loc) && !ismob(PA) ? PA.loc : PA, "ping", CYBER_LAYER_FX, CYBER_COLOR_PROXY, 110), PA)
 		var/sz = CYBER_PROXY_RADIUS * 2 + 1
-		RI.transform = matrix(sz, 0, 0, 0, sz, 0)
+		RI.icon = CYBER_RING_ICON
+		RI.transform = CYBER_RING_SCALE(sz)
 	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
 		if (H == body || !isturf(H.loc) || !visible[H.loc] || !cyber_is_augmented(H))
 			continue

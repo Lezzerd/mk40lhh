@@ -159,15 +159,15 @@
 				animate(I, color = "#ffffff", time = 1)
 	// кольца
 	for (var/ring = 1 to 2)
-		var/image/B = image(CYBER_ICON, T, "ping")
+		var/image/B = image(CYBER_RING_ICON, T, "ping")
 		B.plane = CYBER_PLANE_WEB
 		B.layer = CYBER_LAYER_FX
 		B.color = ring == 1 ? "#ffcc33" : "#ffffff"
 		B.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		B.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+		B.transform = CYBER_RING_SCALE(0.2)
 		client.images += B
 		var/size = ring == 1 ? 3.5 : 2
-		animate(B, transform = matrix(size, 0, 0, 0, size, 0), alpha = 0, time = ring == 1 ? 6 : 3, easing = QUAD_EASING | EASE_OUT)
+		animate(B, transform = CYBER_RING_SCALE(size), alpha = 0, time = ring == 1 ? 6 : 3, easing = QUAD_EASING | EASE_OUT)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), B), 7)
 	// вспышка-ядро
 	var/image/C = image(CYBER_ICON, T, "sigil")

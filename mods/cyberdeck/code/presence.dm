@@ -31,7 +31,7 @@
 
 /mob/observer/cyberspace/proc/dead_stage()
 	var/ok = deck ? deck.integrity_percent() : 100
-	return ok < 45 ? 3 : (ok < 65 ? 2 : (ok < 85 ? 1 : 0))   // ниже 25% дека отключается
+	return ok < 62 ? 3 : (ok < 78 ? 2 : (ok < 92 ? 1 : 0))   // на 50% дека отключается
 
 /mob/observer/cyberspace/sync_actors(turf/T0)
 	. = ..()

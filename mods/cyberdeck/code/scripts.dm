@@ -217,16 +217,16 @@
 /mob/observer/cyberspace/proc/show_ping_fx(turf/T)
 	if (!client || web_suspended || T.z != z || get_dist(src, T) > CYBER_PING_RANGE * 2)
 		return
-	var/image/I = image(CYBER_ICON, T, "ping")
+	var/image/I = image(CYBER_RING_ICON, T, "ping")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX
 	I.color = CYBER_COLOR_PING
 	I.alpha = 220
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+	I.transform = CYBER_RING_SCALE(0.2)
 	client.images += I
 	store_fx += I
-	animate(I, transform = matrix(CYBER_PING_RANGE * 2, 0, 0, 0, CYBER_PING_RANGE * 2, 0), alpha = 0, time = 14, easing = SINE_EASING)
+	animate(I, transform = CYBER_RING_SCALE(CYBER_PING_RANGE * 2), alpha = 0, time = 14, easing = SINE_EASING)
 	addtimer(new Callback(src, PROC_REF(drop_fx), I), 16)
 
 /mob/observer/cyberspace/proc/drop_fx(image/I)

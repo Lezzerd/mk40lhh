@@ -221,15 +221,16 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	cyber_screen_fx(C, L, 10)
 	for (var/i = 0 to 4)
 		var/obj/screen/cyber_fx/R = new
+		R.icon = CYBER_RING_ICON
 		R.icon_state = "ping"
 		R.color = CYBER_COLOR_AVATAR
 		R.layer = HUD_BASE_LAYER
 		R.appearance_flags = NO_CLIENT_COLOR
 		R.alpha = 0
-		R.transform = matrix(26, 0, 0, 0, 26, 0)
+		R.transform = CYBER_RING_SCALE(26)
 		animate(R, time = 4 + i * 2)
 		animate(alpha = 190, time = 1)
-		animate(transform = matrix(0.2, 0, 0, 0, 0.2, 0), alpha = 0, time = 7, easing = QUAD_EASING | EASE_IN)
+		animate(transform = CYBER_RING_SCALE(0.2), alpha = 0, time = 7, easing = QUAD_EASING | EASE_IN)
 		cyber_screen_fx(C, R, 24)
 
 
@@ -479,8 +480,9 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 /mob/observer/cyberspace/proc/command_flash()
 	if (!hud_glitchfx)
 		return
-	animate(hud_glitchfx, alpha = 170, time = 1)
-	animate(time = 5)
+	// только намёк на сбой: картинка яркая и на полный экран, сильнее -- закрывает Веб
+	animate(hud_glitchfx, alpha = 40, time = 1)
+	animate(time = 1)
 	animate(alpha = 0, time = 2)
 
 
@@ -775,17 +777,17 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/turf/T = get_turf(src)
 	if (!client || !T)
 		return
-	var/image/I = image(CYBER_ICON, T, "ping")
+	var/image/I = image(CYBER_RING_ICON, T, "ping")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FLOOR + 0.5
 	I.color = CYBER_COLOR_FLOOR
 	I.alpha = 90
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.transform = matrix(0.3, 0, 0, 0, 0.3, 0)
+	I.transform = CYBER_RING_SCALE(0.3)
 	client.images += I
 	store_fx += I
 	var/s = max(view_hx, view_hy) * 2 + 2
-	animate(I, transform = matrix(s, 0, 0, 0, s, 0), alpha = 0, time = 28, easing = SINE_EASING | EASE_OUT)
+	animate(I, transform = CYBER_RING_SCALE(s), alpha = 0, time = 28, easing = SINE_EASING | EASE_OUT)
 	addtimer(new Callback(src, PROC_REF(drop_fx), I), 30)
 
 
@@ -870,17 +872,17 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 /mob/observer/cyberspace/proc/purge_wave(turf/T, radius)
 	if (!client || web_suspended || !T || T.z != z || get_dist(src, T) > max(view_hx, view_hy) + radius)
 		return
-	var/image/I = image(CYBER_ICON, T, "ping")
+	var/image/I = image(CYBER_RING_ICON, T, "ping")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX
 	I.color = CYBER_COLOR_PURGE
 	I.alpha = 255
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.transform = matrix(0.3, 0, 0, 0, 0.3, 0)
+	I.transform = CYBER_RING_SCALE(0.3)
 	client.images += I
 	store_fx += I
 	var/s = radius * 2 + 1
-	animate(I, transform = matrix(s, 0, 0, 0, s, 0), alpha = 0, time = 9, easing = QUAD_EASING | EASE_OUT)
+	animate(I, transform = CYBER_RING_SCALE(s), alpha = 0, time = 9, easing = QUAD_EASING | EASE_OUT)
 	addtimer(new Callback(src, PROC_REF(drop_fx), I), 11)
 	cyber_shake(2, 4)
 

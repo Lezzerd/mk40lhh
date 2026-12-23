@@ -125,6 +125,10 @@
 #define CYBER_CUTAWAY_MIN       (40 SECONDS)   // перебивка фоном под полом
 #define CYBER_CUTAWAY_MAX       (90 SECONDS)
 #define CYBER_CUTAWAY_ALPHA     85
+// Кольцо волны отдельной крупной иконкой: тайловый спрайт при растяжении на экран рассыпался на кубики.
+// Масштаб в тайлах задавать только через CYBER_RING_SCALE (иконка крупнее тайла, её надо центрировать).
+#define CYBER_RING_ICON         'mods/cyberdeck/icons/cyber_ring.dmi'
+#define CYBER_RING_SCALE(S)     matrix((S) / 8, 0, -112, 0, (S) / 8, -112)
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)
 

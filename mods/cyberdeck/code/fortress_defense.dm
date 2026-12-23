@@ -358,14 +358,14 @@
 	if (!client || web_suspended || T.z != z || get_dist(src, T) > 12)
 		return
 	for (var/i = 1 to 2)
-		var/image/R = image(CYBER_ICON, T, "ping")
+		var/image/R = image(CYBER_RING_ICON, T, "ping")
 		R.plane = CYBER_PLANE_WEB
 		R.layer = CYBER_LAYER_FX
 		R.color = i == 1 ? "#ff2a2a" : "#ffd23f"
 		R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		R.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+		R.transform = CYBER_RING_SCALE(0.2)
 		client.images += R
-		animate(R, transform = matrix(3 + i * 2, 0, 0, 0, 3 + i * 2, 0), alpha = 0, time = 6 + i * 3, easing = QUAD_EASING | EASE_OUT)
+		animate(R, transform = CYBER_RING_SCALE(3 + i * 2), alpha = 0, time = 6 + i * 3, easing = QUAD_EASING | EASE_OUT)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), R), 14)
 	ice_shards(T, 12, 40)
 	if (get_dist(src, T) <= 3)

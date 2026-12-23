@@ -97,6 +97,8 @@
 	P.on_click = cb
 	if (label)
 		P.maptext = "<center>[cyber_mt(label, col, 6)]</center>"
+		if (py > 20)
+			P.maptext_y = 27   // верхний лепесток: подпись над ним, снизу уже подпись узла
 	petals += P
 	petal_holder.vis_contents += P
 	P.fly_to(px, py, length(petals) / 2)

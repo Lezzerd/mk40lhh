@@ -44,14 +44,14 @@
 /mob/observer/cyberspace/proc/cyber_ring(turf/T, col, size, time_val = 10)
 	if (!client || web_suspended || !T || T.z != z || get_dist(src, T) > size + max(view_hx, view_hy))
 		return
-	var/image/I = image(CYBER_ICON, T, "ping")
+	var/image/I = image(CYBER_RING_ICON, T, "ping")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX
 	I.color = col
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+	I.transform = CYBER_RING_SCALE(0.2)
 	client.images += I
-	animate(I, transform = matrix(size, 0, 0, 0, size, 0), alpha = 0, time = time_val, easing = QUAD_EASING | EASE_OUT)
+	animate(I, transform = CYBER_RING_SCALE(size), alpha = 0, time = time_val, easing = QUAD_EASING | EASE_OUT)
 	addtimer(new Callback(src, PROC_REF(drop_fx_image), I), time_val + 1)
 
 /// Поток данных: частицы летят из точки к раннеру.

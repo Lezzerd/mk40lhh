@@ -10,7 +10,7 @@
 | Лифты | `elevator_u` `elevator_d` `elevator_ud` |
 | Линии трафика | `line_1` … `line_15` — маска соединений: N=1, S=2, E=4, W=8 |
 | Декор | `mote` `glitch` `sigil` `pillar` `husk` |
-| Эффекты | `ping` (кольцо; масштабируется кодом), `beacon` (красный маячок в реальном мире), `dust` |
+| Эффекты | `ping` (мелкое кольцо), большие волны -- `cyber_ring.dmi` (256x256, состояние `ping`, масштаб через `CYBER_RING_SCALE`), `beacon` (красный маячок в реальном мире), `dust` |
 | HUD | `btn_frame` `btn_ping` `btn_proxy` `btn_stop` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
 | Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов), `datajack` |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
