@@ -315,7 +315,7 @@
 	usage = "wall \[north|south|east|west\]"
 
 /singleton/cyber_script/sysop_wall/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.sysop ? null : "WALL answers only to sysop credentials."
+	return user.sysop_rights() ? null : "WALL answers only to sysop credentials."
 
 /singleton/cyber_script/sysop_wall/console(mob/observer/cyberspace/user, list/args_list)
 	var/direction = user.dir
@@ -345,7 +345,7 @@
 	usage = "uplift"
 
 /singleton/cyber_script/sysop_lift/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.sysop ? null : "UPLIFT answers only to sysop credentials."
+	return user.sysop_rights() ? null : "UPLIFT answers only to sysop credentials."
 
 /singleton/cyber_script/sysop_lift/use(mob/observer/cyberspace/user, atom/target, mode)
 	if (!user.web.raise_temp_lift(get_turf(user), CYBER_SYSOP_LIFT_TIME))
@@ -363,7 +363,7 @@
 	usage = "trap \[mine|tar\]"
 
 /singleton/cyber_script/sysop_trap/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	if (!user.sysop)
+	if (!user.sysop_rights())
 		return "TRAP answers only to sysop credentials."
 	if (length(user.sysop_traps) >= CYBER_SYSOP_TRAP_MAX)
 		return "You already keep [CYBER_SYSOP_TRAP_MAX] traps in the Web."
@@ -403,7 +403,7 @@
 	usage = "warden"
 
 /singleton/cyber_script/sysop_warden/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.sysop ? null : "WARDEN answers only to sysop credentials."
+	return user.sysop_rights() ? null : "WARDEN answers only to sysop credentials."
 
 /singleton/cyber_script/sysop_warden/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/n = 0

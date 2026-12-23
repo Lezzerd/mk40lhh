@@ -34,7 +34,9 @@
  *   code/quirks.dm       эксперименты: заряд, реакции, знаки (жребий раунда)
  *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; шифр; портал
  *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
- *   code/hologram.dm     голограмма деки в реальном мире (вместо меню)
+ *   code/deckware.dm      настройка деки за компьютером: программа NTOS и кабель нейропорта
+ *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
+ *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
@@ -90,6 +92,7 @@
 #define CYBER_KEY_TIME          (10 MINUTES)    // срок ключа канала, вскрытого на магистрали
 #define CYBER_HACK_COOLDOWN     30
 #define CYBER_SCRIPT_SLOTS      6
+#define CYBER_DIAL_MAX          6    // цифры военного шифра: 1..6
 #define CYBER_LOOT_MAX          3    // файлов в кэше деки: чертежи и схематики вместе
 
 // Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE

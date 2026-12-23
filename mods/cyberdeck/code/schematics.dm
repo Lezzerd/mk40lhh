@@ -246,8 +246,8 @@
 	if (grab_target)
 		console_error("Already copying.")
 		return
-	if (length(deck.loot) >= CYBER_LOOT_MAX)
-		console_error("The deck cache is full ([CYBER_LOOT_MAX]). Write it to a drive first.")
+	if (length(deck.loot) >= deck.loot_max)
+		console_error("The deck cache is full ([deck.loot_max]). Write it to a drive first.")
 		return
 	grab_target = S
 	grab_until = world.time + CYBER_SCHEM_GRAB_TIME
@@ -477,10 +477,12 @@
 	if (!length(options))
 		to_chat(src, SPAN_WARNING("Hold a data disk with script source code. Your botnet: [have] TFLOPS."))
 		return
-	if (length(options) > 1)        // выбрать исходник на голограмме деки
-		deck.holo_open(src)
-		return
-	cyber_compile_file(options[options[1]])
+	var/choice = options[1]
+	if (length(options) > 1)
+		choice = input(src, "Which source?", "Compile Schematic") as null|anything in options
+		if (!choice)
+			return
+	cyber_compile_file(options[choice])
 
 /// Собрать конкретный исходник с дискеты в руках.
 /mob/living/carbon/human/proc/cyber_compile_file(datum/computer_file/data/cyber_schematic/F)

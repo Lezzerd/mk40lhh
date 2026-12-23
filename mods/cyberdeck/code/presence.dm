@@ -166,7 +166,7 @@
 	if (world.time >= next_ripple)
 		next_ripple = world.time + 2 SECONDS
 		for (var/datum/cyber_entity/sentry/S in sentries)
-			if (!S.spot || S.spot.z != z || get_dist(src, S.spot) < 5)
+			if (S.turned_until || !S.spot || S.spot.z != z || get_dist(src, S.spot) < 5)
 				continue
 			var/turf/T = loc
 			for (var/i = 1 to 4)

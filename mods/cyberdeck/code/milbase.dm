@@ -267,6 +267,8 @@
 		if (R.mil_taking && R.mil_base == src)
 			R.mil_taking = null
 			R.mil_base = null
+		if (R.petal_anchor == core)      // ядро -- тайл, он не исчезнет: диск закрыть самим
+			R.close_petals()
 		if (R.z == core.z)
 			for (var/turf/T in ring)
 				if (R.shown_ice[T])
@@ -449,6 +451,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck
 	/// украденные чертежи (/singleton/cyber_mil_file), ещё не записанные на носитель
 	var/list/loot = list()
+	var/loot_max = CYBER_LOOT_MAX
 
 /mob/observer/cyberspace
 	var/list/shown_mil = list()
@@ -542,7 +545,7 @@
 	return jointext(out, " ")
 
 /mob/observer/cyberspace/proc/milbase_list(datum/cyber_fortress/military/M)
-	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[CYBER_LOOT_MAX].", "#ffd23f")
+	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[deck?.loot_max].", "#ffd23f")
 	for (var/i = 1 to length(M.files))
 		var/singleton/cyber_mil_file/F = M.files[i]
 		console_print("  [i]. [F.name]", "#ffffff")
@@ -633,8 +636,8 @@
 	if (mil_taking)
 		console_error("A transfer is already running.")
 		return
-	if (!deck || length(deck.loot) >= CYBER_LOOT_MAX)
-		console_error("The deck cache is full ([CYBER_LOOT_MAX]). Write it to a drive first.")
+	if (!deck || length(deck.loot) >= deck.loot_max)
+		console_error("The deck cache is full ([deck?.loot_max]). Write it to a drive first.")
 		return
 	if (!isnum(index) || index < 1 || index > length(M.files) || index != round(index))
 		console_error("Usage: take &lt;1-[length(M.files)]&gt;")

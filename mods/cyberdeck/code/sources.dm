@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // ИСХОДНИКИ СКРИПТОВ -- единственная справка в моде. Команды консоли HELP нет: игрок узнаёт
-// команды и повадки скриптов, читая их код (осмотр чипа; Shift по гнезду голограммы деки;
+// команды и повадки скриптов, читая их код (осмотр чипа; программа deckware;
 // Shift-щелчок со скриптом в ладони). Код намекает, а не объясняет.
 // ПРАВИЛО: у каждого нового скрипта должен быть свой source с его командой.
 // ---------------------------------------------------------------------------
@@ -18,7 +18,7 @@
 	if (script && distance <= 1)
 		to_chat(user, cyber_listing("[script.name].NSC", script.source, script.hand_color))
 
-/// Прошивка деки: читается щелчком по ядру голограммы.
+/// Прошивка деки: читается в программе deckware.
 /proc/cyber_firmware()
 	return {"grip: hold SELF, pull, let go
 fast grip: wheel | 1..8 | 0
@@ -73,7 +73,7 @@ cord: home if home is under it. else: pull FAR, wait for the shake, let go
 	source = {"on "install backdoor" NID or release(DEVICE):
   assert DEVICE is already yours
   sew(); max 4, the oldest unravels
-  in the flesh, within 9 tiles: open the deck, pull the thread
+  in the flesh, within 9 tiles: "Trigger Backdoor"
 // ten seconds. then ash"}
 
 /singleton/cyber_script/cryo

@@ -21,4 +21,3 @@
 | Лепестки | `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |
 | Ход взлома | `lock_1..3` (меньше колец — ближе к концу), `root_1..3`, `seam`, `crack`, `wormhole` |
-| Голограмма деки | `holo_core` `holo_bay` |

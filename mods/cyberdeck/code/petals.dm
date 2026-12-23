@@ -7,7 +7,6 @@
 // сегмента, дискеты, мины, обрывки исходников -- и шнур возврата из машин.
 // ---------------------------------------------------------------------------
 #define CYBER_PETAL_LIFE  (8 SECONDS)
-#define CYBER_DIAL_MAX    6
 
 /obj/screen/cyber_petal
 	name = ""
@@ -23,6 +22,8 @@
 	var/datum/callback/on_click
 	/// цифра шифра (1..CYBER_DIAL_MAX); 0 -- обычный лепесток
 	var/digit = 0
+	/// цифры, которых в шифре нет (ROSETTA): диск их перескакивает
+	var/list/skip
 
 /obj/screen/cyber_petal/Destroy()
 	user = null
@@ -46,7 +47,10 @@
 	animate(src, transform = matrix(), time = 1)
 
 /obj/screen/cyber_petal/proc/spin(step)
-	digit = (digit - 1 + step + CYBER_DIAL_MAX) % CYBER_DIAL_MAX + 1
+	for (var/i = 1 to CYBER_DIAL_MAX)
+		digit = (digit - 1 + step + CYBER_DIAL_MAX) % CYBER_DIAL_MAX + 1
+		if (!(digit in skip))
+			break
 	icon_state = "[digit]"
 	if (user)
 		sound_to(user, sound('sound/machines/click.ogg', volume = 25))
@@ -291,6 +295,9 @@
 		var/obj/screen/cyber_petal/P = add_petal("[value]", M.known[i] ? CYBER_COLOR_LINKED : "#ffd23f", i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
 		P.icon = cyber_font_icon()
 		P.digit = value
+		P.skip = M.absent
+		if (value in M.absent)
+			P.spin(1)
 	add_petal("hand_key", "#ffffff", null, new Callback(src, PROC_REF(dial_try), M), 0, -30)
 	if (digits)
 		// огоньки ответа: зелёные -- цифра на месте, жёлтые -- не на месте
@@ -392,4 +399,3 @@
 	hud_speak.maptext = "<center>[cyber_mt(phrases[phrase_index], "#ff5cf0", 7)]</center>"
 
 #undef CYBER_PETAL_LIFE
-#undef CYBER_DIAL_MAX

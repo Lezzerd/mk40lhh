@@ -485,7 +485,7 @@
 	var/turf/R = get_turf(runner)
 	// гусар отвлекает: если он не сильно дальше раннера, страж бросается на него
 	var/datum/cyber_entity/hussar/H = runner.hussar
-	if (H && !H.finished && H.spot && H.spot.z == spot.z && get_dist(spot, H.spot) <= get_dist(spot, R) + 3)
+	if (H && !grudge && !H.finished && H.spot && H.spot.z == spot.z && get_dist(spot, H.spot) <= get_dist(spot, R) + 3)
 		if (get_dist(spot, H.spot) <= 1)
 			H.die(src)
 			return
@@ -494,7 +494,12 @@
 		strike()
 		return
 	// жадный шаг к цели по проходимому Вебу (чёрный лёд стражу не помеха)
+	walk_to_turf(R)
+
+/datum/cyber_entity/sentry/proc/walk_to_turf(turf/R)
 	var/d = get_dir(spot, R)
+	if (!d)
+		return
 	for (var/try_dir in list(d, turn(d, 45), turn(d, -45), turn(d, 90), turn(d, -90)))
 		var/turf/N = get_step(spot, try_dir)
 		if (N && (runner.web.can_enter(N) || runner.web.fortress_of(N)))
@@ -649,7 +654,7 @@
 	var/datum/cyber_entity/sentry/target
 	var/best = CYBER_HUSSAR_SIGHT + 1
 	for (var/datum/cyber_entity/sentry/S in runner.sentries)
-		if (S.finished || !S.spot || S.spot.z != spot.z)
+		if (S.finished || S.turned_until || !S.spot || S.spot.z != spot.z)
 			continue
 		var/d = get_dist(spot, S.spot)
 		if (d < best)

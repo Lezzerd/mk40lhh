@@ -1,0 +1,65 @@
+<!-- Кибердека: программа NTOS "deckware" (mods/cyberdeck/code/deckware.dm) -->
+{{if !data.linked}}
+	<div class="item">
+		<span class="bad">No deck detected.</span>
+	</div>
+	<div class="item">
+		Connect a neuroport datajack to this computer.
+	</div>
+{{else}}
+	<div class="item">
+		<div class="itemLabel">Device:</div>
+		<div class="itemContent">{{:data.deck}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Integrity:</div>
+		<div class="itemContent">{{:data.integrity}}%</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Heat:</div>
+		<div class="itemContent">{{:data.heat}} / {{:data.max_heat}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Cached files:</div>
+		<div class="itemContent">{{:data.cache}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Chip in hand:</div>
+		<div class="itemContent">
+			{{if data.chip}}
+				{{:data.chip}}{{if !data.chip_ok}} <span class="average">(already installed)</span>{{/if}}
+			{{else}}
+				none
+			{{/if}}
+		</div>
+	</div>
+	<h3>Script bays</h3>
+	<table style="width: 100%">
+		<tr><th>#</th><th>Script</th><th>Heat</th><th>Cooldown</th><th></th></tr>
+		{{for data.bays}}
+			<tr>
+				<td>{{:value.slot}}</td>
+				{{if value.name}}
+					<td>{{:value.name}}</td>
+					<td>{{:value.heat}}</td>
+					<td>{{:value.cooldown}} s</td>
+				{{else}}
+					<td colspan="3"><i>empty</i></td>
+				{{/if}}
+				<td>
+					{{if value.name}}
+						{{:helper.link('Eject', 'eject', {'act' : 'eject', 'slot' : value.slot})}}
+						{{:helper.link('Source', 'note', {'act' : 'source', 'slot' : value.slot})}}
+					{{else}}
+						{{:helper.link('Load chip', 'arrowthick-1-s', {'act' : 'load', 'slot' : value.slot}, data.chip_ok ? null : 'disabled')}}
+					{{/if}}
+					{{:helper.link('', 'arrowthick-1-n', {'act' : 'up', 'slot' : value.slot}, value.first ? 'disabled' : null)}}
+					{{:helper.link('', 'arrowthick-1-s', {'act' : 'down', 'slot' : value.slot}, value.last ? 'disabled' : null)}}
+				</td>
+			</tr>
+		{{/for}}
+	</table>
+	<div class="item">
+		{{:helper.link('Firmware notes', 'document', {'firmware' : 1})}}
+	</div>
+{{/if}}

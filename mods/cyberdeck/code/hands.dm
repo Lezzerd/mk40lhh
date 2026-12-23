@@ -2,12 +2,12 @@
 // РУКИ РАННЕРА: скрипты применяются мышью, без кнопок и окон.
 //
 //  ОРБИТА. Зажать ЛКМ на своём аватаре: вокруг раскрываются глифы скриптов деки и
-//  шнур (выход). Короткий щелчок по себе оставляет орбиту открытой. В покое на экране
-//  нет ничего.
+//  шнур (выход). Отпустил кнопку -- орбита закрылась. Короткий щелчок её не показывает.
+//  В покое на экране нет ничего.
 //  БРОСОК. Потянуть глиф за пределы орбиты и отпустить над целью. Между аватаром и
 //  глифом тянется нить; замах видят ВСЕ раннеры рядом. Удержать глиф над одним местом
 //  -- он заряжается (charged): BREACH бьёт молотом, у остальных -- см. quirks.dm.
-//  РУКА. Щелчок по глифу орбиты, колесо мыши или цифры 1-8 кладут скрипт в ладонь,
+//  РУКА. Отпустить ЛКМ над глифом орбиты, колесо мыши или цифры 1-9 кладут скрипт в ладонь,
 //  следующий щелчок по Вебу бросает его. 0, средняя кнопка или пустое деление колеса -- убрать.
 //  ШНУР. Отпустить над точкой входа -- чистый выход; оттянуть далеко, дождаться
 //  заряда и отпустить -- аварийный разрыв.
@@ -15,11 +15,12 @@
 //
 // Как скрипт ложится на цель, решает /singleton/cyber_script/proc/cast().
 // ---------------------------------------------------------------------------
-#define CYBER_RING_RADIUS    48      // пикселей от аватара до глифов
-#define CYBER_RING_GRAB      76      // дальше -- глиф сорван с орбиты
+#define CYBER_RING_RADIUS    48      // пикселей от аватара до глифов, пока их немного
+#define CYBER_RING_PITCH     22      // меньше этого между глифами нельзя: орбита растёт
+#define CYBER_RING_GRAB      28      // оттянул на столько за орбиту -- глиф сорван
+#define CYBER_RING_DELAY     2       // щелчок короче орбиту не раскрывает
 #define CYBER_SELF_RADIUS    17
 #define CYBER_CHARGE_TIME    12      // сколько держать над одним местом
-#define CYBER_RING_IDLE      (6 SECONDS)
 #define CYBER_CORD           "cord"
 #define CYBER_CORD_COLOR     "#ff5a4a"
 
@@ -136,9 +137,8 @@
 // Состояние
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
-	/// null / "press" (зажат аватар) / "open" (орбита висит) / "drag" (глиф сорван) / "sigil"
+	/// null / "press" (зажат аватар) / "drag" (глиф сорван) / "sigil"
 	var/grip
-	var/grip_until = 0
 	var/grip_since = 0
 	/// что выбрано на орбите или тянется: /singleton/cyber_script или CYBER_CORD
 	var/grip_entry
@@ -153,6 +153,12 @@
 	var/cast_dir = 0
 
 	var/image/ring_image
+	/// что нарисовано на орбите: без изменений она не перерисовывается, иначе глифы дёргаются
+	var/ring_look
+	/// подпись выбранного глифа (она не сжимается вместе с орбитой)
+	var/image/ring_tag
+	/// до этого времени орбита ещё раскрывается
+	var/ring_opens_until = 0
 	var/image/wind_image
 	var/image/thread_image
 	/// клиенты, которые видят замах
@@ -186,6 +192,10 @@
 		. += S
 	. += CYBER_CORD
 
+/// Чем больше скриптов, тем шире орбита: глифы не наползают друг на друга.
+/mob/observer/cyberspace/proc/ring_radius()
+	return max(CYBER_RING_RADIUS, round(length(ring_entries()) * CYBER_RING_PITCH / 6.28))
+
 /// Какой глиф орбиты ближе всего к направлению на курсор.
 /mob/observer/cyberspace/proc/ring_pick(list/off)
 	var/list/entries = ring_entries()
@@ -207,52 +217,78 @@
 // ---------------------------------------------------------------------------
 // Орбита (видит только хозяин)
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/draw_ring(opening = FALSE)
+/// Орбита раскрывается не сразу: короткий щелчок по себе ничего не рисует.
+/mob/observer/cyberspace/proc/open_ring(since)
+	if (grip == "press" && grip_since == since && !ring_image && !leaving && !web_suspended)
+		draw_ring()
+
+/mob/observer/cyberspace/proc/draw_ring()
 	if (!client)
 		return
-	if (!ring_image)
+	var/list/entries = ring_entries()
+	var/n = length(entries)
+	var/torn = (grip == "drag")
+	// ступени остывания: 0 -- готов, 1..8 -- собирается
+	var/list/stages = list()
+	for (var/entry in entries)
+		var/singleton/cyber_script/S = entry
+		var/left = istype(S) ? script_ready_at(S) - world.time : 0
+		stages += left > 0 ? clamp(8 - round(8 * left / max(1, S.cooldown)), 1, 8) : 0
+	var/look = "[torn]|[entries.Find(grip_entry)]|[jointext(stages, "")]|[n]"
+	if (ring_image && look == ring_look)
+		return
+	ring_look = look
+	var/opening = !ring_image
+	if (opening)
 		ring_image = image(loc = src)
 		ring_image.plane = CYBER_PLANE_WEB
 		ring_image.layer = CYBER_LAYER_FX + 0.2
 		ring_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		ring_image.appearance_flags = RESET_COLOR | RESET_ALPHA
-		client.images += ring_image
-	ring_image.overlays.Cut()
-	var/list/entries = ring_entries()
-	var/n = length(entries)
+	else if (world.time < ring_opens_until)
+		animate(ring_image, transform = matrix(), alpha = 255, time = 0)   // не менять состав посреди анимации
+	var/radius = ring_radius()
+	var/list/glyphs = list()
+	ring_tag = null
 	for (var/i = 1 to n)
 		var/entry = entries[i]
-		if (grip == "drag" && entry == grip_entry)
+		if (torn && entry == grip_entry)
 			continue                       // он уже не на орбите
 		var/angle = (i - 1) * 360 / n
+		var/px = round(sin(angle) * radius)
+		var/py = round(cos(angle) * radius)
 		var/image/G = image(CYBER_ICON, cyber_hand_state(entry))
-		G.pixel_x = round(sin(angle) * CYBER_RING_RADIUS)
-		G.pixel_y = round(cos(angle) * CYBER_RING_RADIUS)
+		var/size = 1
 		G.color = cyber_hand_color(entry)
-		G.alpha = (grip == "drag") ? 90 : 200
-		var/singleton/cyber_script/S = entry
-		if (istype(S))
-			var/left = script_ready_at(S) - world.time
-			if (left > 0)
-				// остывает: тусклый огрызок собирается обратно в глиф
-				var/part = clamp(1 - left / max(1, S.cooldown), 0, 1)
-				G.color = CYBER_COLOR_DEAD
-				G.alpha = 70 + round(110 * part)
-				G.transform = matrix(0.4 + 0.5 * part, 0, 0, 0, 0.4 + 0.5 * part, 0)
-		if (entry == grip_entry && grip != "drag")
+		G.alpha = torn ? 90 : 200
+		if (stages[i])
+			// остывает: тусклый огрызок собирается обратно в глиф
+			size = 0.4 + 0.06 * stages[i]
+			G.color = CYBER_COLOR_DEAD
+			G.alpha = 70 + 13 * stages[i]
+		if (entry == grip_entry && !torn)
+			size = 1.45
 			G.alpha = 255
-			G.transform = matrix(1.45, 0, 0, 0, 1.45, 0)
+			var/singleton/cyber_script/S = entry
 			var/image/name_tag = image(loc = null)
 			name_tag.plane = CYBER_PLANE_TEXT
 			name_tag.color = G.color
 			name_tag.appearance_flags = RESET_COLOR | RESET_TRANSFORM
 			cyber_draw_text(name_tag, istype(S) ? S.name : "CORD", -10, FALSE)
-			G.overlays += name_tag
-		ring_image.overlays += G
+			name_tag.pixel_x = px
+			name_tag.pixel_y = py
+			glyphs += name_tag
+			ring_tag = name_tag
+		// место -- в transform, а не в pixel_x: тогда вся орбита раскрывается из аватара
+		G.transform = matrix(size, 0, px, 0, size, py)
+		glyphs += G
+	ring_image.overlays = glyphs
 	if (opening)
-		ring_image.transform = turn(matrix(0.1, 0, 0, 0, 0.1, 0), -90)
+		ring_opens_until = world.time + 3
+		ring_image.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
 		ring_image.alpha = 0
-		animate(ring_image, transform = matrix(), alpha = 255, time = 3, easing = BACK_EASING | EASE_OUT)
+		client.images += ring_image
+		animate(ring_image, transform = matrix(), alpha = 255, time = 2, easing = QUAD_EASING | EASE_OUT)
 		sound_to(src, sound('sound/machines/quiet_beep.ogg', volume = 18))
 
 /mob/observer/cyberspace/proc/drop_ring()
@@ -260,8 +296,11 @@
 		return
 	var/image/I = ring_image
 	ring_image = null
+	if (ring_tag)
+		I.overlays -= ring_tag
+		ring_tag = null
 	if (client)
-		animate(I, transform = matrix(0.1, 0, 0, 0, 0.1, 0), alpha = 0, time = 2)
+		animate(I, transform = matrix(0.2, 0, 0, 0, 0.2, 0), alpha = 0, time = 2)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 3)
 
 
@@ -327,9 +366,11 @@
 /mob/observer/cyberspace/proc/move_windup(list/off)
 	if (!wind_image)
 		return
-	animate(wind_image, pixel_x = off[1], pixel_y = off[2], time = 1)
+	// без animate: между двумя поворотами матрица сминается, и нить отрывается от аватара
+	wind_image.pixel_x = off[1]
+	wind_image.pixel_y = off[2]
 	if (thread_image)
-		animate(thread_image, transform = thread_matrix(off[1], off[2]), time = 1)
+		thread_image.transform = thread_matrix(off[1], off[2])
 	var/turf/T = offset_turf(off)
 	if (T != hold_turf)
 		hold_turf = T
@@ -400,17 +441,12 @@
 		return FALSE
 	var/d = sqrt(off[1] * off[1] + off[2] * off[2])
 	grip_since = world.time
-	if (grip == "open")
-		if (d > CYBER_SELF_RADIUS && d <= CYBER_RING_GRAB)
-			tear_off(ring_pick(off), off)
-		else
-			drop_grip()
-		no_click_until = world.time + 5
-		return TRUE
+	if (grip)                  // отпускание потерялось (кнопку отжали вне окна)
+		drop_grip()
 	if (d <= CYBER_SELF_RADIUS)
 		grip = "press"
 		grip_entry = null
-		draw_ring(TRUE)
+		addtimer(new Callback(src, PROC_REF(open_ring), grip_since), CYBER_RING_DELAY)
 		return TRUE
 	grip = "sigil"
 	sigil_start(off)
@@ -427,7 +463,7 @@
 	sound_to(src, sound('sound/machines/click.ogg', volume = 25))
 
 /mob/observer/cyberspace/proc/grip_drag(params)
-	if (!grip || grip == "open" || leaving || web_suspended)
+	if (!grip || leaving || web_suspended)
 		return
 	var/list/off = cursor_offset(params)
 	if (!off)
@@ -440,14 +476,14 @@
 		return
 	var/d = sqrt(off[1] * off[1] + off[2] * off[2])
 	var/entry = d > CYBER_SELF_RADIUS ? ring_pick(off) : null
-	if (entry && d > CYBER_RING_GRAB)
+	if (entry && d > ring_radius() + CYBER_RING_GRAB)
 		tear_off(entry, off)
 	else if (entry != grip_entry)
 		grip_entry = entry
 		draw_ring()
 
 /mob/observer/cyberspace/proc/grip_up(params)
-	if (!grip || grip == "open" || leaving)
+	if (!grip || leaving)
 		return FALSE
 	var/list/off = cursor_offset(params)
 	if (grip == "sigil")
@@ -457,16 +493,12 @@
 		return FALSE
 	no_click_until = world.time + 2
 	if (grip == "press")
-		if (grip_entry)
-			var/entry = grip_entry
-			drop_grip()
+		var/entry = grip_entry
+		drop_grip()
+		if (entry)
 			take_in_hand(entry)
 		else if (world.time - grip_since < 4 && self_click_matters())
-			drop_grip()
 			no_click_until = 0        // на тайле есть что нажать: щелчок достанется ему
-		else
-			grip = "open"
-			grip_until = world.time + CYBER_RING_IDLE
 		return TRUE
 	// drag
 	var/entry = grip_entry
@@ -474,12 +506,8 @@
 	if (!off)
 		drop_grip()
 		return TRUE
-	var/d = sqrt(off[1] * off[1] + off[2] * off[2])
 	drop_grip()
-	if (world.time - grip_since < 4 && d > CYBER_SELF_RADIUS && d <= CYBER_RING_GRAB)
-		take_in_hand(entry)           // щелчок по глифу, а не бросок
-	else
-		throw_entry(entry, off, charged)
+	throw_entry(entry, off, charged)
 	return TRUE
 
 /mob/observer/cyberspace/proc/self_click_matters()
@@ -496,13 +524,11 @@
 	if (hand_entry)
 		show_windup(hand_entry, 13, 5, FALSE)
 
-/// Раз в CYBER_TICK: заряд, тайм-аут орбиты, новые зрители замаха.
+/// Раз в CYBER_TICK: заряд, остывание глифов, новые зрители замаха.
 /mob/observer/cyberspace/proc/grip_tick()
 	if (web_suspended)
 		return
-	if (grip == "open" && world.time > grip_until)
-		drop_grip()
-	else if (grip == "open" || grip == "press")
+	if (ring_image && world.time >= ring_opens_until)
 		draw_ring()
 	if (grip == "drag" && !grip_charged && hold_turf && world.time - hold_since >= CYBER_CHARGE_TIME)
 		charge_windup()
@@ -545,7 +571,7 @@
 	if (device_kind == "bot")
 		cycle_phrase(step)
 		return
-	if (web_suspended || (grip && grip != "open"))
+	if (web_suspended || grip)
 		return
 	var/list/order = list(null)
 	for (var/singleton/cyber_script/S in deck?.scripts)
@@ -711,6 +737,7 @@
 #undef CYBER_RING_GRAB
 #undef CYBER_SELF_RADIUS
 #undef CYBER_CHARGE_TIME
-#undef CYBER_RING_IDLE
+#undef CYBER_RING_PITCH
+#undef CYBER_RING_DELAY
 #undef CYBER_CORD
 #undef CYBER_CORD_COLOR

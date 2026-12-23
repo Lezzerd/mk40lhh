@@ -1,11 +1,13 @@
 // ---------------------------------------------------------------------------
-// КИБЕРДЕКА (голова). Active-аугмент: кнопка раскрывает голограмму деки (hologram.dm).
+// КИБЕРДЕКА (голова). В реальном мире у неё нет ни кнопки, ни меню: скрипты
+// меняют за компьютером, программой deckware (deckware.dm).
 // Хранит тепло (ресурс колоды): скрипты нагревают её, она остывает со временем.
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	name = "cyberdeck"
 	desc = "A cranial cyberdeck: a neural processor with six script bays that lets its owner dive into the Web."
-	action_button_name = "Cyberdeck scripts"
+	action_button_name = null
+	icon_state = "cranial_aug"
 	augment_slots = AUGMENT_HEAD
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
 	origin_tech = list(TECH_DATA = 4, TECH_MAGNET = 3, TECH_ENGINEERING = 3, TECH_ESOTERIC = 2)
@@ -38,19 +40,12 @@
 	return "Cyberdeck: heat [round(heat)]/[max_heat], integrity [integrity_percent()]%."
 
 
-/obj/item/organ/internal/augment/active/cyberdeck/proc/eject_script(slot)
-	var/singleton/cyber_script/S = scripts[slot]
-	if (!S)
-		to_chat(owner, SPAN_WARNING("Bay [slot] is already empty."))
-		return
-	scripts[slot] = null
-	var/obj/item/cyber_script_chip/chip = new (get_turf(owner), S.type)
-	owner.put_in_hands(chip)
-	to_chat(owner, SPAN_NOTICE("You eject \the [S.name] from bay [slot]."))
+/obj/item/organ/internal/augment/active/cyberdeck/activate()
+	return
 
 
 // ---------------------------------------------------------------------------
-// ЧИП СКРИПТА. Использовать в руке: устанавливает скрипт в свободный слот деки.
+// ЧИП СКРИПТА. Вставляется в деку программой deckware (deckware.dm).
 // ---------------------------------------------------------------------------
 /obj/item/cyber_script_chip
 	name = "script chip"
@@ -76,12 +71,7 @@
 
 
 /obj/item/cyber_script_chip/attack_self(mob/user)
-	var/mob/living/carbon/human/H = user
-	var/obj/item/organ/internal/augment/active/cyberdeck/deck = istype(H) ? H.get_cyberdeck() : null
-	if (!deck)
-		to_chat(user, SPAN_WARNING("You have no working cyberdeck to load this into."))
-		return
-	deck.install_script(src, user)
+	to_chat(user, SPAN_NOTICE("A bare chip. Loading it takes a computer with deck software and a neuroport cable."))
 
 
 /obj/item/cyber_script_chip/ping
@@ -98,6 +88,7 @@
 	name = "neuroport"
 	desc = "A neural interface port in the forearm housing a retractable fibre-optic datajack."
 	action_button_name = "Deploy datajack"
+	icon_state = "circuit"          // без состояния кнопка действия падает с ошибкой
 	augment_slots = AUGMENT_ARM
 	item = /obj/item/cyber_datajack
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)

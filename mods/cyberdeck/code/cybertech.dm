@@ -43,7 +43,7 @@
 
 
 /mob/observer/cyberspace/proc/is_cybertech()
-	return sysop || istype(deck, /obj/item/organ/internal/augment/active/cyberdeck/tech)
+	return sysop_rights() || istype(deck, /obj/item/organ/internal/augment/active/cyberdeck/tech)
 
 /// Аватар стража Сети.
 /mob/observer/cyberspace/proc/warden_look()
@@ -199,7 +199,7 @@
 	if (!R || !R.deck)
 		// чужих раннеров нет: режем охотника рядом, затем сетевую сущность
 		for (var/datum/cyber_entity/sentry/S in user.sentries)
-			if (!S.finished && S.spot && S.spot.z == user.z && get_dist(user, S.spot) <= CYBER_TECH_SEVER_RANGE)
+			if (!S.finished && !S.turned_until && S.spot && S.spot.z == user.z && get_dist(user, S.spot) <= CYBER_TECH_SEVER_RANGE)
 				S.cut_down()
 				user.console_print("SEVER: hunter cut down.", CYBER_COLOR_LINKED)
 				sound_to(user, sound('sound/effects/bsd_zap_2.ogg', volume = 35))

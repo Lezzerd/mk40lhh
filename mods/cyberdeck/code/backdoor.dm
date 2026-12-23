@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // БЭКДОРЫ. В Сети: INSTALL BACKDOOR <NID> на уже взломанное устройство -- с живым
 // соединением, со снятым файрволом или под прокси. Потом в РЕАЛЬНОМ мире хозяин деки
-// вызывает бэкдор (Trigger Backdoor или меню деки): над устройством у него одного
+// вызывает бэкдор (Trigger Backdoor): над устройством у него одного
 // загорается знак с меню действий. Работает CYBER_BACKDOOR_TIME, затем сгорает.
 //
 // Нужны NTNet и устройство в CYBER_BACKDOOR_RANGE тайлах. Стирают бэкдоры сброс
@@ -49,14 +49,14 @@
 
 /singleton/cyber_script/backdoor/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck = user.deck
-	if (length(deck.backdoors) >= CYBER_BACKDOOR_MAX)
+	if (length(deck.backdoors) >= deck.backdoor_max)
 		qdel(deck.backdoors[1])
 	var/datum/cyber_backdoor/B = new
 	B.target = target
 	B.deck = deck
 	deck.backdoors += B
 	user.web.backdoors += B
-	user.console_print("BACKDOOR planted in [user.web.nid_of(target)], [cyber_area_name(target)] ([length(deck.backdoors)]/[CYBER_BACKDOOR_MAX]). Back in the flesh, get close and use \"Trigger Backdoor\".", CYBER_BACKDOOR_COLOR)
+	user.console_print("BACKDOOR planted in [user.web.nid_of(target)], [cyber_area_name(target)] ([length(deck.backdoors)]/[deck.backdoor_max]). Back in the flesh, get close and use \"Trigger Backdoor\".", CYBER_BACKDOOR_COLOR)
 	user.cyber_ring(get_turf(target), CYBER_BACKDOOR_COLOR, 3, 7)
 	user.data_stream_fx(get_turf(target), CYBER_BACKDOOR_COLOR, 4)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 30))
@@ -103,6 +103,7 @@
 
 /obj/item/organ/internal/augment/active/cyberdeck
 	var/list/backdoors = list()
+	var/backdoor_max = CYBER_BACKDOOR_MAX
 
 /obj/item/organ/internal/augment/active/cyberdeck/Destroy()
 	for (var/datum/cyber_backdoor/B in backdoors.Copy())
@@ -158,10 +159,12 @@
 	if (!web.ntnet_on(z))
 		to_chat(src, SPAN_WARNING("NO CARRIER. A backdoor needs NTNet."))
 		return
-	if (length(options) > 1)        // выбрать нить на голограмме деки
-		deck.holo_open(src)
-		return
-	var/datum/cyber_backdoor/B = options[options[1]]
+	var/choice = options[1]
+	if (length(options) > 1)
+		choice = input(src, "Which backdoor?", "Trigger Backdoor") as null|anything in options
+		if (!choice)
+			return
+	var/datum/cyber_backdoor/B = options[choice]
 	if (QDELETED(B) || incapacitated() || get_cyberdeck() != deck || get_dist(src, get_turf(B.target)) > CYBER_BACKDOOR_RANGE)
 		return
 	B.activate(src)
