@@ -31,4 +31,5 @@
 #include "code\tapeworm.dm"
 #include "code\backdoor.dm"
 #include "code\schematics.dm"
+#include "code\puppets.dm"
 #include "code\loadout.dm"

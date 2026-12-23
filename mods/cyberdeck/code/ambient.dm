@@ -108,7 +108,7 @@
 		P.alpha = 0
 		var/s = 1 - i * 0.25
 		P.transform = matrix(s, 0, 0, 0, s, 0)
-		animate(P, time = i)
+		animate(P, alpha = 0, time = i)
 		animate(alpha = 230 - i * 70, time = 1)
 		animate(pixel_x = dx, pixel_y = dy, time = 9, easing = SINE_EASING)
 		animate(alpha = 0, time = 2)
@@ -124,7 +124,7 @@
 		R.alpha = 0
 		R.transform = matrix(0.3, 0, 0, 0, 1.6, 0)
 		var/fall = rand(4, 6) * world.icon_size
-		animate(R, time = rand(0, 4))
+		animate(R, alpha = 0, time = rand(0, 4))
 		animate(alpha = 200, time = 1)
 		animate(pixel_y = R.pixel_y - fall, alpha = 0, time = 10, easing = QUAD_EASING | EASE_IN)
 		. += R

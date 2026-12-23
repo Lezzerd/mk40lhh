@@ -16,3 +16,4 @@
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (светящиеся огни) |
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |
+| Перехват машин | `puppet_bot` `puppet_shell` `puppet_mech` (узлы в Сети), `hijack` (знак над машиной в мире) |

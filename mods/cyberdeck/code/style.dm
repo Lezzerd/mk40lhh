@@ -305,6 +305,10 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		"Something is loose. It has no process ID.",
 		"I did not start this one.",
 		"It answers to nobody. Not even me."),
+	"hijack" = list(
+		"New hands. Try not to break them.",
+		"You wear it well. It does not agree.",
+		"One more body that is not yours."),
 	"carrier" = list(
 		"The lights are going out. All of them.",
 		"No carrier. No you.",

@@ -179,7 +179,7 @@
 
 /mob/observer/cyberspace/Logout()
 	..()
-	if (!leaving)
+	if (!leaving && !remote)
 		jack_out(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
 
 

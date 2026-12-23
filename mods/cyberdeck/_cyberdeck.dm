@@ -29,6 +29,7 @@
  *   code/tapeworm.dm     червь: тихая дыра во льду
  *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
  *   code/schematics.dm   схематики скриптов, ботнет, сборка
+ *   code/puppets.dm      перехват машин: боты, борги-оболочки, экзокостюмы
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
