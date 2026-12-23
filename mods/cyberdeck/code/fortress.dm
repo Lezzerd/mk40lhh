@@ -236,6 +236,7 @@
 	var/dept
 	var/radio_channel
 	var/color = CYBER_COLOR_ICE_BLACK
+	/// Путь кабинета СТРОКОЙ: на картах, где его нет, мод обязан собираться, крепости просто не будет
 	var/area_type
 	var/area/area
 	var/turf/core
@@ -249,45 +250,48 @@
 	dept = "ENG"
 	radio_channel = "Engineering"
 	color = "#ffb347"
-	area_type = /area/crew_quarters/heads/office/ce
+	area_type = "/area/crew_quarters/heads/office/ce"
 
 /datum/cyber_fortress/medical
 	name = "MEDICAL FORTRESS"
 	dept = "MED"
 	radio_channel = "Medical"
 	color = "#7dffb0"
-	area_type = /area/crew_quarters/heads/office/cmo
+	area_type = "/area/crew_quarters/heads/office/cmo"
 
 /datum/cyber_fortress/security
 	name = "SECURITY FORTRESS"
 	dept = "SEC"
 	radio_channel = "Security"
 	color = "#ff3b30"
-	area_type = /area/crew_quarters/heads/office/hos
+	area_type = "/area/crew_quarters/heads/office/hos"
 
 /datum/cyber_fortress/command
 	name = "COMMAND FORTRESS"
 	dept = "CMD"
 	radio_channel = "Command"
 	color = "#5aa7ff"
-	area_type = /area/crew_quarters/heads/office/captain
+	area_type = "/area/crew_quarters/heads/office/captain"
 
 /datum/cyber_fortress/science
 	name = "SCIENCE FORTRESS"
 	dept = "SCI"
 	radio_channel = "Science"
 	color = "#c45cff"
-	area_type = /area/crew_quarters/heads/office/rd
+	area_type = "/area/crew_quarters/heads/office/rd"
 
 /// Возвести крепость: чёрный лёд по периметру кабинета (стены, двери, окна).
 /datum/cyber_fortress/proc/build(singleton/cyber_web/web)
+	var/area_path = area_type ? text2path(area_type) : null
+	if (!area_path)
+		return FALSE
 	for (var/area/A in world)
-		if (A.type == area_type)
+		if (A.type == area_path)
 			area = A
 			break
 	if (!area)
 		return FALSE
-	var/list/turfs = list()
+	var/list/turf/turfs = list()
 	for (var/turf/T in area)
 		turfs += T
 	if (!length(turfs))

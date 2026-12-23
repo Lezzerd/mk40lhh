@@ -118,7 +118,12 @@
 /hook/roundstart/proc/cyber_place_netrunner_chair()
 	if (locate(/obj/structure/bed/chair/office/netrunner) in world)
 		return TRUE
-	for (var/area/tcommsat/computer/A in world)
+	var/room = text2path("/area/tcommsat/computer")   // строкой: комната есть не на каждой карте
+	if (!room)
+		return TRUE
+	for (var/area/A in world)
+		if (!istype(A, room))
+			continue
 		var/turf/best
 		var/face
 		for (var/obj/machinery/computer/C in A)

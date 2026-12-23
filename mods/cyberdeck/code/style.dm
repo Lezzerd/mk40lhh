@@ -137,7 +137,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 // ---------------------------------------------------------------------------
 // Фоновое видео (задел). Когда появится анимированный .dmi, указать его в
-// CYBER_BG_ICON (и размер кадра в CYBER_BG_W/H): он растянется на весь экран
+// CYBER_BG_ICON, включить CYBER_BG (и размер кадра в CYBER_BG_W/H): он растянется на весь экран
 // "cover"-ом под сеткой Веба, над тайловой пустотой.
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_bg
@@ -371,10 +371,11 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 /mob/observer/cyberspace/proc/setup_style()
 	if (!client)
 		return
-	if (CYBER_BG_ICON)
-		hud_bg = new
-		hud_bg.fit(client)
-		client.screen += hud_bg
+#if CYBER_BG
+	hud_bg = new
+	hud_bg.fit(client)
+	client.screen += hud_bg
+#endif
 	hud_cutaway = new
 	hud_cutaway.fit(client)
 	client.screen += hud_cutaway
@@ -390,10 +391,11 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	cyber_cover(hud_glitchfx, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
 	client.screen += hud_glitchfx
 	hud_crt = list()
-	if (CYBER_CRT)
-		hud_crt += new /obj/screen/cyber_crt/vignette
-		hud_crt += new /obj/screen/cyber_crt/scanlines
-		hud_crt += new /obj/screen/cyber_crt/band
+#if CYBER_CRT
+	hud_crt += new /obj/screen/cyber_crt/vignette
+	hud_crt += new /obj/screen/cyber_crt/scanlines
+	hud_crt += new /obj/screen/cyber_crt/band
+#endif
 	for (var/obj/screen/cyber_crt/S in hud_crt)
 		S.fit(client)
 		client.screen += S
@@ -438,13 +440,14 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	AddRenderer(/atom/movable/renderer/cyber_void)
 	AddRenderer(/atom/movable/renderer/cyber_web)
 	AddRenderer(/atom/movable/renderer/cyber_text)
-	if (CYBER_CHROMA)
-		var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
-		if (R)
-			R.filters = list(
-				filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#ff1f5a60"),
-				filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#00e5ff60"),
-				filter(type = "bloom", size = 2, offset = 1, alpha = 150))
+#if CYBER_CHROMA
+	var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
+	if (R)
+		R.filters = list(
+			filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#ff1f5a60"),
+			filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#00e5ff60"),
+			filter(type = "bloom", size = 2, offset = 1, alpha = 150))
+#endif
 
 /mob/observer/cyberspace/proc/remove_web_renderers()
 	RemoveRenderer(/atom/movable/renderer/cyber_text)

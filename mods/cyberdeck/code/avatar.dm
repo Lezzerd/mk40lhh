@@ -299,10 +299,11 @@
 	client.screen += hud_backdrop
 	hud_void = new
 	client.screen += hud_void
-	if (CYBER_GLITCH_OVERLAY)   // глитч-рамка выключена: будет заменена новым оверлеем
-		hud_glitch = new
-		hud_glitch.fit(client)
-		client.screen += hud_glitch
+#if CYBER_GLITCH_OVERLAY   // глитч-рамка выключена: будет заменена новым оверлеем
+	hud_glitch = new
+	hud_glitch.fit(client)
+	client.screen += hud_glitch
+#endif
 	var/list/vsz = cyber_view_size(client)
 	hud_dust = list()
 	for (var/i = 1 to round(14 * vsz[1] * vsz[2] / 225))   // плотность как раньше на 15x15

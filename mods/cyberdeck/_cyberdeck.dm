@@ -133,7 +133,8 @@
 #define CYBER_CHROMA            TRUE   // хроматические кромки на содержимом Веба
 #define CYBER_PULSE_PERIOD      (6 SECONDS)
 #define CYBER_VOICE_NAME        "WARDEN"
-// Фоновое видео: анимированный .dmi (кадр CYBER_BG_W x CYBER_BG_H). null -- выключено.
+// Фоновое видео: анимированный .dmi (кадр CYBER_BG_W x CYBER_BG_H). Выключено, пока CYBER_BG == FALSE.
+#define CYBER_BG                FALSE
 #define CYBER_BG_ICON           null
 #define CYBER_BG_STATE          ""
 #define CYBER_BG_W              640
