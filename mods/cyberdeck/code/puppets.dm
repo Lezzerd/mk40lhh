@@ -106,23 +106,25 @@
 	var/obj/screen/cyber_button/to_web/hud_to_web
 
 /obj/screen/cyber_button/speak
-	name = "Play a phrase"
+	name = "voice"
 	action_id = "speak"
-	screen_loc = "EAST-1,CENTER-2"
+	screen_loc = "CENTER,CENTER+1"
+	maptext_width = 128
+	maptext_x = -48
 
 /obj/screen/cyber_button/speak/Initialize()
 	. = ..()
-	set_look("btn_script", CYBER_PUPPET_COLOR, "SPEAK")
+	set_look("petal_voice", CYBER_PUPPET_COLOR)
 
-/// Кнопка возврата: висит на экране оболочки и экзокостюма.
+/// Шнур возврата: висит на экране оболочки и экзокостюма.
 /obj/screen/cyber_button/to_web
-	name = "Return to the Web"
-	screen_loc = "EAST-1,CENTER+2"
+	name = "cord"
+	screen_loc = "EAST-1,CENTER"
 	var/mob/observer/cyberspace/session
 
 /obj/screen/cyber_button/to_web/Initialize()
 	. = ..()
-	set_look("btn_exit", CYBER_PUPPET_COLOR, "TO WEB")
+	set_look("hand_cord", CYBER_PUPPET_COLOR)
 
 /obj/screen/cyber_button/to_web/Click()
 	if (session && usr == session.remote)
@@ -245,10 +247,6 @@
 			known_puppets -= M
 		else if (M.z == z && get_dist(src, M) <= CYBER_NODE_VIEW)
 			console_print(describe_puppet(M), CYBER_PUPPET_COLOR)
-
-/mob/observer/cyberspace/console_help()
-	. = ..()
-	console_print("MACHINES: hijack &lt;NID&gt; | shell \[NID\] | speak \[n\] (in a bot) | stop", CYBER_PUPPET_COLOR)
 
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	switch (cmd)
@@ -445,7 +443,6 @@
 		cyber_jack_out_fx(T.client, FALSE)
 		sound_to(T, sound('sound/effects/phasein.ogg', volume = 35))
 	to_chat(T, "<span style='color: [CYBER_PUPPET_COLOR]; font-family: monospace; font-size: 120%;'><b>UPLINK ESTABLISHED</b> :: [puppet.name]</span>")
-	to_chat(T, SPAN_NOTICE("The TO WEB button (or the \"Return to the Web\" verb) takes you back to your avatar at any moment."))
 
 /// Вернуть раннера из машины: в аватар или (to_body) сразу в тело.
 /mob/observer/cyberspace/proc/release_puppet(reason, to_body = FALSE)
@@ -542,7 +539,7 @@
 		to_chat(remote, SPAN_DANGER("<font size=3>NTNET CARRIER LOST at your avatar.</font> The Web is about to fold and throw you out."))
 		sound_to(remote, sound('sound/ambience/bsd_alarm.ogg', volume = 35))
 	if (remote && hud_to_web)
-		hud_to_web.set_look("btn_exit", CYBER_PUPPET_COLOR, "TO WEB [round(100 * deck.heat / deck.max_heat)]%")
+		hud_to_web.set_look("hand_cord", BlendRGB(CYBER_PUPPET_COLOR, "#ff3b30", clamp(deck.heat / deck.max_heat, 0, 1)))   // шнур раскаляется вместе с декой
 		remote.client.screen |= hud_to_web
 
 /mob/observer/cyberspace/proc/puppet_lost()
@@ -625,7 +622,8 @@
 			hud_speak = new
 		client.screen |= hud_stop
 		client.screen |= hud_speak
-	console_print("You are \the [B]. Move as usual, SPEAK plays one of its own phrases, STOP returns you to the Web. That is all it can do for you.", CYBER_PUPPET_COLOR)
+		cycle_phrase(0)
+	console_print("You are \the [B].", CYBER_PUPPET_COLOR)
 
 /mob/observer/cyberspace/proc/leave_bot(mob/living/bot/B, to_body)
 	if (!QDELETED(B))
@@ -684,8 +682,7 @@
 		return
 	var/list/phrases = B.cyber_phrases()
 	if (isnull(number))
-		var/choice = input(src, "Which phrase?", "[B.name]") as null | anything in phrases
-		number = phrases.Find(choice)
+		number = min(phrase_index, length(phrases))   // выбрано колесом (petals.dm)
 	if (!number || number < 1 || number > length(phrases) || puppet != B || leaving)
 		return
 	if (world.time < next_phrase)

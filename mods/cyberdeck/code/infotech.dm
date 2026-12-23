@@ -184,7 +184,7 @@
 		chair.update_icon()
 		return FALSE
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
-	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION. NETSTAT -- who is in the Web; ACCESS -- maintenance root; HELP -- your scripts.", CYBER_COLOR_LINKED), CYBER_LOADING_TIME + 5)
+	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION.", CYBER_COLOR_LINKED), CYBER_LOADING_TIME + 5)
 	return TRUE
 
 /mob/observer/cyberspace/link_ok()
@@ -231,10 +231,6 @@
 			console_netstat()
 		return TRUE
 	return ..()
-
-/mob/observer/cyberspace/console_help()
-	. = ..()
-	console_print("EXTRA: defuse | run &lt;op&gt; [args][is_cybertech() ? " | netstat" : ""]")
 
 /mob/observer/cyberspace/proc/console_netstat()
 	var/n = 0

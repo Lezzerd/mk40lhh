@@ -328,7 +328,7 @@
 			M = D
 			break
 	if (!M)
-		console_error("No exposed logic mine next to you. PING first.")
+		console_error("No exposed logic mine next to you.")
 		return
 	if (sysop)
 		console_print("Mine disarmed.", CYBER_COLOR_LINKED)

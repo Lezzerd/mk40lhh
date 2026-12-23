@@ -111,10 +111,8 @@
 		command_flash()
 		sound_to(src, sound('sound/machines/sensors/contact_lost.ogg', volume = 25))
 
-/mob/observer/cyberspace/refresh_cyber_hud()
-	. = ..()
-	if (net_lost_at && hud_alert)
-		hud_alert.set_alert("!! NTNET CARRIER LOST - EJECT IN [max(0, round((net_lost_at - world.time) / 10))]s !!")
+/mob/observer/cyberspace/danger_seconds()
+	return net_lost_at ? (net_lost_at - world.time) / 10 : ..()
 
 
 // ---------------------------------------------------------------------------
@@ -262,10 +260,12 @@
 		to_chat(user, SPAN_NOTICE("Plug a datajack into it to enter the Web."))
 
 /obj/machinery/ntnet_relay/portable/interface_interact(mob/living/user)
-	var/list/options = list(enabled ? "Switch off" : "Switch on", "Fold up")
+	var/list/options = list()
+	options[enabled ? "Switch off" : "Switch on"] = image(CYBER_ICON, "act_power")
+	options["Fold up"] = image(CYBER_ICON, "station_item")
 	if (cell)
-		options += "Remove battery"
-	var/choice = input(user, "[cell ? "Battery: [round(cell.percent())]%" : "No battery"].", name) as null | anything in options
+		options["Remove battery"] = image(cell.icon, cell.icon_state)
+	var/choice = show_radial_menu(user, src, options, require_near = TRUE, tooltips = TRUE)
 	if (!choice || QDELETED(src) || user.incapacitated() || !Adjacent(user))
 		return TRUE
 	switch (choice)

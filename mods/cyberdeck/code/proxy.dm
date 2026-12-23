@@ -155,7 +155,7 @@
 		breach_success(O, N)
 	else
 		deck.heat = min(deck.max_heat, deck.heat + 6)
-		console_error("The firewall of [web.nid_of(O)] shrugs the probe off. Nobody noticed. Try again.")
+		console_error("The firewall of [web.nid_of(O)] shrugs the probe off. Nobody noticed.")
 
 /// Жёсткий: мгновенно и почти наверняка, но с искрами, маяком и записью в журнале NTNet.
 /mob/observer/cyberspace/proc/hard_breach(obj/O)
@@ -182,7 +182,7 @@
 	web.set_breached(O, world.time + CYBER_BREACH_TIME)
 	remember_device(O)
 	cyber_sparks_hud_flash()
-	console_print("FIREWALL DOWN on the [N.name] [web.nid_of(O)] for [round(CYBER_BREACH_TIME / 600)] min. INSTALL PROXY now.", CYBER_COLOR_LINKED)
+	console_print("FIREWALL DOWN on the [N.name] [web.nid_of(O)] for [round(CYBER_BREACH_TIME / 600)] min.", CYBER_COLOR_LINKED)
 	refresh_view(TRUE)
 
 
@@ -194,7 +194,7 @@
 	if (!N)
 		return
 	if (!web.proxy_covering(O))
-		to_chat(src, SPAN_WARNING("No proxy covers that device. Install a PROXY on a console or APC nearby."))
+		to_chat(src, SPAN_WARNING("No proxy covers that device."))
 		return
 	if (N.is_dead(O))
 		to_chat(src, SPAN_WARNING("The [N.name] is dark: no signal."))
@@ -210,7 +210,7 @@
 	if (connect_spam >= CYBER_BRUTE_CLICKS)
 		brute_force(O, N)
 	else
-		to_chat(src, SPAN_WARNING("The handshake is still cooling down ([round((next_connect - world.time) / 10, 0.1)]s). Hammering it might force it."))
+		to_chat(src, SPAN_WARNING("The handshake is still cooling down ([round((next_connect - world.time) / 10, 0.1)]s). It rattles."))
 
 /mob/observer/cyberspace/proc/establish_link(obj/O, singleton/cyber_node/N)
 	linked[O] = world.time + CYBER_LINK_TIME
@@ -218,7 +218,7 @@
 	connect_spam = 0
 	deck.heat = min(deck.max_heat, deck.heat + 2)
 	var/id = N.label(O)
-	to_chat(src, SPAN_NOTICE("Link established with the [N.name][id ? " [id]" : ""]. Click it again to use it."))
+	to_chat(src, SPAN_NOTICE("Link established with the [N.name][id ? " [id]" : ""]."))
 	refresh_view(TRUE)
 
 /mob/observer/cyberspace/proc/brute_force(obj/O, singleton/cyber_node/N)

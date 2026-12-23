@@ -51,7 +51,7 @@
 		suspend_web()
 		client.perspective = EYE_PERSPECTIVE
 		client.eye = cam
-		to_chat(src, SPAN_NOTICE("You are looking through [cam.c_tag ? cam.c_tag : cam.name]. The Web is hidden. Press STOP, use the verb, or step to return."))
+		to_chat(src, SPAN_NOTICE("You are looking through [cam.c_tag ? cam.c_tag : cam.name]. "))
 	else if (istype(O, /obj/item/device/radio/intercom))
 		var/obj/item/device/radio/intercom/I = O
 		if (!I.on)
@@ -60,10 +60,9 @@
 		device_kind = "intercom"
 		device_target = I
 		ear = new (get_turf(I), src, max(I.canhear_range, 2))
-		to_chat(src, SPAN_NOTICE("You tap into \the [I]: you hear what is said around it, and anything you type with Say is spoken through it."))
+		to_chat(src, SPAN_NOTICE("You tap into \the [I]."))
 	else
 		return
-	client.screen += hud_stop
 	update_hud()
 
 
@@ -74,8 +73,6 @@
 	device_kind = null
 	device_target = null
 	QDEL_NULL(ear)
-	if (client)
-		client.screen -= hud_stop
 	if (kind == "camera" && client)
 		client.perspective = MOB_PERSPECTIVE
 		client.eye = src

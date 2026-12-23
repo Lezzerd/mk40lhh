@@ -140,7 +140,7 @@
 
 /obj/screen/cyber_text/banner/Initialize()
 	. = ..()
-	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE<br>\[T] CONSOLE", "#00e5ff")
+	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE", "#00e5ff")
 	animate(src, alpha = 205, time = 9, loop = -1)
 	animate(alpha = 255, time = 9)
 
@@ -149,43 +149,20 @@
 	maptext_height = 224
 
 
-/// Предупреждение о сбросе: мигающая плашка по центру сверху (пустая, пока сброса нет).
-/obj/screen/cyber_text/alert
-	screen_loc = "CENTER-4,NORTH-1"
-	maptext_width = 288
-	maptext_height = 32
-	var/shown = FALSE
-
-/obj/screen/cyber_text/alert/proc/set_alert(text)
-	if (!text)
-		if (shown)
-			shown = FALSE
-			maptext = null
-			animate(src)
-			alpha = 255
-		return
-	maptext = "<center>[cyber_mt("<b>[text]</b>", CYBER_COLOR_PURGE, 8)]</center>"
-	if (!shown)
-		shown = TRUE
-		animate(src, alpha = 70, time = 3, loop = -1)
-		animate(alpha = 255, time = 3)
-
-
 // ---------------------------------------------------------------------------
-// Кнопки HUD (по образу кнопок аугментов: рамка + глиф + подпись)
+// Значки у машины, в которой сидит раннер: шнур возврата и голос бота (puppets.dm)
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_button
 	name = "button"
 	icon = CYBER_ICON
-	icon_state = "btn_frame"
+	icon_state = "hand_cord"
 	plane = HUD_PLANE
 	layer = HUD_ITEM_LAYER
 	color = CYBER_COLOR_NODE
 	maptext_width = 32
 	maptext_height = 12
 	maptext_y = -11
-	/// "exit" / "emergency" / "stop"
-	var/action_id = "exit"
+	var/action_id = "stop"
 	var/slot = 0
 
 /obj/screen/cyber_button/Click()
@@ -195,38 +172,18 @@
 	return TRUE
 
 /obj/screen/cyber_button/proc/set_look(new_state, new_color, label)
-	var/new_text = "<center>[cyber_mt(label, new_color, 6)]</center>"
+	var/new_text = label ? "<center>[cyber_mt(label, new_color, 6)]</center>" : null
 	if (icon_state == new_state && color == new_color && maptext == new_text)
 		return   // HUD обновляется каждый тик: не гоняем одинаковые appearance клиенту
 	icon_state = new_state
 	color = new_color
 	maptext = new_text
 
-/obj/screen/cyber_button/exit
-	name = "Jack out"
-	action_id = "exit"
-	icon_state = "btn_exit"
-	screen_loc = "EAST-1,CENTER+1"
-
-/obj/screen/cyber_button/exit/Initialize()
-	. = ..()
-	set_look("btn_exit", CYBER_COLOR_NODE, "JACK OUT")
-
-/// Появляется, пока идёт сессия с камерой или интеркомом
+/// Шнур под ботом: щелчок возвращает в Веб
 /obj/screen/cyber_button/stop
-	name = "Stop device session"
-	action_id = "stop"
-	screen_loc = "EAST-1,CENTER-1"
+	name = "cord"
+	screen_loc = "CENTER,CENTER-1"
 
 /obj/screen/cyber_button/stop/Initialize()
 	. = ..()
-	set_look("btn_stop", CYBER_COLOR_PROXY, "STOP")
-
-/obj/screen/cyber_button/emergency
-	name = "Emergency disconnect"
-	action_id = "emergency"
-	screen_loc = "EAST-1,CENTER"
-
-/obj/screen/cyber_button/emergency/Initialize()
-	. = ..()
-	set_look("btn_emerg", CYBER_COLOR_BREACHED, "EMERG.")
+	set_look("hand_cord", "#ff5a4a")

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// КИБЕРДЕКА (голова). Active-аугмент: кнопка открывает меню слотов скриптов.
+// КИБЕРДЕКА (голова). Active-аугмент: кнопка раскрывает голограмму деки (hologram.dm).
 // Хранит тепло (ресурс колоды): скрипты нагревают её, она остывает со временем.
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
@@ -38,40 +38,6 @@
 	return "Cyberdeck: heat [round(heat)]/[max_heat], integrity [integrity_percent()]%."
 
 
-/obj/item/organ/internal/augment/active/cyberdeck/activate()
-	if (!can_activate())
-		return
-	var/list/options = list()
-	for (var/i = 1 to script_bays)
-		var/singleton/cyber_script/S = scripts[i]
-		options["Eject bay [i]: [S ? S.name : "empty"]"] = i
-	options["Deck status"] = 0
-	if (length(backdoors))
-		options["Trigger backdoor ([length(backdoors)])"] = "backdoor"
-	options["Compile schematic"] = "compile"
-	if (length(loot))
-		options["Write stolen data ([length(loot)])"] = "write"
-	var/choice = input(owner, "Script bays. To install a script, use a script chip in your hand.", "Cyberdeck") as null | anything in options
-	if (isnull(choice) || !owner || QDELETED(src))
-		return
-	var/slot = options[choice]
-	var/mob/living/carbon/human/H = owner
-	switch (slot)
-		if ("backdoor")
-			H.cyber_trigger_backdoor()
-			return
-		if ("compile")
-			H.cyber_compile_schematic()
-			return
-		if ("write")
-			H.cyber_write_loot()
-			return
-	if (!slot)
-		to_chat(owner, SPAN_NOTICE(status_text()))
-		return
-	eject_script(slot)
-
-
 /obj/item/organ/internal/augment/active/cyberdeck/proc/eject_script(slot)
 	var/singleton/cyber_script/S = scripts[slot]
 	if (!S)
@@ -81,22 +47,6 @@
 	var/obj/item/cyber_script_chip/chip = new (get_turf(owner), S.type)
 	owner.put_in_hands(chip)
 	to_chat(owner, SPAN_NOTICE("You eject \the [S.name] from bay [slot]."))
-
-
-/obj/item/organ/internal/augment/active/cyberdeck/proc/install_script(obj/item/cyber_script_chip/chip, mob/user)
-	var/list/options = list()
-	for (var/i = 1 to script_bays)
-		var/singleton/cyber_script/S = scripts[i]
-		options["Bay [i]: [S ? S.name : "empty"]"] = i
-	var/choice = input(user, "Install \the [chip.script.name] into which bay?", "Cyberdeck") as null | anything in options
-	if (isnull(choice) || QDELETED(chip) || chip.loc != user)
-		return
-	var/slot = options[choice]
-	if (scripts[slot])
-		eject_script(slot)
-	scripts[slot] = chip.script
-	to_chat(user, SPAN_NOTICE("[chip.script.name] installed in bay [slot]."))
-	qdel(chip)
 
 
 // ---------------------------------------------------------------------------
@@ -122,7 +72,7 @@
 		return INITIALIZE_HINT_QDEL
 	icon_state = script.chip_state
 	SetName("script chip ([script.name])")
-	desc = "A data chip holding the '[script.name]' script. [script.desc]"
+	desc = "A data chip holding the '[script.name]' script."
 
 
 /obj/item/cyber_script_chip/attack_self(mob/user)

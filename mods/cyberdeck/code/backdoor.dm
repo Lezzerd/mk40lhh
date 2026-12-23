@@ -158,10 +158,10 @@
 	if (!web.ntnet_on(z))
 		to_chat(src, SPAN_WARNING("NO CARRIER. A backdoor needs NTNet."))
 		return
-	var/choice = options[1]
-	if (length(options) > 1)
-		choice = input(src, "Wake which backdoor? It burns out in [CYBER_BACKDOOR_TIME / 10] seconds.", "Backdoors") as null | anything in options
-	var/datum/cyber_backdoor/B = choice ? options[choice] : null
+	if (length(options) > 1)        // выбрать нить на голограмме деки
+		deck.holo_open(src)
+		return
+	var/datum/cyber_backdoor/B = options[options[1]]
 	if (QDELETED(B) || incapacitated() || get_cyberdeck() != deck || get_dist(src, get_turf(B.target)) > CYBER_BACKDOOR_RANGE)
 		return
 	B.activate(src)

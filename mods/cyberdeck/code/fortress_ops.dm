@@ -118,7 +118,7 @@
 	else
 		if (!root_fortress || world.time > root_until)
 			root_fortress = null
-			console_error("No root session. ACCESS a fortress core first.")
+			console_error("No root session.")
 			return
 		if (!root_fortress.contains(src))
 			console_error("Root session dropped: you left the [root_fortress.name].")

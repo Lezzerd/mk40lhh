@@ -566,10 +566,10 @@
 			F = C
 			break
 	if (!F)
-		console_error("No fortress core within reach. Get within [CYBER_ACCESS_RANGE] tiles of a CORE.")
+		console_error("No fortress core within reach.")
 		return
 	if (!F.contains(src))
-		console_error("[F.name]: you are outside the black ICE perimeter. Blast your way in first.")
+		console_error("[F.name]: you are outside the black ICE perimeter.")
 		return
 	F.alarm(src)
 	F.warn_technicians("ROOT ACCESS TO THE [F.name]", "A runner has reached the core of the [lowertext(F.name)] ([F.area.name]). Intrusion traced to the APC in [entry_apc ? cyber_area_name(entry_apc) : "an unknown compartment"].", TRUE)

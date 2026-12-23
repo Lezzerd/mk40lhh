@@ -142,7 +142,7 @@
 	. = ..()
 	. += list(shown_worms)
 
-/// Червь поверх блока: хвост торчит изо льда, под ним проценты.
+/// Червь поверх блока: хвост торчит изо льда, под ним растёт дыра.
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
 	if (!client)
@@ -160,12 +160,13 @@
 		I.layer = CYBER_LAYER_NODE
 		I.color = CYBER_WORM_COLOR
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		var/image/label = image(loc = W.spot)
-		label.plane = CYBER_PLANE_TEXT
-		label.color = CYBER_WORM_COLOR
-		label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-		cyber_draw_text(label, "[W.stage * 10]%", 30)
-		I.overlays += label
+		// выеденная дыра растёт под червём
+		var/image/hole = image(CYBER_ICON, "wormhole")
+		hole.color = "#02060a"
+		hole.appearance_flags = RESET_COLOR
+		var/gone = 0.25 + W.stage * 0.09
+		hole.transform = matrix(gone, 0, 0, 0, gone, 0)
+		I.underlays += hole
 		shown_worms[key] = I
 		client.images += I
 	prune(shown_worms, keep)

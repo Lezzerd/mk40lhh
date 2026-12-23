@@ -516,7 +516,7 @@
 	if (now && !mil_inside)
 		cyber_title("RESTRICTED", web.milbase.name, CYBER_COLOR_MIL, 16)
 		sound_to(src, sound(pick('sound/ambience/ominous1.ogg', 'sound/ambience/ominous2.ogg', 'sound/ambience/ominous3.ogg'), volume = 45))
-		console_print("You are inside. ACCESS at the core.", CYBER_COLOR_MIL)
+		console_print("You are inside.", CYBER_COLOR_MIL)
 	mil_inside = now
 
 /mob/observer/cyberspace/console_access()
@@ -671,7 +671,7 @@
 	cyber_title("ACQUIRED", uppertext(F.name), "#ffd23f")
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
-	console_print("[F.name] is in your deck cache. Leave CLEANLY: a torn link corrupts it. Then take a data disk or crystal in hand and use \"Write Stolen Data\" (Object tab).", CYBER_COLOR_LINKED)
+	console_print("[F.name] is in your deck cache.", CYBER_COLOR_LINKED)
 	log_and_message_admins("stole the military blueprint '[F.name]' from cyberspace.", src)
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.refresh_view(TRUE)
@@ -691,11 +691,6 @@
 	if (istype(H))
 		H.adjustBrainLoss(10)
 	console_error("BACKLASH: the segment burned out around you.")
-
-/mob/observer/cyberspace/console_help()
-	. = ..()
-	if (web.milbase)
-		console_print("MILITARY SEGMENT: access | crack &lt;code&gt; | take &lt;n&gt;", CYBER_COLOR_MIL)
 
 /mob/observer/cyberspace/console_scan()
 	. = ..()

@@ -96,14 +96,11 @@
 	// HUD
 	var/obj/screen/cyber_void/hud_void
 	var/obj/screen/cyber_void/backdrop/hud_backdrop
-	var/obj/screen/cyber_text/alert/hud_alert
 	var/obj/screen/cyber_glitch/hud_glitch
 	var/glitch_flash_until = 0
 	var/list/hud_dust
 	var/obj/screen/cyber_text/banner/hud_banner
 	var/obj/screen/cyber_text/status/hud_status
-	var/obj/screen/cyber_button/exit/hud_exit
-	var/obj/screen/cyber_button/emergency/hud_emerg
 	var/obj/screen/cyber_button/stop/hud_stop
 
 
@@ -313,13 +310,7 @@
 		D.scatter(vsz[1], vsz[2])
 		hud_dust += D
 		client.screen += D
-	hud_alert = new
-	client.screen += hud_alert
-	hud_exit = new
-	hud_emerg = new
 	hud_stop = new
-	client.screen += hud_exit
-	client.screen += hud_emerg
 	console_hud_show(TRUE)
 
 	setup_style()
@@ -328,7 +319,6 @@
 	loading_screen()           // постер, глитчи, загрузка; затем шторки в Веб
 	sound_to(src, sound('sound/effects/phasein.ogg', volume = 35))
 	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), CYBER_LOADING_TIME + 2 SECONDS)
-	to_chat(src,SPAN_NOTICE("<b>You dive into the Web.</b> Press <b>T</b> to open the console (HELP lists commands). PING reveals devices; BREACH a console or APC firewall, INSTALL PROXY on it, then CONNECT to devices in its reach. Return to your entry point to disconnect cleanly."))
 
 
 /mob/observer/cyberspace/proc/all_stores()
@@ -345,12 +335,9 @@
 			client.images -= I
 		client.screen -= hud_backdrop
 		client.screen -= hud_void
-		client.screen -= hud_alert
 		client.screen -= hud_glitch
 		client.screen -= hud_banner
 		client.screen -= hud_status
-		client.screen -= hud_exit
-		client.screen -= hud_emerg
 		client.screen -= hud_stop
 		for (var/obj/screen/D in hud_dust)
 			client.screen -= D
@@ -364,12 +351,9 @@
 	hover_turf = null
 	QDEL_NULL(hud_backdrop)
 	QDEL_NULL(hud_void)
-	QDEL_NULL(hud_alert)
 	QDEL_NULL(hud_glitch)
 	QDEL_NULL(hud_banner)
 	QDEL_NULL(hud_status)
-	QDEL_NULL(hud_exit)
-	QDEL_NULL(hud_emerg)
 	QDEL_NULL(hud_stop)
 	QDEL_NULL_LIST(hud_dust)
 	QDEL_NULL_LIST(hud_console)
@@ -719,13 +703,8 @@
 /mob/observer/cyberspace/proc/hud_press(action, slot)
 	if (leaving)
 		return
-	switch (action)
-		if ("exit")
-			request_exit()
-		if ("emergency")
-			emergency_exit()
-		if ("stop")
-			stop_device_session()
+	if (action == "stop")
+		stop_device_session()
 
 
 /// Яркость глитч-рамки растёт с нагревом деки: перегретая дека "сыплется" сильнее.
@@ -762,8 +741,6 @@
 	lines += "LINK  [cyber_clock(session_end - world.time)]"
 	lines += "HEAT  [cyber_bar(deck.heat, deck.max_heat)]"
 	lines += "DECK  [deck.integrity_percent()]%"
-	if (entry_turf)
-		lines += "ENTRY [(z == entry_turf.z) ? "[get_dist(src, entry_turf)] tiles [dir2text(get_dir(src, entry_turf))]" : "other deck"]"
 	for (var/datum/cyber_proxy/P in web.proxies)
 		if (P.owner == src)
 			lines += "PROXY [P.area ? "APC" : "TERM"] [cyber_clock(P.expire - world.time)]"
@@ -784,6 +761,12 @@
 	return lines
 
 
+/// Сколько секунд осталось до беды, от которой надо бежать (цифра под ногами); null -- всё тихо.
+/mob/observer/cyberspace/proc/danger_seconds()
+	var/datum/cyber_purge/P = web.purge_threat(src)
+	return P ? (P.fire_at - world.time) / 10 : null
+
+
 /mob/observer/cyberspace/proc/refresh_cyber_hud()
 	if (!client || !deck)
 		return
@@ -791,17 +774,7 @@
 		hud_glitch.fit(client)
 		if (world.time > glitch_flash_until)
 			hud_glitch.alpha = glitch_alpha()
-	// На экране -- только то, что требует немедленной реакции; остальное: STATUS в консоли.
-	if (hud_alert)
-		var/datum/cyber_purge/P = web.purge_threat(src)
-		var/alert
-		if (P)
-			alert = "!! ANTIVIRUS PURGE IN [max(0, round((P.fire_at - world.time) / 10))]s - LEAVE THE RED ZONE !!"
-		else if (deck.heat > deck.max_heat * 0.85)
-			alert = "!! DECK TEMPERATURE CRITICAL !!"
-		else if (session_end - world.time < 1 MINUTES)
-			alert = "!! LINK COLLAPSING - RETURN TO ENTRY !!"
-		hud_alert.set_alert(alert)
+	show_danger(danger_seconds())
 	console_hud_tick()
 
 
@@ -858,8 +831,6 @@
 		return
 	if (click_pad(T))
 		return
-	if (T == entry_turf)
-		to_chat(src, SPAN_NOTICE("ENTRY POINT. Stand here and press JACK OUT to disconnect cleanly."))
 
 
 /// Можно ли сейчас работать с узлом (без вывода причин, если quiet).
@@ -945,14 +916,11 @@
 		console_error("This lift does not go [choice].")
 		return
 	if (!choice)
-		if (links["up"] && links["down"])
-			var/picked = input(src, "Which way?", "Lift") as null | anything in list("Up", "Down")
-			if (!picked)
-				return
-			choice = (picked == "Up") ? "up" : "down"
-		else
-			choice = links["up"] ? "up" : "down"
-	// пока висело окно выбора, лифт мог переехать (раз в минуту) или сессия оборваться
+		if (links["up"] && links["down"])   // оба пути: выбор лепестками (petals.dm)
+			console_error("Up or down?")
+			return
+		choice = links["up"] ? "up" : "down"
+	// пока лепестки были раскрыты, лифт мог переехать (раз в минуту) или сессия оборваться
 	if (leaving || !client)
 		return
 	if (!web.is_lift(T) || get_dist(src, T) > 1)
@@ -979,19 +947,19 @@
 		if (linked[O] > world.time)
 			text += " <b>LINKED</b>."
 		else if (web.proxy_covering(O))
-			text += " In proxy reach: click to link."
+			text += " In proxy reach."
 		else
 			text += " Out of proxy reach."
 	else if (H)
-		text = "A person carrying hardware. Click to attack their implants."
+		text = "Meat with hardware in it."
 	else if (ice)
 		text = (ice > 1) ? "Hardened ICE: a dense barrier. Nothing passes and nothing is visible beyond it." : "ICE: a frozen barrier of defensive code. Nothing passes and nothing is visible beyond it."
 	else if (T == entry_turf)
 		text = "ENTRY POINT: the only way back into your body."
 	else if (web.elevator_links(T))
-		text = "Lift: the only way between decks. Lifts drift to new spots every minute."
+		text = "A lift. It never stays in one place for long."
 	else if (web.stream_index[T])
-		text = "A traffic line. Click it to crack a temporary key to the department channel, then load the key into an intercom with your datajack."
+		text = "A traffic line. Somebody's voices, encrypted."
 	else
 		text = "Web floor."
 	to_chat(src, SPAN_NOTICE(text))
@@ -1057,17 +1025,21 @@
 	if (leaving)
 		return
 	if (!entry_turf || z != entry_turf.z || get_dist(src, entry_turf) > 1)
-		to_chat(src, SPAN_WARNING("You can only disconnect cleanly at your entry point ([entry_turf && z == entry_turf.z ? "[get_dist(src, entry_turf)] tiles [dir2text(get_dir(src, entry_turf))]" : "on another deck"]). The emergency disconnect works anywhere, at a price."))
+		to_chat(src, SPAN_WARNING("There is nothing here to leave through."))
 		return
 	jack_out(CYBER_EXIT_NORMAL)
 
+
+/mob/observer/cyberspace
+	var/emergency_until = 0
 
 /// Аварийный выход откуда угодно: ломает деку и может задеть мозг.
 /mob/observer/cyberspace/proc/emergency_exit()
 	if (leaving)
 		return
-	var/answer = alert(src, "An emergency disconnect damages your cyberdeck and may damage your brain. Continue?", "Emergency disconnect", "Disconnect", "Stay")
-	if (answer != "Disconnect" || leaving)
+	if (world.time > emergency_until)      // команда консоли: подтверждается повтором
+		emergency_until = world.time + 5 SECONDS
+		console_error("This will hurt. Say it again.")
 		return
 	jack_out(CYBER_EXIT_EMERGENCY, "You rip yourself out of the Web!")
 

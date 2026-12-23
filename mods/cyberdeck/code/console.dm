@@ -2,7 +2,7 @@
 // КОНСОЛЬ РАННЕРА. Заменяет чат: клавиша T (Say) открывает строку команды.
 // Скрипты деки запускаются только отсюда (панели скриптов больше нет).
 //
-// Встроенные команды: help, scan, connect <NID>, open <NID>, access, lift up|down,
+// Встроенные команды (справки нет, см. sources.dm): scan, connect <NID>, open <NID>, access, lift up|down,
 // say <текст>, stop, status, clear, exit, emergency.
 // Команды скриптов объявляет сам скрипт (/singleton/cyber_script: command,
 // usage, console()). ПРАВИЛО: каждый новый скрипт деки получает свою команду.
@@ -175,8 +175,6 @@
 				return
 
 	switch (cmd)
-		if ("help", "?")
-			console_help()
 		if ("scan", "ls", "devices")
 			console_scan()
 		if ("connect")
@@ -188,7 +186,7 @@
 			if (!O)
 				return
 			if (!can_reach(O))
-				console_error("No live link to [web.nid_of(O)]. CONNECT first.")
+				console_error("No live link to [web.nid_of(O)].")
 				return
 			click_node(O, list())
 		if ("access", "root")
@@ -221,7 +219,7 @@
 			if (is_script_command(cmd))
 				console_error("The [uppertext(cmd)] script is not loaded in your deck.")
 			else
-				console_error("Unknown command '[cmd]'. Type HELP.")
+				console_error("'[cmd]'?")
 
 
 /mob/observer/cyberspace/proc/is_script_command(cmd)
@@ -230,16 +228,6 @@
 		if (S.command == cmd)
 			return TRUE
 	return FALSE
-
-
-/mob/observer/cyberspace/proc/console_help()
-	console_print("BUILT-IN: scan | connect &lt;NID&gt; | open &lt;NID&gt; | access | lift up/down | say &lt;text&gt; | stop | status | clear | exit | emergency")
-	if (!deck)
-		return
-	var/list/parts = list()
-	for (var/singleton/cyber_script/S in deck.scripts)
-		parts += S.usage
-	console_print("SCRIPTS: [length(parts) ? jointext(parts, " | ") : "none loaded"]")
 
 
 /// Список известных устройств рядом.
@@ -270,7 +258,7 @@
 			console_print("[F.dept]-CORE  [F.name]  [get_dist(src, F.core)]m [dir2text(get_dir(src, F.core))]  [F.contains(src) ? "INSIDE" : "BLACK ICE PERIMETER"]", F.color)
 			count++
 	if (!count)
-		console_print("No known devices nearby. PING to discover some.")
+		console_print("Nothing answers.")
 
 
 /// Разобрать NID из аргумента index; null (с сообщением), если не найден.
@@ -282,7 +270,7 @@
 	for (var/obj/O in known)
 		if (knows(O) && get_z(O) == z && uppertext(web.nid_of(O)) == id)
 			return O
-	console_error("Unknown NID '[id]'. PING to discover devices, SCAN to list them.")
+	console_error("Unknown NID '[id]'.")
 	return null
 
 
@@ -306,7 +294,7 @@
 			pad = L
 			break
 	if (!pad)
-		console_error("No lift here. Stand on or next to one.")
+		console_error("No lift here.")
 		return
 	use_lift(pad, direction)
 

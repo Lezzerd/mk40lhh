@@ -142,12 +142,16 @@
 		to_chat(H, SPAN_WARNING("Your deck holds no channel keys. Crack a traffic line in the Web first."))
 		return
 	var/list/choices = list()
+	var/list/by_name = list()
 	for (var/singleton/cyber_channel/C in keys)
-		choices["[C.name] ([round((keys[C] - world.time) / (1 MINUTE), 0.1)] min)"] = C
-	var/pick = length(choices) == 1 ? choices[1] : input(H, "Which channel key to load?", "Datajack") as null|anything in choices
+		var/image/key_image = image(CYBER_ICON, "crystal")
+		key_image.color = C.color
+		choices[C.name] = key_image
+		by_name[C.name] = C
+	var/pick = length(choices) == 1 ? choices[1] : show_radial_menu(H, I, choices, require_near = TRUE, tooltips = TRUE)
 	if (!pick || QDELETED(I) || !H.Adjacent(I))
 		return
-	var/singleton/cyber_channel/C = choices[pick]
+	var/singleton/cyber_channel/C = by_name[pick]
 	H.visible_message(
 		SPAN_NOTICE("[H] plugs a datajack into \the [I]."),
 		SPAN_NOTICE("You plug the datajack into \the [I] and load the [C.name] key..."))

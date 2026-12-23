@@ -159,7 +159,7 @@
 	schematics += F
 	for (var/mob/observer/cyberspace/R in runners)
 		if (R.z == at.z && get_dist(R, at) <= CYBER_PING_RANGE * 2)
-			R.console_print("Your deck catches a stray checksum: unsigned source code is drifting nearby. PING for a bearing.", CYBER_SCHEM_COLOR)
+			R.console_print("Your deck catches a stray checksum: unsigned source code is drifting nearby.", CYBER_SCHEM_COLOR)
 			sound_to(R, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
 		R.refresh_view(TRUE)
 	return F
@@ -215,10 +215,6 @@
 	. = ..()
 	schematic_bearings()
 
-/mob/observer/cyberspace/console_help()
-	. = ..()
-	console_print("SOURCE CODE: grab | install botnet &lt;NID&gt; | botnet", CYBER_SCHEM_COLOR)
-
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	switch (cmd)
 		if ("grab")
@@ -229,7 +225,7 @@
 			return TRUE
 		if ("install")
 			if (length(args_list) && lowertext(args_list[1]) == "backdoor")
-				console_error("The BACKDOOR script is not loaded in your deck. Find its source code in the Web and compile it.")
+				console_error("The BACKDOOR script is not loaded in your deck.")
 				return TRUE
 			if (length(args_list) && lowertext(args_list[1]) == "botnet")
 				var/obj/O = console_target(args_list, 2)
@@ -279,7 +275,7 @@
 	cyber_title("SOURCE CODE", script.name, CYBER_SCHEM_COLOR)
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 35))
-	console_print("[script.name] schematic is in your deck cache. Leave cleanly and write it to a data disk (\"Write Stolen Data\").", CYBER_COLOR_LINKED)
+	console_print("[script.name] schematic is in your deck cache.", CYBER_COLOR_LINKED)
 	qdel(S)
 
 
@@ -305,7 +301,7 @@
 /datum/computer_file/data/cyber_schematic/proc/setup(singleton/cyber_script/S)
 	script_type = S.type
 	filename = "[lowertext(S.name)]_src"
-	stored_data = "\[b\][S.name]\[/b\]\[br\][S.desc]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
+	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.source), "\n", "\[br\]")]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
 
 /proc/cyber_consoles_for(power)
 	return -round(-power / CYBER_BOT_CONSOLE)
@@ -408,7 +404,7 @@
 		console_error("BOTNET runs on consoles and handhelds only.")
 		return
 	if (!has_hacked(O))
-		console_error("The [N.name] is not hacked. BREACH its firewall first.")
+		console_error("The [N.name] is not hacked.")
 		return
 	var/turf/OT = get_turf(O)
 	if (!OT || OT.z != z || get_dist(src, OT) > CYBER_PROXY_RANGE)
@@ -481,14 +477,24 @@
 	if (!length(options))
 		to_chat(src, SPAN_WARNING("Hold a data disk with script source code. Your botnet: [have] TFLOPS."))
 		return
-	var/choice = length(options) > 1 ? (input(src, "Compile which source?", "Compile") as null | anything in options) : options[1]
-	var/datum/computer_file/data/cyber_schematic/F = choice ? options[choice] : null
-	if (QDELETED(F) || F.holder != drive || drive.loc != src || incapacitated() || deck.compiling)
+	if (length(options) > 1)        // выбрать исходник на голограмме деки
+		deck.holo_open(src)
 		return
+	cyber_compile_file(options[options[1]])
+
+/// Собрать конкретный исходник с дискеты в руках.
+/mob/living/carbon/human/proc/cyber_compile_file(datum/computer_file/data/cyber_schematic/F)
+	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_cyberdeck()
+	if (QDELETED(F) || !deck || deck.compiling || incapacitated())
+		return
+	var/obj/item/stock_parts/computer/hard_drive/portable/drive = F.holder
+	if (!istype(drive) || drive.loc != src)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
-	have = web.bot_power(deck)
+	var/have = web.bot_power(deck)
 	if (have < S.schematic_power)
-		to_chat(src, SPAN_WARNING("[S.name] needs [S.schematic_power] TFLOPS, your botnet gives [have]. Install bots on [cyber_consoles_for(S.schematic_power - have)] more console\s (INSTALL BOTNET in the Web)."))
+		to_chat(src, SPAN_WARNING("[S.name] needs [S.schematic_power] TFLOPS, your botnet gives [have]. Install bots on [cyber_consoles_for(S.schematic_power - have)] more console\s."))
 		return
 	if (!drive.remove_file(F))
 		to_chat(src, SPAN_WARNING("\The [drive] is write-protected: the source cannot be moved."))
