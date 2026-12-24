@@ -5,7 +5,6 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	name = "cyberdeck"
-	icon_state = "cranial_aug"
 	desc = "A cranial cyberdeck: a neural processor with six script bays that lets its owner dive into the Web."
 	action_button_name = null
 	icon_state = "cranial_aug"
@@ -87,7 +86,6 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/item/neuroport
 	name = "neuroport"
-	icon_state = "leukosuite"
 	desc = "A neural interface port in the forearm housing a retractable fibre-optic datajack."
 	action_button_name = "Deploy datajack"
 	icon_state = "circuit"          // без состояния кнопка действия падает с ошибкой
