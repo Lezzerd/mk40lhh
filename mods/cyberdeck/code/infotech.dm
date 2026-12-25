@@ -176,7 +176,7 @@
 	chair.update_icon()
 	real_name = "[H.real_name] (sysop)"
 	SetName(real_name)
-	color = "#7dff6a"
+	color = "#9db56a"
 	last_damage = H.getBruteLoss() + H.getFireLoss()
 	session_end = world.time + CYBER_SYSOP_SESSION
 	forceMove(entry_turf)
@@ -429,7 +429,7 @@
 		return FALSE
 	var/datum/cyber_fortress/stub = new
 	stub.core = from
-	stub.color = "#7dff6a"
+	stub.color = "#9db56a"
 	stub.name = "SYSOP WARDEN"
 	fortress = stub
 	. = ..()

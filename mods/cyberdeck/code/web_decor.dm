@@ -58,26 +58,17 @@
 /// Шум/сбой сигнала.
 /singleton/cyber_decor/glitch
 	state = "glitch"
-	color = "#ff2fd6"
+	color = "#b5506a"
 	chance = 14
 	salt = 5
 	order = 30
 	alpha = 140
 
-/// Слабая руна на полу.
-/singleton/cyber_decor/sigil
-	state = "sigil"
-	color = "#6cf0ff"
-	chance = 9
-	salt = 7
-	order = 20
-	alpha = 120
-
 /// Световой столп данных.
 /singleton/cyber_decor/pillar
 	state = "pillar"
-	color = "#7dffb0"
-	chance = 5
+	color = "#93b09a"
+	chance = 14
 	salt = 11
 	order = 10
 	alpha = 190
@@ -85,7 +76,7 @@
 /// Заброшенный сегмент: в техтоннелях Веб "мёртв" и мерцает.
 /singleton/cyber_decor/husk
 	state = "husk"
-	color = "#9a6bff"
+	color = "#857c98"
 	chance = 90
 	salt = 13
 	order = 15
@@ -98,7 +89,7 @@
 /// Подписи секторов: названия областей парящим текстом.
 /singleton/cyber_decor/tag
 	state = ""
-	color = "#7fdcff"
+	color = "#8d9a96"
 	chance = 1001   // срабатывает по сетке (см. applies), а не по случайности
 	salt = 17
 	order = 5

@@ -7,9 +7,8 @@
 //    CYBER_FLOOR_WAVE_PERIOD; плитки floor_alt ещё и коротко искрят.
 //  * Пакеты: светящийся пакет со шлейфом проносится по прямой в 4-8 тайлов.
 //  * Дождь данных: вертикальные струи падают сквозь сетку и гаснут.
-//  * Знаки: руна раскрывается, проворачивается и тает.
+//  * Дампы: блок сырой памяти проступает и гаснет (perception.dm).
 //  * Осколки сбоя: глитч-обрывок дёргается по горизонтали и пропадает.
-//  * Рой: несколько пылинок кружат вокруг точки и разлетаются.
 // ---------------------------------------------------------------------------
 
 #define CYBER_FLOOR_WAVE_PERIOD  48     // тиков на проход волны
@@ -23,7 +22,7 @@
 /// поэтому place() не сбивает анимацию, пока цвет отсека не поменяется.
 /mob/observer/cyberspace/proc/floor_wave(image/I, turf/T, col, alt)
 	var/phase = ((T.x + T.y) * 2) % CYBER_FLOOR_WAVE_PERIOD
-	var/bright = BlendRGB(col, "#9ffcff", 0.55)
+	var/bright = BlendRGB(col, "#dfe8e0", 0.55)
 	var/hold = CYBER_FLOOR_WAVE_PERIOD - 8 - phase   // весь цикл = ровно период: волна не расползается
 	animate(I, color = col, time = phase, loop = -1)
 	animate(color = bright, time = 3, easing = SINE_EASING)
@@ -76,22 +75,19 @@
 	ambient_live++
 	var/list/made
 	var/life
-	switch (pickweight(list("packet" = 4, "rain" = 3, "sigil" = 2, "shard" = 2, "swarm" = 2)))
+	switch (pickweight(list("dump" = 5, "rain" = 3, "shard" = 3, "packet" = 2)))
 		if ("packet")
 			made = ambient_packet(T)
 			life = 14
 		if ("rain")
 			made = ambient_rain(T)
 			life = 16
-		if ("sigil")
-			made = ambient_sigil(T)
-			life = 22
-		if ("shard")
+		if ("dump")
+			made = ambient_dump(T)
+			life = 20
+		else
 			made = ambient_shard(T)
 			life = 10
-		else
-			made = ambient_swarm(T)
-			life = 26
 	addtimer(new Callback(src, PROC_REF(ambient_done), made), life)
 
 
@@ -102,7 +98,7 @@
 	var/dist = rand(4, 8) * world.icon_size
 	var/dx = (dir == EAST) ? dist : ((dir == WEST) ? -dist : 0)
 	var/dy = (dir == NORTH) ? dist : ((dir == SOUTH) ? -dist : 0)
-	var/col = pick("#7fe8ff", "#d7b5ff", "#ff9a7a")
+	var/col = pick("#b9c7c2", "#a59cb0", "#ff9a7a")
 	for (var/i = 0 to 2)
 		var/image/P = ambient_image(T, "mote", i ? col : "#ffffff")
 		P.alpha = 0
@@ -118,7 +114,7 @@
 /mob/observer/cyberspace/proc/ambient_rain(turf/T)
 	. = list()
 	for (var/i = 1 to rand(2, 3))
-		var/image/R = ambient_image(T, "line_3", pick("#5fd7ff", "#9b7dff", "#7dffb0"))
+		var/image/R = ambient_image(T, "line_3", pick("#8d9a96", "#857c98", "#93b09a"))
 		R.pixel_x = rand(-12, 12) + (i - 2) * 10
 		R.pixel_y = 64 + rand(0, 24)
 		R.alpha = 0
@@ -129,19 +125,9 @@
 		animate(pixel_y = R.pixel_y - fall, alpha = 0, time = 10, easing = QUAD_EASING | EASE_IN)
 		. += R
 
-/// Руна: раскрывается из точки, проворачивается и тает.
-/mob/observer/cyberspace/proc/ambient_sigil(turf/T)
-	var/image/S = ambient_image(T, "sigil", pick("#6cf0ff", "#ff2fd6", "#ffd27a"), CYBER_LAYER_DECOR)
-	S.alpha = 0
-	S.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
-	animate(S, alpha = 170, transform = matrix(1.3, 0, 0, 0, 1.3, 0), time = 6, easing = BACK_EASING | EASE_OUT)
-	animate(transform = turn(matrix(1.3, 0, 0, 0, 1.3, 0), 90), time = 8, easing = SINE_EASING)
-	animate(alpha = 0, transform = turn(matrix(2, 0, 0, 0, 2, 0), 135), time = 6)
-	return list(S)
-
 /// Осколок сбоя: дёргается по горизонтали и пропадает.
 /mob/observer/cyberspace/proc/ambient_shard(turf/T)
-	var/image/G = ambient_image(T, "glitch", pick("#ff2fd6", "#00e5ff"))
+	var/image/G = ambient_image(T, "glitch", pick("#b5506a", "#a9b8b2"))
 	G.alpha = 0
 	G.transform = matrix(rand(15, 30) / 10, 0, 0, 0, 0.5, 0)
 	animate(G, alpha = 200, time = 1)
@@ -150,24 +136,5 @@
 	animate(pixel_x = rand(-20, 20), alpha = 220, time = 1)
 	animate(alpha = 0, time = 3)
 	return list(G)
-
-/// Рой: пылинки кружат вокруг точки, потом разлетаются.
-/mob/observer/cyberspace/proc/ambient_swarm(turf/T)
-	. = list()
-	var/col = pick("#7fe8ff", "#d7b5ff")
-	var/n = rand(3, 5)
-	for (var/i = 1 to n)
-		var/image/D = ambient_image(T, "dust", col)
-		D.alpha = 0
-		var/ang = 360 * i / n
-		var/r = rand(8, 14)
-		D.pixel_x = round(cos(ang) * r)
-		D.pixel_y = round(sin(ang) * r)
-		animate(D, alpha = 200, time = 3)
-		for (var/k = 1 to 4)
-			ang += 70
-			animate(pixel_x = round(cos(ang) * r), pixel_y = round(sin(ang) * r), time = 4)
-		animate(pixel_x = round(cos(ang) * 48), pixel_y = round(sin(ang) * 48), alpha = 0, time = 5, easing = QUAD_EASING | EASE_OUT)
-		. += D
 
 #undef CYBER_AMBIENT_RANGE

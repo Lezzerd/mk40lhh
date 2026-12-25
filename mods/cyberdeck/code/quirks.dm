@@ -19,7 +19,7 @@
 #define CYBER_CHARGE_HEAT      12
 #define CYBER_REACTION_TIME    (6 SECONDS)
 #define CYBER_REACTION_CHANCE  65
-#define CYBER_QUIRK_COLOR      "#ff9df5"
+#define CYBER_QUIRK_COLOR      "#c09aa8"
 
 /singleton/cyber_quirk
 	/// можно ли получить знаком
@@ -30,7 +30,7 @@
 
 /singleton/cyber_quirk/chill/fire(mob/observer/cyberspace/user, turf/T)
 	user.deck.heat = max(0, user.deck.heat - 30)
-	user.cyber_ring(user.loc, "#9fe8ff", 5, 8)
+	user.cyber_ring(user.loc, "#b9c7c2", 5, 8)
 
 /singleton/cyber_quirk/flare
 	good = FALSE
@@ -51,9 +51,9 @@
 			spots += N
 	if (!length(spots))
 		return
-	user.cyber_ring(user.loc, "#c45cff", 3, 6)
+	user.cyber_ring(user.loc, "#9a7fae", 3, 6)
 	user.forceMove(pick(spots))
-	user.cyber_ring(user.loc, "#c45cff", 4, 8)
+	user.cyber_ring(user.loc, "#9a7fae", 4, 8)
 	user.command_flash()
 	user.refresh_view(TRUE)
 

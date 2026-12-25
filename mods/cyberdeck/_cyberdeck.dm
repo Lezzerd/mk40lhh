@@ -30,6 +30,8 @@
  *   code/milbase.dm      военные сегменты: шифр, охотники, кража чертежей
  *   code/anomaly.dm      сетевые сущности и QUARANTINE
  *   code/infestation.dm  повадки сущностей: охота, гнёзда, укусы имплантов
+ *   code/perception.dm   рыбий глаз, перегрузка восприятия, обрывки чужой памяти
+ *   code/immune.dm       иммунитет Сети: заметность, обход, демоны, ликвидация
  *   code/network.dm      покрытие NTNet, полёт над пустотой, портативная нет-станция
  *   code/tapeworm.dm     червь: тихая дыра во льду
  *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
@@ -105,9 +107,9 @@
 #define CYBER_DRAW_MAX          12   // потолок полуразмера области отрисовки
 #define CYBER_FADE_STEPS        8    // ступеней затухания к краю экрана
 #define CYBER_ICE_ALPHA_NEAR    245  // лёд вплотную к раннеру
-#define CYBER_ICE_ALPHA_FAR     40   // лёд на краю экрана
-#define CYBER_FLOOR_ALPHA_NEAR  150
-#define CYBER_FLOOR_ALPHA_FAR   70
+#define CYBER_ICE_ALPHA_FAR     120   // лёд на краю экрана
+#define CYBER_FLOOR_ALPHA_NEAR  210
+#define CYBER_FLOOR_ALPHA_FAR   90
 /// Глитч-рамка по краям экрана (старый оверлей). Выключена, код оставлен -- будет заменена.
 #define CYBER_GLITCH_OVERLAY    FALSE
 
@@ -139,6 +141,10 @@
 #define CYBER_RING_SCALE(S)     matrix((S) / 8, 0, -112, 0, (S) / 8, -112)
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)
+
+// Рыбий глаз и перегрузка восприятия (code/perception.dm)
+#define CYBER_PLANE_LENS        16     // карта искажения, сама на экран не попадает
+#define CYBER_LENS              0.32   // сила рыбьего глаза: 0 -- выключен, больше 0.45 -- укачивает
 
 // Стиль (code/style.dm)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
@@ -179,27 +185,28 @@
 #define CYBER_FORCED_BRAIN_CHANCE    60
 
 // ---------------------------------------------------------------------------
-// Палитра (код красит белые спрайты этими цветами)
+// Палитра (код красит белые спрайты этими цветами). Сеть бесцветна: кость, пепел, ржавчина.
+// Насыщенный красный -- только угроза, тёплый светлый -- только сам раннер.
 // ---------------------------------------------------------------------------
-#define CYBER_COLOR_FLOOR     "#0a7f9c"
-#define CYBER_COLOR_ICE       "#8fe9ff"
-#define CYBER_COLOR_ICE_HARD  "#ffb347"
-#define CYBER_COLOR_ICE_BLACK "#ff2fa0"   // лёд крепости данных
+#define CYBER_COLOR_FLOOR     "#46504f"
+#define CYBER_COLOR_ICE       "#93a19c"
+#define CYBER_COLOR_ICE_HARD  "#a89574"
+#define CYBER_COLOR_ICE_BLACK "#b0305f"   // лёд крепости данных
 #define CYBER_COLOR_MIL       "#ff2b1c"   // военный сегмент: лёд, ядро, охотники
-#define CYBER_COLOR_NODE      "#00e5ff"
+#define CYBER_COLOR_NODE      "#a9b8b2"
 #define CYBER_COLOR_DEAD      "#5d6b78"
-#define CYBER_COLOR_DETECTED  "#c9f4ff"
+#define CYBER_COLOR_DETECTED  "#dfe8e0"
 #define CYBER_COLOR_BREACHED  "#ff3b30"
-#define CYBER_COLOR_LINKED    "#7dff6a"
-#define CYBER_COLOR_PROXY     "#ffd23f"
-#define CYBER_COLOR_AUGMENTED "#ff2fd6"
-#define CYBER_COLOR_PING      "#7dffb0"
-#define CYBER_COLOR_AVATAR    "#3df5ff"
+#define CYBER_COLOR_LINKED    "#9db56a"
+#define CYBER_COLOR_PROXY     "#c9a24a"
+#define CYBER_COLOR_AUGMENTED "#b5506a"
+#define CYBER_COLOR_PING      "#93b09a"
+#define CYBER_COLOR_AVATAR    "#efe4cf"
 #define CYBER_COLOR_ENTRY     "#ffffff"
-#define CYBER_COLOR_PAD       "#9d7bff"
+#define CYBER_COLOR_PAD       "#8a8296"
 #define CYBER_COLOR_PURGE     "#ff2a2a"
-#define CYBER_COLOR_VOICE     "#c45cff"   // голос системы в чате
-#define CYBER_COLOR_FAR       "#06121f"   // к этому цвету тускнеет лёд у края экрана
+#define CYBER_COLOR_VOICE     "#9a7fae"   // голос системы в чате
+#define CYBER_COLOR_FAR       "#070a0b"   // к этому цвету тускнеет лёд у края экрана
 
 /singleton/modpack/cyberdeck
 	name = "Кибердека ебать"

@@ -23,7 +23,7 @@
 #define CYBER_HIJACK_PILOTED     (18 SECONDS)
 #define CYBER_CUT_LINK_TIME      (15 SECONDS)
 #define CYBER_REWIRE_TIME        (8 SECONDS)
-#define CYBER_PUPPET_COLOR       "#ff5cf0"
+#define CYBER_PUPPET_COLOR       "#b87a98"
 #define CYBER_BOT_SPEAK_DELAY    (3 SECONDS)
 
 /mob/living

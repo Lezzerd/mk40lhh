@@ -229,7 +229,7 @@
 	body.layer = CYBER_LAYER_FX - 0.5
 	body.blend_mode = BLEND_ADD
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	body.color = pick("#00e5ff", "#ff2fa0", "#9d7bff")
+	body.color = pick("#a9b8b2", "#b0305f", "#8a8296")
 	var/image/core = image(CYBER_ICON, "glitch")
 	core.transform = matrix(0.6, 0, 0, 0, 0.6, 0)
 	core.color = "#ffffff"
@@ -241,9 +241,9 @@
 	animate(body, alpha = 200, transform = matrix(1.2, 0, 0, 0, 0.9, 0), time = 4, loop = -1)
 	animate(alpha = 90, transform = matrix(0.9, 0, 0, 0, 1.25, 0), time = 3)
 	animate(alpha = 170, transform = matrix(1.3, 0, 0, 0, 1.1, 0), time = 2)
-	animate(body, color = "#ff2fa0", time = 15, loop = -1, flags = ANIMATION_PARALLEL)
-	animate(color = "#00e5ff", time = 15)
-	animate(color = "#9d7bff", time = 15)
+	animate(body, color = "#b0305f", time = 15, loop = -1, flags = ANIMATION_PARALLEL)
+	animate(color = "#a9b8b2", time = 15)
+	animate(color = "#8a8296", time = 15)
 	next_step = world.time + CYBER_NOISE_STEP
 	return TRUE
 

@@ -11,7 +11,7 @@
 #define CYBER_BACKDOOR_TIME   (10 SECONDS)
 #define CYBER_BACKDOOR_RANGE  9
 #define CYBER_BACKDOOR_MAX    4              // на одну деку; пятый вытесняет самый старый
-#define CYBER_BACKDOOR_COLOR  "#ffd23f"
+#define CYBER_BACKDOOR_COLOR  "#c9a24a"
 
 /singleton/cyber_script/backdoor
 	name = "BACKDOOR"

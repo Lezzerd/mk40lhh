@@ -66,7 +66,7 @@
 		var/list/spots = list(list(-19, 9), list(-23, -5), list(-14, -16))
 		for (var/i = 1 to files)
 			var/image/C = image(CYBER_ICON, fray == 3 ? "crystal_bad" : "crystal")
-			C.color = "#ffd23f"
+			C.color = "#c9a24a"
 			C.pixel_x = spots[i][1]
 			C.pixel_y = spots[i][2]
 			I.overlays += C
@@ -106,7 +106,7 @@
 		mark_target(keep, P.target, "root_3", CYBER_COLOR_PROXY, CYBER_LAYER_LINE)
 	if (deck)
 		for (var/datum/cyber_backdoor/B in deck.backdoors)
-			mark_target(keep, B.target, "seam", "#ffd23f", CYBER_LAYER_NODE + 0.1)
+			mark_target(keep, B.target, "seam", "#c9a24a", CYBER_LAYER_NODE + 0.1)
 	prune(shown_jobs, keep)
 
 /// Молот: кольца разлетаются, на полу остаются трещины.

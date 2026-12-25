@@ -292,7 +292,7 @@
 	var/n = length(M.code)
 	for (var/i = 1 to n)
 		var/value = M.known[i] || (digits ? digits[i] : 1)
-		var/obj/screen/cyber_petal/P = add_petal("[value]", M.known[i] ? CYBER_COLOR_LINKED : "#ffd23f", i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
+		var/obj/screen/cyber_petal/P = add_petal("[value]", M.known[i] ? CYBER_COLOR_LINKED : "#c9a24a", i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
 		P.icon = cyber_font_icon()
 		P.digit = value
 		P.skip = M.absent
@@ -305,7 +305,7 @@
 		var/total = score[1] + score[2]
 		for (var/i = 1 to total)
 			var/image/P = image(CYBER_ICON, "mote")
-			P.color = (i <= score[1]) ? CYBER_COLOR_LINKED : "#ffd23f"
+			P.color = (i <= score[1]) ? CYBER_COLOR_LINKED : "#c9a24a"
 			P.pixel_x = round((i - (total + 1) / 2) * 14)
 			P.pixel_y = 62
 			P.transform = matrix(2, 0, 0, 0, 2, 0)
@@ -396,6 +396,6 @@
 		return
 	var/list/phrases = B.cyber_phrases()
 	phrase_index = (phrase_index - 1 - step + length(phrases)) % length(phrases) + 1
-	hud_speak.maptext = "<center>[cyber_mt(phrases[phrase_index], "#ff5cf0", 7)]</center>"
+	hud_speak.maptext = "<center>[cyber_mt(phrases[phrase_index], "#b87a98", 7)]</center>"
 
 #undef CYBER_PETAL_LIFE

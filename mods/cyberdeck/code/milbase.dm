@@ -428,15 +428,14 @@
 
 /datum/cyber_entity/sentry/killer/strike()
 	var/mob/observer/cyberspace/C = runner
-	..()
-	if (C.deck)
-		C.deck.heat = min(C.deck.max_heat, C.deck.heat + 10)
-		C.deck.take_internal_damage(4)
 	var/mob/living/carbon/human/H = C.body
 	if (istype(H))
 		H.adjustBrainLoss(4)
 	sound_to(C, sound('sound/effects/screech.ogg', volume = 30))
 	C.console_error("LETHAL ICE: neural feedback. You taste blood.")
+	..()
+	if (!QDELETED(C) && !C.leaving)
+		C.defense_burn(10, 4, "HUNTER", 0)
 
 /mob/observer/cyberspace/proc/spawn_killer(datum/cyber_fortress/F)
 	var/datum/cyber_entity/sentry/killer/K = new (src)
@@ -492,7 +491,7 @@
 	var/image/I = image(CYBER_ICON, M.core, "mil_core")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_NODE
-	I.color = M.unlocked ? "#ffd23f" : CYBER_COLOR_MIL
+	I.color = M.unlocked ? "#c9a24a" : CYBER_COLOR_MIL
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = PIXEL_SCALE
 	var/image/label = image(loc = M.core)
@@ -536,8 +535,8 @@
 	if (M.unlocked)
 		milbase_list(M)
 		return
-	console_print("CIPHER LOCK: [CYBER_MIL_CODE_LEN] digits, 1-[CYBER_MIL_CODE_MAX]. Attempts left: [M.attempts]. Recovered: [M.cipher_mask()]", "#ffd23f")
-	console_print("CRACK &lt;code&gt;. LOCKED = right digit, right place. SHIFTED = right digit, wrong place.", "#ffd23f")
+	console_print("CIPHER LOCK: [CYBER_MIL_CODE_LEN] digits, 1-[CYBER_MIL_CODE_MAX]. Attempts left: [M.attempts]. Recovered: [M.cipher_mask()]", "#c9a24a")
+	console_print("CRACK &lt;code&gt;. LOCKED = right digit, right place. SHIFTED = right digit, wrong place.", "#c9a24a")
 	sound_to(src, sound('sound/machines/defib_charge.ogg', volume = 25))
 
 /datum/cyber_fortress/military/proc/cipher_mask()
@@ -547,7 +546,7 @@
 	return jointext(out, " ")
 
 /mob/observer/cyberspace/proc/milbase_list(datum/cyber_fortress/military/M)
-	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[deck?.loot_max].", "#ffd23f")
+	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[deck?.loot_max].", "#c9a24a")
 	for (var/i = 1 to length(M.files))
 		var/singleton/cyber_mil_file/F = M.files[i]
 		console_print("  [i]. [F.name]", "#ffffff")
@@ -604,7 +603,7 @@
 	M.attempts--
 	if (deck)
 		deck.heat = min(deck.max_heat, deck.heat + 6)
-	console_print("[jointext(digits, " ")]  ::  [locked] LOCKED  [common - locked] SHIFTED  ::  attempts left [M.attempts]", "#ffd23f")
+	console_print("[jointext(digits, " ")]  ::  [locked] LOCKED  [common - locked] SHIFTED  ::  attempts left [M.attempts]", "#c9a24a")
 	sound_to(src, sound('sound/machines/buzz-two.ogg', volume = 25))
 	cyber_ring(M.core, CYBER_COLOR_MIL, 4, 5)
 	if (M.attempts <= 0)
@@ -619,9 +618,9 @@
 /mob/observer/cyberspace/proc/milbase_unlock(datum/cyber_fortress/military/M)
 	M.unlocked = TRUE
 	for (var/mob/observer/cyberspace/R in web.runners)
-		R.cyber_ring(M.core, "#ffd23f", 9, 10)
+		R.cyber_ring(M.core, "#c9a24a", 9, 10)
 		if (R.z == z && get_dist(R, M.core) <= 10)
-			R.cyber_title("VAULT OPEN", M.name, "#ffd23f")
+			R.cyber_title("VAULT OPEN", M.name, "#c9a24a")
 			sound_to(R, sound('sound/machines/BoltsUp.ogg', volume = 45))
 		R.refresh_view(TRUE)
 	system_voice("military_open", TRUE)
@@ -647,7 +646,7 @@
 	mil_taking = M.files[index]
 	mil_base = M
 	mil_take_until = world.time + CYBER_MIL_TAKE_TIME
-	console_print("EXFILTRATING [uppertext(mil_taking.name)]... stay near the core for [CYBER_MIL_TAKE_TIME / 10]s.", "#ffd23f")
+	console_print("EXFILTRATING [uppertext(mil_taking.name)]... stay near the core for [CYBER_MIL_TAKE_TIME / 10]s.", "#c9a24a")
 	sound_to(src, sound('sound/machines/defib_charge.ogg', volume = 35))
 	spawn_killer(M)
 	mil_take_step()
@@ -663,7 +662,7 @@
 		return
 	var/left = mil_take_until - world.time
 	if (left > 0)
-		data_stream_fx(M.core, "#ffd23f")
+		data_stream_fx(M.core, "#c9a24a")
 		sound_to(src, sound('sound/machines/quiet_beep.ogg', volume = 25))
 		addtimer(new Callback(src, PROC_REF(mil_take_step)), 1 SECOND)
 		return
@@ -673,7 +672,7 @@
 	M.files -= F
 	deck.loot += F
 	deck.offer_loot_verb()
-	cyber_title("ACQUIRED", uppertext(F.name), "#ffd23f")
+	cyber_title("ACQUIRED", uppertext(F.name), "#c9a24a")
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
 	console_print("[F.name] is in your deck cache.", CYBER_COLOR_LINKED)
@@ -810,9 +809,9 @@
 				blank += i
 		var/slot = pick(blank)
 		M.known[slot] = M.code[slot]
-		user.data_stream_fx(M.core, "#5affc8", 8)
+		user.data_stream_fx(M.core, "#7fb8a4", 8)
 		sound_to(user, sound('sound/machines/triple_beep.ogg', volume = 30))
-		user.console_print("DECRYPT: cipher [M.cipher_mask()]", "#5affc8")
+		user.console_print("DECRYPT: cipher [M.cipher_mask()]", "#7fb8a4")
 		return
 	var/turf/T = ice_block(user)
 	user.web.ice_damage -= T
@@ -821,7 +820,7 @@
 		R.ice_shatter_fx(T)
 		R.refresh_view(TRUE)
 	sound_to(user, sound('sound/effects/phasein.ogg', volume = 25))
-	user.console_print("DECRYPT: a silent gap in the ICE for [CYBER_MIL_OPEN_TIME / 10]s. Nobody heard it.", "#5affc8")
+	user.console_print("DECRYPT: a silent gap in the ICE for [CYBER_MIL_OPEN_TIME / 10]s. Nobody heard it.", "#7fb8a4")
 
 #undef CYBER_MIL_FIRST_MIN
 #undef CYBER_MIL_FIRST_MAX

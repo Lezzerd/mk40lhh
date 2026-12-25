@@ -84,7 +84,7 @@
 	var/image/R = image(CYBER_ICON, start, "beacon")
 	R.plane = CYBER_PLANE_WEB
 	R.layer = CYBER_LAYER_FX
-	R.color = "#ffcc33"
+	R.color = "#d0993a"
 	R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	R.transform = matrix(0.7, 0, 0, 0, 0.7, 0)
 	var/image/core = image(CYBER_ICON, "mote")
@@ -92,7 +92,7 @@
 	R.overlays += core
 	client.images += R
 	animate(R, color = "#ff5a1f", time = 1, loop = -1)
-	animate(color = "#ffcc33", time = 1)
+	animate(color = "#d0993a", time = 1)
 	sound_to(src, sound('sound/effects/rocket.ogg', volume = 45))
 	cyber_shake(1, 2)
 	rocket_step(R, start, direction, CYBER_SOLNTSEPEK_POWER, CYBER_SOLNTSEPEK_RANGE)
@@ -131,7 +131,7 @@
 	var/image/P = image(CYBER_ICON, T, "mote")
 	P.plane = CYBER_PLANE_WEB
 	P.layer = CYBER_LAYER_FX - 0.1
-	P.color = pick("#ff5a1f", "#ffcc33", "#ffffff")
+	P.color = pick("#ff5a1f", "#d0993a", "#ffffff")
 	P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	P.pixel_x = rand(-4, 4)
 	P.pixel_y = rand(-4, 4)
@@ -162,7 +162,7 @@
 		var/image/B = image(CYBER_RING_ICON, T, "ping")
 		B.plane = CYBER_PLANE_WEB
 		B.layer = CYBER_LAYER_FX
-		B.color = ring == 1 ? "#ffcc33" : "#ffffff"
+		B.color = ring == 1 ? "#d0993a" : "#ffffff"
 		B.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		B.transform = CYBER_RING_SCALE(0.2)
 		client.images += B
@@ -183,7 +183,7 @@
 		var/image/S = image(CYBER_ICON, T, pick("mote", "dust"))
 		S.plane = CYBER_PLANE_WEB
 		S.layer = CYBER_LAYER_FX
-		S.color = pick("#ffcc33", "#ff5a1f", "#ffffff")
+		S.color = pick("#d0993a", "#ff5a1f", "#ffffff")
 		S.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		client.images += S
 		var/ang = i * 22.5 + rand(-8, 8)
@@ -250,14 +250,14 @@
 	name = "ENGINEERING FORTRESS"
 	dept = "ENG"
 	radio_channel = "Engineering"
-	color = "#ffb347"
+	color = "#a89574"
 	area_type = "/area/crew_quarters/heads/office/ce"
 
 /datum/cyber_fortress/medical
 	name = "MEDICAL FORTRESS"
 	dept = "MED"
 	radio_channel = "Medical"
-	color = "#7dffb0"
+	color = "#93b09a"
 	area_type = "/area/crew_quarters/heads/office/cmo"
 
 /datum/cyber_fortress/security
@@ -278,7 +278,7 @@
 	name = "SCIENCE FORTRESS"
 	dept = "SCI"
 	radio_channel = "Science"
-	color = "#c45cff"
+	color = "#9a7fae"
 	area_type = "/area/crew_quarters/heads/office/rd"
 
 /// Возвести крепость: чёрный лёд по периметру кабинета (стены, двери, окна).
@@ -461,20 +461,19 @@
 		return FALSE
 	spot = fortress.core
 	expire = world.time + CYBER_SENTRY_LIFE
-	body = image(CYBER_ICON, spot, "avatar")
+	body = image(CYBER_ICON, spot, "sentry")
 	body.plane = CYBER_PLANE_WEB
 	body.layer = CYBER_LAYER_ACTOR
 	body.color = fortress.color
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	var/image/halo = image(CYBER_ICON, "sigil")
-	halo.color = CYBER_COLOR_BREACHED
-	halo.alpha = 150
-	body.underlays += halo
 	body.alpha = 0
 	runner.client.images += body
+	// выше раннера и дёргается: не ходит, а перескакивает
+	body.transform = matrix(1.3, 0, 0, 0, 1.3, 4)
 	animate(body, alpha = 255, time = 4)
-	animate(alpha = 140, time = 3, loop = -1)
-	animate(alpha = 255, time = 3)
+	animate(body, transform = matrix(1.4, 0.06, 1, 0, 1.25, 4), time = 1, loop = -1, flags = ANIMATION_PARALLEL)
+	animate(transform = matrix(1.25, -0.08, -1, 0, 1.45, 5), time = 1)
+	animate(transform = matrix(1.3, 0, 0, 0, 1.3, 4), time = 2)
 	return TRUE
 
 /datum/cyber_entity/sentry/tick()
@@ -525,11 +524,9 @@
 	C.command_flash()
 	C.purge_flash()
 	sound_to(C, sound('sound/effects/bsd_zap_1.ogg', volume = 45))
-	if (C.deck)
-		C.deck.heat = min(C.deck.max_heat, C.deck.heat + CYBER_SENTRY_HEAT)
-		C.deck.take_internal_damage(CYBER_SENTRY_DAMAGE)
-	C.console_error("SENTRY TRACE HOOK: deck burned ([C.deck ? C.deck.integrity_percent() : 0]%).")
 	QDEL_IN(src, 4)
+	C.console_error("SENTRY TRACE HOOK: it is inside your deck.")
+	C.defense_burn(CYBER_SENTRY_HEAT, CYBER_SENTRY_DAMAGE, "SENTRY", 10)
 
 /// Срублен гусаром.
 /datum/cyber_entity/sentry/proc/cut_down()
@@ -586,10 +583,10 @@
 	console_print("ROOT ACCESS :: [F.name]", F.color)
 	var/list/ops = F.operations()
 	if (!length(ops))
-		console_print("No root payloads are compiled for this fortress yet.", "#9ff3ff")
+		console_print("No root payloads are compiled for this fortress yet.", "#b9c7c2")
 		return
 	for (var/op in ops)
-		console_print("  [op]", "#9ff3ff")
+		console_print("  [op]", "#b9c7c2")
 
 
 // ---------------------------------------------------------------------------
@@ -622,11 +619,11 @@
 	body = image(CYBER_ICON, spot, "avatar")
 	body.plane = CYBER_PLANE_WEB
 	body.layer = CYBER_LAYER_ACTOR + 0.1
-	body.color = "#ffd23f"
+	body.color = "#c9a24a"
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	// "крылья": два золотых знака за спиной
 	for (var/side in list(-7, 7))
-		var/image/W = image(CYBER_ICON, "sigil")
+		var/image/W = image(CYBER_ICON, "mine")
 		W.color = "#ffe9a0"
 		W.alpha = 170
 		W.pixel_x = side
@@ -698,10 +695,10 @@
 	var/dy = (S.spot.y - spot.y) * world.icon_size
 	body.dir = get_dir(spot, S.spot)
 	animate(body, pixel_x = dx * 0.7, pixel_y = dy * 0.7, color = "#ffffff", time = 1, flags = ANIMATION_PARALLEL)
-	animate(pixel_x = 0, pixel_y = 0, color = "#ffd23f", time = 2)
+	animate(pixel_x = 0, pixel_y = 0, color = "#c9a24a", time = 2)
 	S.cut_down()
 	sound_to(runner, sound('sound/effects/bsd_zap_2.ogg', volume = 35))
-	runner.console_print("HUSSAR: sentry cut down.", "#ffd23f")
+	runner.console_print("HUSSAR: sentry cut down.", "#c9a24a")
 
 /// Один удар стража -- гусар пал.
 /datum/cyber_entity/hussar/proc/die(datum/cyber_entity/sentry/killer)
@@ -726,7 +723,7 @@
 	if (!hussar.start())
 		QDEL_NULL(hussar)
 		return
-	console_print("HUSSAR deployed. It rides against fortress sentries for [round(CYBER_HUSSAR_LIFE / 10)]s.", "#ffd23f")
+	console_print("HUSSAR deployed. It rides against fortress sentries for [round(CYBER_HUSSAR_LIFE / 10)]s.", "#c9a24a")
 
 /mob/observer/cyberspace/proc/hussar_tick()
 	if (hussar)

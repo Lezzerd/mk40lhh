@@ -17,14 +17,14 @@
 	animate(alpha = 0, time = 5)
 	cyber_screen_fx(client, band, hold + 9)
 	// три слоя: два цветных "отслоения" и основной
-	var/list/tint = list("#00e5ff", "#ff2fa0", col)
+	var/list/tint = list("#a9b8b2", "#b0305f", col)
 	for (var/i = 1 to 3)
 		var/obj/screen/cyber_fx/text/S = new
 		S.layer += 0.1 * i
 		S.screen_loc = "CENTER-7,CENTER"
 		S.maptext_width = 15 * world.icon_size
 		S.maptext_height = 64
-		S.maptext = "<center>[cyber_mt(i == 3 ? title : cyber_glitch_text(title, 30), tint[i], 18)]<br>[i == 3 ? cyber_mt(subtitle, "#dccff0", 7) : ""]</center>"
+		S.maptext = "<center>[cyber_mt(i == 3 ? title : cyber_glitch_text(title, 30), tint[i], 18)]<br>[i == 3 ? cyber_mt(subtitle, "#c4c8c0", 7) : ""]</center>"
 		S.alpha = 0
 		var/shift = (i == 1) ? -14 : ((i == 2) ? 14 : 0)
 		S.pixel_x = shift

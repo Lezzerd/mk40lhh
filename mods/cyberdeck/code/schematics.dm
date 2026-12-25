@@ -22,7 +22,7 @@
 #define CYBER_SCHEM_GAP_MAX    (9 MINUTES)
 #define CYBER_SCHEM_GRAB_TIME  (5 SECONDS)
 #define CYBER_SCHEM_FILE_SIZE  4
-#define CYBER_SCHEM_COLOR      "#5affc8"
+#define CYBER_SCHEM_COLOR      "#7fb8a4"
 #define CYBER_BOT_CONSOLE      10            // TFLOPS с консоли
 #define CYBER_BOT_HANDHELD     5
 #define CYBER_BOT_HEAT         12
@@ -64,10 +64,10 @@
 
 /singleton/cyber_script/cryo/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.deck.heat = max(0, user.deck.heat - 50)
-	user.cyber_ring(get_turf(user), "#9fe8ff", 5, 8)
+	user.cyber_ring(get_turf(user), "#b9c7c2", 5, 8)
 	user.ice_shards(get_turf(user), 12, 34)
 	sound_to(user, sound('sound/effects/spray.ogg', volume = 35))
-	user.console_print("CRYO: deck heat [round(user.deck.heat)]/[user.deck.max_heat].", "#9fe8ff")
+	user.console_print("CRYO: deck heat [round(user.deck.heat)]/[user.deck.max_heat].", "#b9c7c2")
 
 /singleton/cyber_script/veil
 	name = "VEIL"
@@ -87,9 +87,10 @@
 			lost++
 	animate(user, alpha = 40, time = 3)
 	animate(alpha = 255, time = 30)
-	user.cyber_ring(get_turf(user), "#c45cff", 6, 10)
+	user.lose_notice(40)
+	user.cyber_ring(get_turf(user), "#9a7fae", 6, 10)
 	sound_to(user, sound('sound/effects/ghost.ogg', volume = 30))
-	user.console_print("VEIL: [lost] pursuer\s lost your trail.", "#c45cff")
+	user.console_print("VEIL: [lost] pursuer\s lost your trail.", "#9a7fae")
 
 // Лёд для имплантов тоже пишут из исходников: сборка выдаёт не чип, а многоразовую дискету для
 // стола реконфигурации. Команды нет, в деку такое не ставится. Уровни льда -- body_ice.dm.

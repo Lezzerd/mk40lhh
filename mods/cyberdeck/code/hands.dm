@@ -51,20 +51,20 @@
 	aim = "device"
 /singleton/cyber_script/tapeworm
 	hand = "hand_worm"
-	hand_color = "#b6ff3a"
+	hand_color = "#a3b06a"
 	aim = "dir"
 /singleton/cyber_script/backdoor
 	hand = "hand_needle"
-	hand_color = "#ffd23f"
+	hand_color = "#c9a24a"
 	aim = "device"
 /singleton/cyber_script/cryo
 	hand = "hand_cryo"
-	hand_color = "#9fe8ff"
+	hand_color = "#b9c7c2"
 /singleton/cyber_script/veil
 	hand = "hand_veil"
-	hand_color = "#c45cff"
+	hand_color = "#9a7fae"
 /singleton/cyber_script/tech
-	hand_color = "#5affc8"
+	hand_color = "#7fb8a4"
 /singleton/cyber_script/tech/mend
 	hand = "hand_mend"
 /singleton/cyber_script/tech/scrub
@@ -93,7 +93,7 @@
 	hand_color = CYBER_COLOR_PURGE
 /singleton/cyber_script/sysop_warden
 	hand = "hand_warden"
-	hand_color = "#7dff6a"
+	hand_color = "#9db56a"
 
 /// Скрипт долетел до тайла T. charged -- глиф был заряжен. TRUE, если сработал.
 /singleton/cyber_script/proc/cast(mob/observer/cyberspace/user, turf/T, charged)
@@ -181,7 +181,7 @@
 	if (isnull(tx) || isnull(ty))
 		return null
 	var/list/vs = cyber_view_size(client)
-	return list((tx - 1) * 32 + text2num(a[length(a)]) - vs[1] * 16, (ty - 1) * 32 + text2num(b[length(b)]) - vs[2] * 16)
+	return lens_to_web((tx - 1) * 32 + text2num(a[length(a)]) - vs[1] * 16, (ty - 1) * 32 + text2num(b[length(b)]) - vs[2] * 16)
 
 /mob/observer/cyberspace/proc/offset_turf(list/off)
 	return locate(clamp(x + round(off[1] / 32, 1), 1, world.maxx), clamp(y + round(off[2] / 32, 1), 1, world.maxy), z)

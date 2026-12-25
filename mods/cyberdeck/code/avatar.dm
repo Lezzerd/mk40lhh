@@ -474,6 +474,23 @@
 	return round(CYBER_FLOOR_ALPHA_FAR + (CYBER_FLOOR_ALPHA_NEAR - CYBER_FLOOR_ALPHA_FAR) * level / CYBER_FADE_STEPS)
 
 
+/// Плитки разные, но у каждого тайла всегда одна и та же.
+/proc/cyber_ice_state(turf/T, ice)
+	switch (ice)
+		if (1)
+			var/n = cyber_hash(T, 21) % 3
+			return n ? "ice_[n + 1]" : "ice"
+		if (2)
+			return "ice_hard"
+		if (3)
+			return "ice_black"
+	return "ice_mil"
+
+/proc/cyber_floor_state(turf/T)
+	var/n = cyber_hash(T, 22) % 12
+	return n > 1 ? "floor_[n]" : (n ? "floor_alt" : "floor")
+
+
 /// Красная пульсация на тайле, который накроет сброс.
 /mob/observer/cyberspace/proc/show_purge_tile(turf/T)
 	var/fresh = !shown_purge[T]
@@ -511,7 +528,7 @@
 			var/cracked = web.ice_crack(T)    // 0..1: трещины от ледокола светлеют
 			if (cracked)
 				col = BlendRGB(col, "#ffffff", cracked * 0.6)
-			place(shown_ice, T, T, (ice > 3) ? "ice_mil" : ((ice > 1) ? "ice_hard" : "ice"), CYBER_LAYER_ICE, col, look[2])
+			place(shown_ice, T, T, cyber_ice_state(T, ice), CYBER_LAYER_ICE, col, look[2])
 			continue
 		if (!web.can_enter(T))
 			continue
@@ -521,7 +538,7 @@
 		var/floor_col = web.floor_tint(T) || (proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR)
 		var/image/old_floor = shown_floor[T]
 		var/fresh_floor = !old_floor || old_floor.color != floor_col   // новая плитка или сменился цвет отсека
-		var/image/FI = place(shown_floor, T, T, floor_alt ? "floor_alt" : "floor", CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))
+		var/image/FI = place(shown_floor, T, T, cyber_floor_state(T), CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))
 		if (fresh_floor)
 			floor_wave(FI, T, floor_col, floor_alt)
 		var/occupied = (T == entry_turf)
@@ -665,7 +682,7 @@
 	..()
 	var/mob/observer/cyberspace/C = mob
 	if (istype(C))
-		C.cyber_hover(object)
+		C.cyber_hover(C.lens_target(object, params))
 
 
 /// Точка входа, зоны прокси, люди с аугментами и другие раннеры.
@@ -713,7 +730,7 @@
 
 /mob/observer/cyberspace/proc/cyber_sparks_hud_flash()
 	if (hud_void)
-		animate(hud_void, color = "#40ffff", time = 1)
+		animate(hud_void, color = "#cfd8d4", time = 1)
 		animate(color = "#ffffff", time = 5)
 	if (hud_glitch)
 		glitch_flash_until = world.time + 10

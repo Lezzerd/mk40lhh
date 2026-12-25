@@ -125,11 +125,10 @@
 		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
 	else
-		deck.take_internal_damage(rand(3, 8))
-		deck.heat = min(deck.max_heat, deck.heat + 10)
 		cyber_sparks(O, 4)
 		to_chat(src, SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
 		system_voice("denied", TRUE)
+		defense_burn(10, rand(3, 8), "FIREWALL", 5)
 
 
 // ---------------------------------------------------------------------------
@@ -154,8 +153,8 @@
 	if (prob(chance))
 		breach_success(O, N)
 	else
-		deck.heat = min(deck.max_heat, deck.heat + 6)
-		console_error("The firewall of [web.nid_of(O)] shrugs the probe off. Nobody noticed.")
+		console_error("The firewall of [web.nid_of(O)] bites the probe off and follows it back to you.")
+		defense_burn(8, rand(1, 3), "FIREWALL", 4)
 
 /// Жёсткий: мгновенно и почти наверняка, но с искрами, маяком и записью в журнале NTNet.
 /mob/observer/cyberspace/proc/hard_breach(obj/O)
@@ -175,8 +174,8 @@
 	if (prob(chance))
 		breach_success(O, N)
 	else
-		deck.take_internal_damage(rand(4, 9))
 		console_error("BREACH/HARD failed: the firewall burned back into your deck.")
+		defense_burn(5, rand(4, 9), "FIREWALL", 10)
 
 /mob/observer/cyberspace/proc/breach_success(obj/O, singleton/cyber_node/N)
 	web.set_breached(O, world.time + CYBER_BREACH_TIME)

@@ -62,7 +62,7 @@
 	hidden = TRUE
 
 /datum/cyber_defense/mine/make_image(mob/observer/cyberspace/C)
-	var/image/I = image(CYBER_ICON, spot, "sigil")
+	var/image/I = image(CYBER_ICON, spot, "mine")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_PAD + 0.5
 	I.color = CYBER_COLOR_PURGE
@@ -82,9 +82,6 @@
 	var/turf/T = spot
 	for (var/mob/observer/cyberspace/R in C.web.runners)
 		R.mine_blast_fx(T)
-	if (C.deck)
-		C.deck.heat = min(C.deck.max_heat, C.deck.heat + CYBER_MINE_HEAT)
-		C.deck.take_internal_damage(CYBER_MINE_DAMAGE)
 	C.stun_until = world.time + CYBER_MINE_STUN
 	C.defusing = null
 	C.console_error("LOGIC MINE DETONATED: deck [C.deck ? C.deck.integrity_percent() : 0]%, signal frozen.")
@@ -93,6 +90,7 @@
 		fortress.alarm(C)
 	tell_owner("Your logic mine at [cyber_area_name(T)] caught a runner.")
 	qdel(src)
+	C.defense_burn(CYBER_MINE_HEAT, CYBER_MINE_DAMAGE, "LOGIC MINE", 15)
 
 /datum/cyber_defense/proc/tell_owner(text)
 	if (!placed_by)
@@ -144,9 +142,6 @@
 /datum/cyber_defense/decoy/proc/trip(mob/observer/cyberspace/C)
 	for (var/mob/observer/cyberspace/R in C.web.runners)
 		R.mine_blast_fx(spot)
-	if (C.deck)
-		C.deck.heat = min(C.deck.max_heat, C.deck.heat + CYBER_DECOY_HEAT)
-		C.deck.take_internal_damage(CYBER_DECOY_DAMAGE)
 	C.console_error("HONEYPOT: that core was a decoy. Your handshake was logged.")
 	C.cyber_shake(6, 8)
 	sound_to(C, sound('sound/machines/warning-buzzer.ogg', volume = 40))
@@ -154,6 +149,7 @@
 		fortress.alarm(C)
 		fortress.warn_technicians("DECOY TRIPPED IN THE [fortress.name]", "A runner tried root access on a honeypot core. Their jack-in point: the APC in [C.entry_apc ? cyber_area_name(C.entry_apc) : "an unknown compartment"].", TRUE)
 	tell_owner("Your decoy core at [cyber_area_name(spot)] was tripped.")
+	C.defense_burn(CYBER_DECOY_HEAT, CYBER_DECOY_DAMAGE, "HONEYPOT", 15)
 
 
 // ---------------------------------------------------------------------------
@@ -242,7 +238,7 @@
 		return
 	var/turf/old = loc
 	. = ..()
-	if (loc == old)
+	if (loc == old || leaving || QDELETED(src))
 		return
 	if (defusing)
 		var/datum/cyber_defense/mine/M = defusing
@@ -335,7 +331,7 @@
 		qdel(M)
 		return
 	defusing = M
-	console_print("DEFUSING... hold still for [CYBER_MINE_DEFUSE_TIME / 10]s.", "#ffd23f")
+	console_print("DEFUSING... hold still for [CYBER_MINE_DEFUSE_TIME / 10]s.", "#c9a24a")
 	sound_to(src, sound('sound/machines/click.ogg', volume = 30))
 	addtimer(new Callback(src, PROC_REF(defuse_done), M), CYBER_MINE_DEFUSE_TIME)
 
@@ -361,7 +357,7 @@
 		var/image/R = image(CYBER_RING_ICON, T, "ping")
 		R.plane = CYBER_PLANE_WEB
 		R.layer = CYBER_LAYER_FX
-		R.color = i == 1 ? "#ff2a2a" : "#ffd23f"
+		R.color = i == 1 ? "#ff2a2a" : "#c9a24a"
 		R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		R.transform = CYBER_RING_SCALE(0.2)
 		client.images += R
@@ -383,8 +379,8 @@
 	. = ..()
 	if (!.)
 		return
-	body.color = "#ffd23f"
-	body.icon_state = "husk"
+	body.color = "#c9a24a"
+	body.icon_state = "tracer"
 	expire = world.time + CYBER_SENTRY_LIFE * 2
 
 /datum/cyber_entity/sentry/tracer/tick()
@@ -400,6 +396,7 @@
 	C.console_error("TRACE COMPLETE: your physical location was reported to the system operator.")
 	sound_to(C, sound('sound/machines/sensors/newcontact.ogg', volume = 50))
 	C.traced_until = world.time + 5 MINUTES
+	C.expose(30)
 	if (fortress)
 		var/where = C.body ? cyber_area_name(C.body) : "unknown"
 		fortress.warn_technicians("TRACE COMPLETE", "Tracer from the [lowertext(fortress.name)] caught a runner. Their BODY is in: [where] (jacked into the APC there).", TRUE)
