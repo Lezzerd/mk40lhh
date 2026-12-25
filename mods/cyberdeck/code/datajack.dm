@@ -5,9 +5,14 @@
 /obj/item/cyber_datajack
 	name = "neuroport datajack"
 	desc = "A retractable fibre-optic cable running into the owner's forearm. Plug it into an APC to dive into the Web, or into an intercom to load a cracked channel key."
-	icon = CYBER_ICON
+	icon = 'mods/cyberdeck/icons/datajack.dmi'
 	icon_state = "datajack"
-	color = CYBER_COLOR_NODE
+	item_icons = list(
+		slot_l_hand_str = 'mods/cyberdeck/icons/datajack.dmi',
+		slot_r_hand_str = 'mods/cyberdeck/icons/datajack.dmi')
+	item_state_slots = list(
+		slot_l_hand_str = "datajack_l",
+		slot_r_hand_str = "datajack_r")
 	w_class = ITEM_SIZE_SMALL
 	item_flags = ITEM_FLAG_NO_BLUDGEON
 	var/mob/observer/cyberspace/session

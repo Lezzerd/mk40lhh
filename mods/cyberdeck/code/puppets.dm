@@ -37,6 +37,8 @@
 /mob/living/exosuit
 	/// "пилот", в котором сидит раннер
 	var/mob/living/cyber_pilot/cyber_link
+	/// орудие, которое раннер выбрал под левую кнопку; под правой -- парное ему
+	var/cyber_main
 
 /obj/item/organ/internal/augment/active/cyberdeck
 	var/list/shells = list()
@@ -239,6 +241,7 @@
 	var/mob/living/exosuit/E = M
 	if (istype(E))
 		. += LAZYLEN(E.pilots) ? "  PILOTED" : "  EMPTY"
+		. += web.proxy_covering(E) ? "  IN PROXY REACH" : "  OUT OF PROXY REACH"
 
 /mob/observer/cyberspace/console_scan()
 	. = ..()
@@ -353,6 +356,9 @@
 		console_error("The machine is out of range ([CYBER_HIJACK_RANGE] tiles).")
 		return
 	var/mob/living/exosuit/E = M
+	if (istype(E) && !web.proxy_covering(E))
+		console_error("HIJACK refused: no proxy covers that exosuit. Lure it into one, or plant it closer.")
+		return
 	var/duration = CYBER_HIJACK_BOT
 	var/heat = 15
 	if (istype(R))
@@ -387,12 +393,15 @@
 		denial = "INTERRUPTED"
 	if (!denial && (M.z != z || get_dist(src, M) > CYBER_HIJACK_RANGE))
 		denial = "OUT OF RANGE"
+	if (!denial && istype(M, /mob/living/exosuit) && !web.proxy_covering(M))
+		denial = "OUT OF PROXY REACH"
 	if (denial)
 		hijack_target = null
 		console_error("HIJACK broken: [denial].")
 		return
 	if (world.time < hijack_until)
-		cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, prob(35))
+		if (!istype(M, /mob/living/exosuit))
+			cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, prob(35))
 		data_stream_fx(get_turf(M), CYBER_PUPPET_COLOR, 4)
 		addtimer(new Callback(src, PROC_REF(hijack_step)), 1 SECOND)
 		return
@@ -414,7 +423,8 @@
 	puppet_hot = FALSE
 	puppet_net_warned = FALSE
 	log_and_message_admins("took remote control of \the [M] from cyberspace.", body, get_turf(M))
-	cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, TRUE)
+	if (!istype(M, /mob/living/exosuit))   // взлом экзокостюма снаружи не виден
+		cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, TRUE)
 	playsound(get_turf(M), 'sound/machines/quiet_double_beep.ogg', 30, FALSE)
 	switch (cyber_puppet_kind(M))
 		if ("bot")
@@ -451,7 +461,7 @@
 	var/mob/living/M = puppet
 	var/mob/living/T = remote
 	puppet = null
-	if (!QDELETED(M))
+	if (!QDELETED(M) && !istype(M, /mob/living/exosuit))
 		cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, reason ? TRUE : FALSE)
 	M.cyber_session = null
 	if (!T)
@@ -568,7 +578,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Знак в реальном мире: перехваченных ботов и мехи видно
+// Знак в реальном мире: перехваченных ботов видно
 // ---------------------------------------------------------------------------
 /obj/effect/cyber_hijack
 	name = "remote uplink"
@@ -892,10 +902,9 @@
 	possess(P)
 	if (P.client)
 		E.add_pilot(P)     // приборы меха требуют клиента внутри
-	E.cyber_set_mark(TRUE)
+		addtimer(new Callback(E, TYPE_PROC_REF(/mob/living/exosuit, cyber_grab_mouse)), 5)
 	E.update_icon()
 	playsound(E, 'sound/mecha/nominal.ogg', 50, 0)
-	E.visible_message(SPAN_DANGER("\The [E] shudders, and its lights turn magenta!"))
 	for (var/mob/M in E.pilots)
 		if (M == P)
 			continue
@@ -904,6 +913,11 @@
 		to_chat(M, SPAN_DANGER("<font size=3>CONTROL LOST.</font> The hatch bolts slam shut and the levers go dead. Someone else is driving. Use \"Cut Remote Link\" to rip out the uplink."))
 		sound_to(M, sound('sound/ambience/bsd_alarm.ogg', volume = 45))
 		shake_camera(M, 5, 1)
+
+/// Правая кнопка -- вторая рука, а не меню: повторяем, когда клиент уже точно пересел.
+/mob/living/exosuit/proc/cyber_grab_mouse()
+	if (cyber_link && cyber_link.client)
+		add_right_click(cyber_link)
 
 /// Заперт ли этот пилот: машину ведёт раннер.
 /mob/living/exosuit/proc/cyber_locked(mob/M)
@@ -914,8 +928,8 @@
 	if (!P)
 		return
 	cyber_link = null
+	cyber_main = null
 	hatch_locked = FALSE
-	cyber_set_mark(FALSE)
 	if (LAZYISIN(pilots, P))
 		var/menu = show_right_click_menu
 		if (!P.client)
@@ -980,7 +994,53 @@
 	if (cyber_locked(user))
 		to_chat(user, SPAN_WARNING("The controls do not respond."))
 		return
+	if (user && user == cyber_link && !cyber_aim_hand(A, params2list(params)))
+		return
 	return ..()
+
+/// Мех сам решает, какой рукой стрелять: левая кнопка -- всегда левая, даже если на экране выбрана
+/// правая. У раннера левая кнопка стреляет выбранным орудием, правая -- парным ему.
+/// FALSE -- стрелять нечем, щелчок пропал.
+/mob/living/exosuit/proc/cyber_aim_hand(atom/A, list/mods)
+	if (!selected_hardpoint || istype(A, /obj/item/mech_equipment) || mods["shift"] || mods["ctrl"] || mods["alt"] || mods["middle"])
+		return TRUE
+	var/static/list/pairs = list(
+		HARDPOINT_LEFT_HAND = HARDPOINT_RIGHT_HAND,
+		HARDPOINT_RIGHT_HAND = HARDPOINT_LEFT_HAND,
+		HARDPOINT_LEFT_SHOULDER = HARDPOINT_RIGHT_SHOULDER,
+		HARDPOINT_RIGHT_SHOULDER = HARDPOINT_LEFT_SHOULDER)
+	var/other = pairs[selected_hardpoint]
+	if (!other)
+		return TRUE
+	if (cyber_main != selected_hardpoint && cyber_main != other)
+		cyber_main = selected_hardpoint
+	var/want = (mods["right"] || mods["button"] == "right") ? pairs[cyber_main] : cyber_main
+	if (want == selected_hardpoint)
+		return TRUE
+	if (!hardpoints[want])
+		to_chat(cyber_link, SPAN_WARNING("There is nothing on the [want] hardpoint."))
+		return FALSE
+	var/obj/screen/before = hardpoint_hud_elements[selected_hardpoint]
+	set_hardpoint(want)
+	update_selected_hardpoint(FALSE, hardpoint_hud_elements[want], before)
+	return TRUE
+
+/// Руку за раннера уже выбрала cyber_aim_hand().
+/mob/living/exosuit/handle_right_and_left_click(mouse_type)
+	if (cyber_link)
+		return
+	return ..()
+
+/// Выбор на экране -- это выбор орудия под левую кнопку.
+/obj/screen/movable/exosuit/hardpoint/Click(location, control, params)
+	if (!owner || !usr || usr != owner.cyber_link)
+		return ..()
+	var/list/mods = params2list(params)
+	if (!mods["ctrl"] && owner.selected_hardpoint == hardpoint_tag && owner.cyber_main && owner.cyber_main != hardpoint_tag)
+		owner.cyber_main = hardpoint_tag      // после выстрела правой кнопкой оно уже выбрано: не снимать
+		return
+	. = ..()
+	owner.cyber_main = owner.selected_hardpoint
 
 /mob/living/exosuit/OnMouseDrag(src_object, over_object, src_location, over_location, src_control, over_control, params, mob/user)
 	if (cyber_locked(user))

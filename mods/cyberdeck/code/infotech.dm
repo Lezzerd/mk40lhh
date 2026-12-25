@@ -30,6 +30,7 @@
 	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
 	max_heat = 150
 	script_bays = 8
+	sealed = TRUE
 
 /obj/structure/bed/chair/office/netrunner
 	name = "netrunner chair"

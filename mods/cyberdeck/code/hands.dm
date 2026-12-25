@@ -101,15 +101,13 @@
 		if ("self")
 			return T == user.loc && user.run_script(src, null, null)
 		if ("device")
-			var/obj/O = user.node_at(T)
-			return O && user.run_script(src, O, null)
+			return user.cast_on_device(src, T, null, charged)
 		if ("dir")
 			return user.run_script(src, null, user.cast_dir)
 	return user.run_script(src, null, null)
 
 /singleton/cyber_script/breach/cast(mob/observer/cyberspace/user, turf/T, charged)
-	var/obj/O = user.node_at(T)
-	return O && user.run_script(src, O, charged ? "hard" : "soft")
+	return user.cast_on_device(src, T, charged ? "hard" : "soft", charged)
 
 /singleton/cyber_script/tapeworm/cast(mob/observer/cyberspace/user, turf/T, charged)
 	return user.run_script(src, get_step(user, user.cast_dir))
@@ -663,6 +661,10 @@
 	var/worked = S.cast(src, T, charged)
 	cast_turf = null
 	cast_dir = 0
+	if (worked != CYBER_CAST_PENDING)       // иначе раннер ещё выбирает цель (targets.dm)
+		cast_done(S, T, charged, worked)
+
+/mob/observer/cyberspace/proc/cast_done(singleton/cyber_script/S, turf/T, charged, worked)
 	if (!worked)
 		fizzle_fx(T, S.hand_color)
 		return
@@ -714,6 +716,8 @@
 			put_away()
 			throw_entry(S, off, FALSE)
 			return
+	if (choose_target(A, params))
+		return
 	if (click_scenery(A, params))
 		return
 	return ..()

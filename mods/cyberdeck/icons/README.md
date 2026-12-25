@@ -13,7 +13,7 @@
 | Декор | `mote` `glitch` `sigil` `pillar` `husk` |
 | Эффекты | `ping` (мелкое кольцо), большие волны -- `cyber_ring.dmi` (256x256, состояние `ping`, масштаб через `CYBER_RING_SCALE`), `beacon` (красный маячок в реальном мире), `dust` |
 | HUD | `btn_frame` `btn_ping` `btn_proxy` `btn_stop` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
-| Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов), `datajack` |
+| Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов); датаджек — в `datajack.dmi` |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (светящиеся огни) |
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |

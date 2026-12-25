@@ -41,7 +41,8 @@
  *   code/quirks.dm       эксперименты: заряд, реакции, знаки (жребий раунда)
  *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; шифр; портал
  *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
- *   code/deckware.dm      настройка деки за компьютером: программа NTOS и кабель нейропорта
+ *   code/deckware.dm      дека за компьютером: гнёзда, дискеты, сборка; программа NTOS и кабель нейропорта
+ *   code/targets.dm       выбор цели, если на тайле их несколько
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
@@ -51,6 +52,8 @@
  */
 
 #define CYBER_ICON 'mods/cyberdeck/icons/cyberweb.dmi'
+/// скрипт брошен, но раннер ещё выбирает, в какую из целей тайла (targets.dm)
+#define CYBER_CAST_PENDING "pending"
 // Экранная глитч-рамка (из GIF: tools/gif_to_dmi.py). Размер КАДРА в пикселях -- нужен для подгонки под вид.
 #define CYBER_GLITCH_ICON 'mods/cyberdeck/icons/glitch_border.dmi'
 #define CYBER_GLITCH_W 640

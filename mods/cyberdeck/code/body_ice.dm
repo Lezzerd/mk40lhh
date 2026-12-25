@@ -130,14 +130,6 @@
 
 
 // BREACH берёт и людей: мягкий снимает два слоя, жёсткий -- три.
-/singleton/cyber_script/breach/cast(mob/observer/cyberspace/user, turf/T, charged)
-	var/mob/living/carbon/human/H = user.aug_at(T)
-	var/obj/O = user.node_at(T)
-	// КПК в кармане раскрыт на том же тайле: пока человек вне прокси, скрипт бьёт в КПК
-	if (H && !H.body_ice_open() && (!O || (cyber_anchor(O) == H && user.web.proxy_covering(H))))
-		return user.run_script(src, H, charged ? "hard" : "soft")
-	return ..()
-
 /singleton/cyber_script/breach/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/mob/living/carbon/human/H = target
 	if (!istype(H))

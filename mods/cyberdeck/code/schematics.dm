@@ -5,13 +5,14 @@
 //     нет-станцию) они попадаются вдвое чаще.
 //  2. ЗАБРАТЬ. GRAB вплотную, CYBER_SCHEM_GRAB_TIME не отходить. Схематика ложится в кэш
 //     деки (общий с военными чертежами); разрыв связи портит её с шансом 50%.
-//  3. ВЫНЕСТИ. Write Stolen Data пишет её на дискету. Осмотр дискеты показывает, сколько
+//  3. ВЫНЕСТИ. Программа deckware пишет её на дискету. Осмотр дискеты показывает, сколько
 //     вычислительной мощности просит сборка.
 //  4. БОТНЕТ. INSTALL BOTNET <NID> на взломанную консоль (10 TFLOPS) или КПК (5). Боты
 //     живут и после выхода из Сети. Их убивают антивирус, SCRUB и поломка консоли,
 //     а внимательный техник видит их в журнале консоли.
-//  5. СОБРАТЬ. Compile Schematic с дискетой в руке: CYBER_COMPILE_TIME, пока мощности
-//     хватает. Не хватает -- сборка ждёт. Итог -- чип скрипта; треть ботов сгорает.
+//  5. СОБРАТЬ. Там же, в deckware, с дискеты или прямо из кэша: CYBER_COMPILE_TIME, пока
+//     мощности хватает. Не хватает -- сборка ждёт. Итог -- файл скрипта на дискете, а без
+//     неё чип; треть ботов сгорает.
 //
 // Скрипт попадает в находки, если у него задан schematic_weight.
 // ---------------------------------------------------------------------------
@@ -306,12 +307,11 @@
 	grab_target = null
 	var/singleton/cyber_script/script = S.script
 	deck.loot += script
-	deck.offer_loot_verb()
 	cyber_ring(S.spot, CYBER_SCHEM_COLOR, 6, 8)
 	cyber_title("SOURCE CODE", script.name, CYBER_SCHEM_COLOR)
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 35))
-	console_print("[script.name] schematic is in your deck cache.", CYBER_COLOR_LINKED)
+	console_print("[script.name] schematic is in your deck cache. Any computer with \"deckware\" can take it from there.", CYBER_COLOR_LINKED)
 	qdel(S)
 
 
@@ -336,7 +336,7 @@
 
 /datum/computer_file/data/cyber_schematic/proc/setup(singleton/cyber_script/S)
 	script_type = S.type
-	filename = "[lowertext(S.name)]_src"
+	filename = "[cyber_file_name(S)]_src"
 	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.source), "\n", "\[br\]")]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
 
 /proc/cyber_consoles_for(power)
@@ -368,6 +368,8 @@
 		return
 	for (var/datum/computer_file/data/cyber_schematic/F in stored_files)
 		var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
+		if (!S)
+			continue
 		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.name]</b> source code. Processing power to compile: <b>[S.schematic_power] TFLOPS</b> (a botnet of [cyber_consoles_for(S.schematic_power)] consoles)."))
 
 
@@ -462,7 +464,6 @@
 	cyber_ring(OT, CYBER_SCHEM_COLOR, 4, 7)
 	data_stream_fx(OT, CYBER_SCHEM_COLOR, 5)
 	sound_to(src, sound('sound/machines/twobeep.ogg', volume = 30))
-	deck.offer_loot_verb()
 
 /mob/observer/cyberspace/proc/console_botnet()
 	var/list/bots = web.bots_of(deck)
@@ -478,6 +479,7 @@
 	/// собираемый скрипт и сколько времени сборки осталось
 	var/singleton/cyber_script/compiling
 	var/compile_left = 0
+	var/compile_time = CYBER_COMPILE_TIME
 	var/compile_stalled = FALSE
 
 /obj/item/organ/internal/augment/active/cyberdeck/Destroy()
@@ -487,62 +489,21 @@
 			qdel(B)
 	return ..()
 
-/mob/living/carbon/human/proc/cyber_compile_schematic()
-	set name = "Compile Schematic"
-	set category = "Object"
-	set desc = "Compile script source code from a data disk in your hand on your botnet."
-
-	if (incapacitated())
-		return
-	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_cyberdeck()
-	if (!deck)
-		to_chat(src, SPAN_WARNING("You have no working cyberdeck."))
-		return
+/// Почему сборку нельзя начать; null -- можно.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/compile_denial(singleton/cyber_script/S)
+	if (!istype(S))
+		return "The source is unreadable."
+	if (compiling)
+		return "The deck is already compiling [compiling.name]."
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	var/have = web.bot_power(deck)
-	if (deck.compiling)
-		to_chat(src, SPAN_NOTICE("[deck.compiling.name]: [round(deck.compile_left / 10)]s of work left. Botnet: [have]/[deck.compiling.schematic_power] TFLOPS."))
-		return
-	var/obj/item/stock_parts/computer/hard_drive/portable/drive = get_active_hand()
-	if (!istype(drive))
-		drive = get_inactive_hand()
-	var/list/options = list()
-	if (istype(drive))
-		for (var/datum/computer_file/data/cyber_schematic/F in drive.stored_files)
-			options[F.filename] = F
-	if (!length(options))
-		to_chat(src, SPAN_WARNING("Hold a data disk with script source code. Your botnet: [have] TFLOPS."))
-		return
-	var/choice = options[1]
-	if (length(options) > 1)
-		choice = input(src, "Which source?", "Compile Schematic") as null|anything in options
-		if (!choice)
-			return
-	cyber_compile_file(options[choice])
-
-/// Собрать конкретный исходник с дискеты в руках.
-/mob/living/carbon/human/proc/cyber_compile_file(datum/computer_file/data/cyber_schematic/F)
-	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_cyberdeck()
-	if (QDELETED(F) || !deck || deck.compiling || incapacitated())
-		return
-	var/obj/item/stock_parts/computer/hard_drive/portable/drive = F.holder
-	if (!istype(drive) || drive.loc != src)
-		return
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
-	var/have = web.bot_power(deck)
+	var/have = web.bot_power(src)
 	if (have < S.schematic_power)
-		to_chat(src, SPAN_WARNING("[S.name] needs [S.schematic_power] TFLOPS, your botnet gives [have]. Install bots on [cyber_consoles_for(S.schematic_power - have)] more console\s."))
-		return
-	if (!drive.remove_file(F))
-		to_chat(src, SPAN_WARNING("\The [drive] is write-protected: the source cannot be moved."))
-		return
-	qdel(F)
-	deck.start_compile(S)
+		return "[S.name] needs [S.schematic_power] TFLOPS, your botnet gives [have]. Install bots on [cyber_consoles_for(S.schematic_power - have)] more console\s."
+	return null
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/start_compile(singleton/cyber_script/S)
 	compiling = S
-	compile_left = CYBER_COMPILE_TIME
+	compile_left = compile_time
 	compile_stalled = FALSE
 	var/mob/living/carbon/human/H = wearer()
 	if (H)
@@ -590,12 +551,19 @@
 		cyber_sparks(B.target, 3)
 		qdel(B)
 		burned++
+	if (H)
+		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
+		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace; font-size: 120%;'><b>[S.name] COMPILED.</b></span>")
+	// есть куда писать -- скрипт ложится файлом; дискеты для стола собираются только предметом
+	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H ? H.cyber_data_disk() : null
+	if (drive && !istype(S, /singleton/cyber_script/ice_image) && cyber_write_file(drive, cyber_script_file(S)))
+		to_chat(H, SPAN_NOTICE("The script is written to \the [drive]. [burned] bot\s burned out."))
+		log_and_message_admins("compiled [S.name] (to \the [drive]).", H)
+		return
 	var/obj/item/product = S.compiled(get_turf(H || src))
 	if (H)
 		H.put_in_hands(product)
-		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace; font-size: 120%;'><b>[S.name] COMPILED.</b></span>")
 		to_chat(H, SPAN_NOTICE("Your deck ejects \a [product]. [burned] bot\s burned out."))
-		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
 		log_and_message_admins("compiled [S.name] (\the [product]).", H)
 
 #undef CYBER_SCHEM_MAX

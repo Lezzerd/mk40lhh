@@ -52,6 +52,9 @@
 	H.put_in_hands(new /obj/item/cyber_script_chip(get_turf(H), S.type))
 	return TRUE
 
+/obj/item/organ/internal/augment/active/cyberdeck/admin/drop_script(slot)
+	return
+
 /obj/item/device/augment_implanter/cyberdeck_admin
 	name = "augment implanter (ZERO)"
 	augment = /obj/item/organ/internal/augment/active/cyberdeck/admin

@@ -47,4 +47,5 @@
 #include "code\admin_deck.dm"
 #include "code\perception.dm"
 #include "code\immune.dm"
+#include "code\targets.dm"
 #include "code\loadout.dm"

@@ -11,7 +11,7 @@
 //     для всех; кончились -- сегмент стирает себя. DECRYPT у ядра раскрывает одну цифру.
 //  4. ХРАНИЛИЩЕ -- TAKE <n>: стоять у ядра CYBER_MIL_TAKE_TIME. На каждую кражу -- охотник.
 //  5. ВЫНОС -- файлы лежат в деке. Чистый выход их сохраняет, разрыв связи портит.
-//     Дальше команда "Write Stolen Data" пишет их на дискету или кристалл в руке,
+//     Дальше программа deckware (deckware.dm) пишет их на дискету или кристалл,
 //     а с дискеты их печатает автолат.
 //
 // Оказался внутри, когда сегмент схлопнулся, -- тяжёлый ожог деки и мозга.
@@ -671,7 +671,6 @@
 	mil_base = null
 	M.files -= F
 	deck.loot += F
-	deck.offer_loot_verb()
 	cyber_title("ACQUIRED", uppertext(F.name), "#e6bc46")
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
@@ -715,57 +714,6 @@
 				if (body)
 					to_chat(body, SPAN_DANGER("The torn link shreds a stolen file in your deck: [cyber_loot_name(F)]."))
 	return ..()
-
-/// Дать хозяину деки действие записи (дека -- имплант или в кресле сисопа).
-/obj/item/organ/internal/augment/active/cyberdeck/proc/offer_loot_verb()
-	var/mob/living/carbon/human/H = owner
-	if (!istype(H))
-		var/obj/structure/bed/chair/office/netrunner/N = loc
-		if (istype(N))
-			H = N.buckled_mob
-	if (istype(H))
-		H.verbs |= /mob/living/carbon/human/proc/cyber_write_loot
-		H.verbs |= /mob/living/carbon/human/proc/cyber_compile_schematic
-
-/mob/living/carbon/human/proc/cyber_write_loot()
-	set name = "Write Stolen Data"
-	set category = "Object"
-	set desc = "Write stolen files from your deck cache to a data disk or crystal in your hand."
-
-	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_cyberdeck()
-	if (!deck || !length(deck.loot))
-		to_chat(src, SPAN_NOTICE("Your deck cache is empty."))
-		if (deck)
-			verbs -= /mob/living/carbon/human/proc/cyber_write_loot
-		return
-	if (incapacitated())
-		return
-	var/obj/item/stock_parts/computer/hard_drive/portable/drive = get_active_hand()
-	if (!istype(drive))
-		drive = get_inactive_hand()
-	if (!istype(drive))
-		to_chat(src, SPAN_WARNING("Hold a data disk or a data crystal."))
-		return
-	visible_message(SPAN_NOTICE("[src] presses \the [drive] to their temple. Something behind the skin clicks."), SPAN_NOTICE("You press \the [drive] to your temple and start the transfer."))
-	playsound(src, 'sound/machines/quiet_double_beep.ogg', 30, FALSE)
-	if (!do_after(src, 4 SECONDS, drive) || QDELETED(drive) || QDELETED(deck) || drive.loc != src)
-		return
-	var/written = 0
-	for (var/singleton/F in deck.loot.Copy())
-		var/datum/computer_file/copy = cyber_loot_file(F)
-		if (!drive.save_file(copy))
-			qdel(copy)
-			to_chat(src, SPAN_WARNING("\The [drive] refuses [cyber_loot_name(F)]: no space or write protection."))
-			continue
-		deck.loot -= F
-		written++
-		to_chat(src, SPAN_NOTICE("Written: <b>[cyber_loot_name(F)]</b>."))
-	if (written)
-		playsound(src, 'sound/machines/twobeep.ogg', 40, FALSE)
-		log_and_message_admins("wrote [written] stolen file\s to \the [drive].", src)
-	if (!length(deck.loot))
-		verbs -= /mob/living/carbon/human/proc/cyber_write_loot
-
 
 // ---------------------------------------------------------------------------
 // DECRYPT: инструмент кибертехника против военных сегментов

@@ -46,6 +46,7 @@ cord: home if home is under it. else: pull FAR, wait for the shake, let go
   soft: pick the lock. quiet. may shrug you off
   if held(DEVICE) until it shakes: hard. loud. everybody knows
   things that walk have no wall: "hijack" NID, "shell", "speak"
+  the ones with a cockpit answer only inside your roots
 // only consoles, handhelds and power nodes have a wall worth breaking"}
 
 /singleton/cyber_script/solntsepek

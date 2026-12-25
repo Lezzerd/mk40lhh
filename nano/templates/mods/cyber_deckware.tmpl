@@ -9,31 +9,14 @@
 {{else}}
 	<div class="item">
 		<div class="itemLabel">Device:</div>
-		<div class="itemContent">{{:data.deck}}</div>
-	</div>
-	<div class="item">
-		<div class="itemLabel">Integrity:</div>
-		<div class="itemContent">{{:data.integrity}}%</div>
-	</div>
-	<div class="item">
-		<div class="itemLabel">Heat:</div>
-		<div class="itemContent">{{:data.heat}} / {{:data.max_heat}}</div>
-	</div>
-	<div class="item">
-		<div class="itemLabel">Cached files:</div>
-		<div class="itemContent">{{:data.cache}}</div>
-	</div>
-	<div class="item">
-		<div class="itemLabel">Chip in hand:</div>
-		<div class="itemContent">
-			{{if data.chip}}
-				{{:data.chip}}{{if !data.chip_ok}} <span class="average">(already installed)</span>{{/if}}
-			{{else}}
-				none
-			{{/if}}
-		</div>
+		<div class="itemContent">{{:data.deck}}, integrity {{:data.integrity}}%, heat {{:data.heat}} / {{:data.max_heat}}</div>
 	</div>
 	<h3>Script bays</h3>
+	{{if data.sealed}}
+		<div class="item"><span class="average">The bays of this deck are sealed.</span></div>
+	{{else data.chip}}
+		<div class="item">Chip in hand: <b>{{:data.chip}}</b>{{if !data.chip_ok}} <span class="average">(already installed)</span>{{/if}}</div>
+	{{/if}}
 	<table style="width: 100%">
 		<tr><th>#</th><th>Script</th><th>Heat</th><th>Cooldown</th><th></th></tr>
 		{{for data.bays}}
@@ -46,17 +29,76 @@
 				{{else}}
 					<td colspan="3"><i>empty</i></td>
 				{{/if}}
-				<td>
+				<td style="white-space: nowrap; width: 320px">
 					{{if value.name}}
-						{{:helper.link('Eject', 'eject', {'act' : 'eject', 'slot' : value.slot})}}
 						{{:helper.link('Source', 'note', {'act' : 'source', 'slot' : value.slot})}}
-					{{else}}
+						{{if !data.sealed}}
+							{{:helper.link('Eject', 'eject', {'act' : 'eject', 'slot' : value.slot})}}
+							{{if data.disk}}{{:helper.link('Save', 'disk', {'act' : 'save', 'slot' : value.slot})}}{{/if}}
+						{{/if}}
+					{{else data.chip && !data.sealed}}
 						{{:helper.link('Load chip', 'arrowthick-1-s', {'act' : 'load', 'slot' : value.slot}, data.chip_ok ? null : 'disabled')}}
 					{{/if}}
 					{{:helper.link('', 'arrowthick-1-n', {'act' : 'up', 'slot' : value.slot}, value.first ? 'disabled' : null)}}
 					{{:helper.link('', 'arrowthick-1-s', {'act' : 'down', 'slot' : value.slot}, value.last ? 'disabled' : null)}}
 				</td>
 			</tr>
+		{{/for}}
+	</table>
+
+	<h3>Data disk</h3>
+	{{if data.disk}}
+		<div class="item">{{:data.disk}}: {{:data.disk_used}} / {{:data.disk_max}} GQ</div>
+		<table style="width: 100%">
+			{{for data.files}}
+				<tr>
+					<td>{{:value.name}}</td>
+					<td>{{if value.source}}{{:value.need}} TFLOPS{{/if}}</td>
+					<td style="white-space: nowrap; width: 110px">
+						{{if value.source}}
+							{{:helper.link('Compile', 'gear', {'act' : 'compile', 'file' : value.uid}, value.can ? null : 'disabled')}}
+						{{else}}
+							{{:helper.link('Install', 'arrowthick-1-n', {'act' : 'install', 'file' : value.uid}, value.can ? null : 'disabled')}}
+						{{/if}}
+					</td>
+				</tr>
+			{{empty}}
+				<tr><td><i>no scripts or sources</i></td></tr>
+			{{/for}}
+		</table>
+	{{else}}
+		<div class="item"><i>Hold a data disk or crystal, or insert it into this computer.</i></div>
+	{{/if}}
+
+	<h3>Deck cache ({{:data.cache.length}} / {{:data.cache_max}})</h3>
+	<table style="width: 100%">
+		{{for data.cache}}
+			<tr>
+				<td>{{:value.name}}</td>
+				<td>{{if value.source}}{{:value.need}} TFLOPS{{/if}}</td>
+				<td style="white-space: nowrap; width: 180px">
+					{{:helper.link('Write', 'disk', {'act' : 'write', 'cache' : value.index}, data.disk ? null : 'disabled')}}
+					{{if value.source}}{{:helper.link('Compile', 'gear', {'act' : 'compile', 'cache' : value.index}, value.can ? null : 'disabled')}}{{/if}}
+				</td>
+			</tr>
+		{{empty}}
+			<tr><td><i>empty</i></td></tr>
+		{{/for}}
+	</table>
+
+	<h3>Network: {{:data.power}} TFLOPS</h3>
+	{{if data.compiling}}
+		<div class="item">
+			Compiling <b>{{:data.compiling}}</b>: {{:data.progress}}%, {{:data.seconds}} s left.
+			{{if data.stalled}}<span class="bad">STALLED: {{:data.power}} / {{:data.need}} TFLOPS.</span>{{/if}}
+			{{:helper.displayBar(data.progress, 0, 100, data.stalled ? 'bad' : 'good')}}
+		</div>
+	{{/if}}
+	<table style="width: 100%">
+		{{for data.net}}
+			<tr><td>{{:value.kind}}</td><td>{{:value.id}}</td><td>{{:value.area}}</td><td>{{:value.state}}</td></tr>
+		{{empty}}
+			<tr><td><i>no bots or backdoors</i></td></tr>
 		{{/for}}
 	</table>
 	<div class="item">
