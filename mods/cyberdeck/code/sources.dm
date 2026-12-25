@@ -139,3 +139,20 @@ on "trap mine|tar" or release(SELF):
 on "warden" or release(SELF):
   foreach stranger within 10: send(dog)
 // tty "netstat": who is a stranger"}
+
+/singleton/cyber_script/ice_image/black
+	source = {"// not for the deck. for the meat
+target: implants(WEARER), 4 layers
+on touch(INTRUDER):
+  burn(deck); burn(whoever is holding it)
+build: a disk. write it on the table that reads spines, as often as you like
+// will not stay on hardware that runs hot"}
+
+/singleton/cyber_script/ice_image/military
+	source = {"#pragma fleet
+target: implants(WEARER), 6 layers
+on touch(INTRUDER):
+  burn(deck); burn(whoever is holding it)
+  every 30s: release(hunter, scent = INTRUDER)
+build: a disk. write it on the table that reads spines
+// found aboard. nobody signed for it"}

@@ -40,6 +40,8 @@
 	var/faction            // "FLEET" или "HEPH"
 	var/build_path
 	var/list/materials
+	/// вместо чертежа в хранилище лежит исходник: тип /singleton/cyber_script, его надо собирать
+	var/source
 	/// шанс попасть в хранилище; чем меньше, тем ценнее
 	var/weight = 10
 	var/datum/design/design

@@ -32,6 +32,10 @@
 /singleton/cyber_overclock/proc/disable(obj/item/organ/O)
 	return
 
+/// Каждый такт Life() владельца, пока орган работает.
+/singleton/cyber_overclock/proc/tick(obj/item/organ/O, mob/living/carbon/human/H)
+	return
+
 /obj/item/organ/proc/overclock_profile()
 	if (!cyber_hackable())
 		return null
@@ -92,7 +96,7 @@
 
 /singleton/cyber_overclock/heart
 	name = "High-pressure pump"
-	desc = "you move faster and pain slows you down less"
+	desc = "you move 10% faster and pain slows you down half as much"
 
 /singleton/cyber_overclock/heart/fits(obj/item/organ/O)
 	return istype(O, /obj/item/organ/internal/heart)
@@ -134,7 +138,7 @@
 
 /singleton/cyber_overclock/leg
 	name = "Servo overdrive"
-	desc = "you run faster; both legs add up"
+	desc = "every step takes 20% less time, running included; both legs add up"
 
 /singleton/cyber_overclock/leg/fits(obj/item/organ/O)
 	return isorgan(O) && (O.organ_tag in list(BP_L_LEG, BP_R_LEG))
@@ -201,6 +205,184 @@
 		O.onInstall()
 
 
+/singleton/cyber_overclock/hand
+	name = "Tendon overdrive"
+	desc = "your bare hands strike 15% more often; both hands add up"
+
+/singleton/cyber_overclock/hand/fits(obj/item/organ/O)
+	return isorgan(O) && (O.organ_tag in list(BP_L_HAND, BP_R_HAND))
+
+/singleton/cyber_overclock/foot
+	name = "Magnetic soles"
+	desc = "you never slip; with both feet you land from any height unharmed"
+
+/singleton/cyber_overclock/foot/fits(obj/item/organ/O)
+	return isorgan(O) && (O.organ_tag in list(BP_L_FOOT, BP_R_FOOT))
+
+/singleton/cyber_overclock/stomach
+	name = "Forced digestion"
+	desc = "whatever you swallow works twice as fast"
+
+/singleton/cyber_overclock/stomach/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/stomach)
+
+/singleton/cyber_overclock/cooling
+	name = "Open coolant loop"
+	desc = "the body heats up half as much"
+
+/singleton/cyber_overclock/cooling/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/cooling_system)
+
+/singleton/cyber_overclock/armor
+	name = "Reactive mesh"
+	desc = "blows, blades and bullets hurt 20% less"
+
+/singleton/cyber_overclock/armor/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/armor)
+
+/singleton/cyber_overclock/nerves
+	name = "Bypassed fuse"
+	desc = "numbness lasts twice as long"
+
+/singleton/cyber_overclock/nerves/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/active/nerve_dampeners)
+
+/singleton/cyber_overclock/hud
+	name = "Forged credentials"
+	desc = "the display works without the right ID"
+
+/singleton/cyber_overclock/hud/fits(obj/item/organ/internal/augment/active/hud/O)
+	return istype(O) && (O.hud_type in list(HUD_MEDICAL, HUD_SECURITY))
+
+/// Живая ткань затягивается, пока выращиватель включён.
+/singleton/cyber_overclock/leukocytes
+	name = "Runaway culture"
+	desc = "while it is on, wounds in living flesh slowly close"
+
+/singleton/cyber_overclock/leukocytes/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/active/leukocyte_breeder)
+
+/singleton/cyber_overclock/leukocytes/tick(obj/item/organ/internal/augment/active/leukocyte_breeder/O, mob/living/carbon/human/H)
+	if (O.active)
+		H.heal_organ_damage(0.3, 0.3)
+
+/singleton/cyber_overclock/air
+	name = "Oxygen synthesis"
+	desc = "the sac refills itself, even in vacuum"
+
+/singleton/cyber_overclock/air/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/active/internal_air_system)
+
+/singleton/cyber_overclock/air/tick(obj/item/organ/internal/augment/active/internal_air_system/O, mob/living/carbon/human/H)
+	var/datum/gas_mixture/air = O.sac ? O.sac.air_contents : null
+	if (air && H.species && H.species.breath_type && air.return_pressure() < 1013)
+		air.adjust_gas(H.species.breath_type, STD_BREATH_VOLUME * air.volume / (R_IDEAL_GAS_EQUATION * T20C))
+
+/singleton/cyber_overclock/nanites
+	name = "Self-replication"
+	desc = "the swarm regrows one charge a minute"
+
+/singleton/cyber_overclock/nanites/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/active/nanounit)
+
+/singleton/cyber_overclock/nanites/tick(obj/item/organ/internal/augment/active/nanounit/O, mob/living/carbon/human/H)
+	if (!O.aura || O.charges >= initial(O.charges))
+		O.cyber_stock["regrow"] = world.time + 1 MINUTE
+	else if (world.time >= O.cyber_stock["regrow"])
+		O.cyber_stock["regrow"] = world.time + 1 MINUTE
+		O.charges++
+		O.refresh_action_button()
+
+/singleton/cyber_overclock/laser
+	name = "Overcharged capacitor"
+	desc = "the laser recharges twice as fast"
+
+/singleton/cyber_overclock/laser/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/active/clicker/bale_eye)
+
+/singleton/cyber_overclock/laser/enable(obj/item/organ/internal/augment/active/clicker/bale_eye/O)
+	O.cyber_stock["time"] = O.recharge_time
+	O.recharge_time = round(O.recharge_time * 0.5)
+
+/singleton/cyber_overclock/laser/disable(obj/item/organ/internal/augment/active/clicker/bale_eye/O)
+	O.recharge_time = O.cyber_stock["time"]
+
+/singleton/cyber_overclock/battery
+	name = "Trickle generator"
+	desc = "slowly charges the battery of a synthetic body"
+
+/singleton/cyber_overclock/battery/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/emergency_battery) && O.owner && O.owner.internal_organs_by_name[BP_CELL]
+
+/singleton/cyber_overclock/battery/tick(obj/item/organ/O, mob/living/carbon/human/H)
+	var/obj/item/organ/internal/cell/C = H.internal_organs_by_name[BP_CELL]
+	if (istype(C) && C.cell)
+		C.cell.give(0.4)
+
+/singleton/cyber_overclock/recycler
+	name = "Closed cycle"
+	desc = "feeds you slowly out of your own waste"
+
+/singleton/cyber_overclock/recycler/fits(obj/item/organ/O)
+	return istype(O, /obj/item/organ/internal/augment/recycler_suite)
+
+/singleton/cyber_overclock/recycler/tick(obj/item/organ/O, mob/living/carbon/human/H)
+	if (H.nutrition < 350)
+		H.adjust_nutrition(0.15)
+
+// Выдвижное оружие: меняется сам предмет, прежние числа лежат в cyber_stock.
+/singleton/cyber_overclock/blade
+	name = "Resonant edge"
+	desc = "the built-in weapon hits 35% harder"
+
+/singleton/cyber_overclock/blade/fits(obj/item/organ/internal/augment/active/item/O)
+	return istype(O) && istype(O.item, /obj/item/material)
+
+/singleton/cyber_overclock/blade/enable(obj/item/organ/internal/augment/active/item/O)
+	O.cyber_stock["item"] = O.item
+	O.cyber_stock["force"] = O.item.force
+	O.item.force = round(O.item.force * 1.35)
+
+/singleton/cyber_overclock/blade/disable(obj/item/organ/internal/augment/active/item/O)
+	var/obj/item/I = O.cyber_stock["item"]
+	if (!QDELETED(I))
+		I.force = O.cyber_stock["force"]
+
+/singleton/cyber_overclock/powerfist
+	name = "Rapid valves"
+	desc = "the gauntlet is ready for the next blow much sooner"
+
+/singleton/cyber_overclock/powerfist/fits(obj/item/organ/internal/augment/active/item/O)
+	return istype(O) && istype(O.item, /obj/item/powerfist)
+
+/singleton/cyber_overclock/powerfist/enable(obj/item/organ/internal/augment/active/item/O)
+	O.cyber_stock["item"] = O.item
+	O.cyber_stock["cooldown"] = O.item.attack_cooldown
+	O.item.attack_cooldown *= 0.5
+
+/singleton/cyber_overclock/powerfist/disable(obj/item/organ/internal/augment/active/item/O)
+	var/obj/item/I = O.cyber_stock["item"]
+	if (!QDELETED(I))
+		I.attack_cooldown = O.cyber_stock["cooldown"]
+
+/singleton/cyber_overclock/shotgun
+	name = "Second chamber"
+	desc = "the shotgun holds one more shell"
+
+/singleton/cyber_overclock/shotgun/fits(obj/item/organ/internal/augment/active/item/O)
+	return istype(O) && istype(O.item, /obj/item/gun/projectile/shotgun/popout)
+
+/singleton/cyber_overclock/shotgun/enable(obj/item/organ/internal/augment/active/item/O)
+	var/obj/item/gun/projectile/shotgun/popout/G = O.item
+	O.cyber_stock["item"] = G
+	G.max_shells++
+
+/singleton/cyber_overclock/shotgun/disable(obj/item/organ/internal/augment/active/item/O)
+	var/obj/item/gun/projectile/shotgun/popout/G = O.cyber_stock["item"]
+	if (!QDELETED(G))
+		G.max_shells--
+
+
 // ---------------------------------------------------------------------------
 // Бонусы, которым нужен человек целиком
 // ---------------------------------------------------------------------------
@@ -225,14 +407,69 @@
 	. = ..()
 	if (!cyber_oc_parts)
 		return
-	. -= 0.25 * oc_count(/singleton/cyber_overclock/leg)
 	if (oc_count(/singleton/cyber_overclock/heart))
-		. -= 0.25 + 0.5 * get_pain_slowdown()
+		. -= 0.5 * get_pain_slowdown()
+
+// Скорость ног и сердца нельзя вычитать в movement_delay(): ядро не пускает задержку шага ниже 1,
+// а бег и так даёт ровно 1 -- прибавка пропадала. Поэтому множитель стоит после этого порога.
+/mob/living/carbon/human/proc/overclock_step()
+	if (!cyber_oc_parts || lying || buckled)
+		return 1
+	. = 0.8 ** oc_count(/singleton/cyber_overclock/leg)
+	if (oc_count(/singleton/cyber_overclock/heart))
+		. *= 0.9
+
+/datum/movement_handler/mob/delay/proc/overclocked(add_delay)
+	var/mob/living/carbon/human/H = mob
+	return istype(H) ? max(world.tick_lag, add_delay * H.overclock_step()) : add_delay
+
+/datum/movement_handler/mob/delay/BeginStep(add_delay, is_diagonal)
+	return ..(overclocked(add_delay), is_diagonal)
+
+/datum/movement_handler/mob/delay/FinishStep(add_delay, extra_delay)
+	return ..(overclocked(add_delay), extra_delay)
 
 /datum/unarmed_attack/get_unarmed_damage(mob/living/carbon/human/user)
 	. = ..()
 	if (istype(user) && user.cyber_oc_parts && !istype(src, /datum/unarmed_attack/bite))
 		. += 3 * user.oc_count(/singleton/cyber_overclock/arm)
+
+/mob/living/carbon/human/setClickCooldown(timeout)
+	if (cyber_oc_parts && a_intent == I_HURT && !get_active_hand())
+		timeout *= 0.85 ** oc_count(/singleton/cyber_overclock/hand)
+	return ..(timeout)
+
+/mob/living/carbon/human/slip(slipped_on, stun_duration = 8)
+	if (cyber_oc_parts && oc_count(/singleton/cyber_overclock/foot))
+		return FALSE
+	return ..()
+
+/mob/living/carbon/human/handle_fall_effect(turf/landing)
+	if (cyber_oc_parts && !lying && oc_count(/singleton/cyber_overclock/foot) >= 2)
+		visible_message(SPAN_WARNING("\The [src] slams down on both feet, sparks flying, and straightens up."), SPAN_NOTICE("Your feet take the whole impact."))
+		playsound(landing, 'sound/effects/bamf.ogg', 50, TRUE)
+		cyber_sparks(src, 3)
+		return
+	return ..()
+
+/obj/item/organ/internal/stomach/metabolize()
+	..()
+	if (cyber_oc && !cyber_off())
+		..()
+
+/obj/item/organ/internal/cooling_system/get_tempgain()
+	. = ..()
+	if (cyber_oc && !cyber_off() && . > 0)
+		. *= 0.5
+
+/obj/item/organ/internal/augment/active/nerve_dampeners/activate()
+	var/before = ticks_remaining
+	. = ..()
+	if (cyber_oc && !before)
+		ticks_remaining *= 2
+
+/obj/item/organ/internal/augment/active/hud/allowed(mob/M)
+	return cyber_oc ? TRUE : ..()
 
 
 // ---------------------------------------------------------------------------
@@ -241,6 +478,8 @@
 /mob/living/carbon/human/apply_damage(damage = 0, damagetype = DAMAGE_BRUTE, def_zone, damage_flags = FLAGS_OFF, obj/used_weapon, armor_pen, silent = FALSE, obj/item/organ/external/given_organ)
 	if (cyber_oc_parts && damage > 0 && (damagetype == DAMAGE_BRUTE || damagetype == DAMAGE_BURN))
 		damage *= 1 + min(CYBER_OC_FRAGILE_MAX, CYBER_OC_FRAGILE * length(cyber_oc_parts))
+		if (damagetype == DAMAGE_BRUTE && oc_count(/singleton/cyber_overclock/armor))
+			damage *= 0.8
 	return ..(damage, damagetype, def_zone, damage_flags, used_weapon, armor_pen, silent, given_organ)
 
 /mob/living/carbon/human/Life()
@@ -257,6 +496,9 @@
 	var/load = length(cyber_oc_parts)
 	if (!load)
 		return
+	for (var/obj/item/organ/O in cyber_oc_parts)
+		if (!O.cyber_off() && O.is_usable())
+			O.cyber_oc.tick(O, src)
 	var/filters = oc_count(/singleton/cyber_overclock/filter)
 	if (filters)
 		adjustToxLoss(-0.4 * filters)

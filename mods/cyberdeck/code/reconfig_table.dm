@@ -3,7 +3,10 @@
 //  1. Пациент ложится на стол.
 //  2. Специалист (SKILL_DEVICES не ниже TRAINED) щёлкает по столу датаджеком -- своим из
 //     нейропорта или сервисным, который лежит у стола.
-//  3. В окне: состояние имплантов и льда, запись льда с дискеты, разгон, перезапуск.
+//  3. В окне: состояние имплантов и льда, запись льда с дискеты, перезапуск.
+//  4. Разгон открывается, только пока в столе стоит диск точной настройки (/obj/item/cyber_tuning_disk).
+//     В игре его нет, выдаёт администрация. Вернуть заводской режим можно и без него.
+// Железо, которое нельзя разогнать, стол не показывает, пока оно не выключено (тогда его надо запустить).
 // Дискеты вставляются в стол (щелчок дискетой) и не расходуются.
 // ---------------------------------------------------------------------------
 #define CYBER_TABLE_DISKS   4
@@ -28,6 +31,14 @@
 		return TRUE
 	return ..()
 
+/obj/item/cyber_tuning_disk
+	name = "fine-tuning disk"
+	desc = "The label has been scraped off. What is left reads: SERVICE MODE, NOT FOR PATIENTS. It fits a neural reconfiguration table."
+	icon = CYBER_ICON
+	icon_state = "tuning_disk"
+	color = CYBER_COLOR_PROXY
+	w_class = ITEM_SIZE_TINY
+
 /obj/item/stock_parts/circuitboard/optable/cyber_reconfig
 	name = "circuit board (neural reconfiguration table)"
 	build_path = /obj/machinery/optable/cyber_reconfig
@@ -39,19 +50,35 @@
 	machine_name = "neural reconfiguration table"
 	machine_desc = "Services implants, prosthetics and synthetic bodies: diagnostics, implant ICE, overclocking. Operated with a datajack."
 	var/list/disks = list()
+	/// диск точной настройки: открывает разгон
+	var/obj/item/cyber_tuning_disk/tuner
 	var/busy = FALSE
 
 /obj/machinery/optable/cyber_reconfig/Destroy()
 	for (var/obj/item/cyber_ice_disk/D in disks)
 		D.dropInto(loc)
 	disks.Cut()
+	if (tuner)
+		tuner.dropInto(loc)
+		tuner = null
 	return ..()
 
 /obj/machinery/optable/cyber_reconfig/examine(mob/user)
 	. = ..()
 	to_chat(user, SPAN_NOTICE("[length(disks)] of [CYBER_TABLE_DISKS] disk slots are taken. It is operated with a datajack."))
+	if (tuner)
+		to_chat(user, SPAN_WARNING("A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off."))
 
 /obj/machinery/optable/cyber_reconfig/use_tool(obj/item/tool, mob/living/user, list/click_params)
+	if (istype(tool, /obj/item/cyber_tuning_disk))
+		if (tuner)
+			to_chat(user, SPAN_WARNING("The service slot is already taken."))
+		else if (user.unEquip(tool, src))
+			tuner = tool
+			visible_message(SPAN_WARNING("\The [src] clunks as \the [user] slides \a [tool] in. Its lights go amber."))
+			playsound(src, 'sound/machines/twobeep.ogg', 40, TRUE)
+			SSnano.update_uis(src)
+		return TRUE
 	if (!istype(tool, /obj/item/cyber_ice_disk))
 		return ..()
 	if (length(disks) >= CYBER_TABLE_DISKS)
@@ -112,6 +139,7 @@
 	var/list/data = list()
 	data["jacked"] = jack_of(user) ? TRUE : FALSE
 	data["busy"] = busy
+	data["tuning"] = tuner ? TRUE : FALSE
 	var/list/slots = list()
 	for (var/i = 1 to length(disks))
 		var/obj/item/cyber_ice_disk/D = disks[i]
@@ -122,7 +150,9 @@
 	if (P)
 		var/list/rows = list()
 		for (var/obj/item/organ/O in patient_parts(P))
-			var/singleton/cyber_overclock/oc = O.overclock_profile()
+			var/singleton/cyber_overclock/oc = O.cyber_oc || O.overclock_profile()
+			if (!oc && !O.cyber_off())
+				continue
 			rows += list(list(
 				"ref" = "\ref[O]",
 				"name" = O.cyber_place(),
@@ -163,6 +193,11 @@
 		return TOPIC_REFRESH
 	if (busy)
 		return TOPIC_HANDLED
+	if (act == "eject_tuner")
+		if (tuner)
+			user.put_in_hands(tuner)
+			tuner = null
+		return TOPIC_REFRESH
 	var/mob/living/carbon/human/P = patient()
 	if (!P)
 		return TOPIC_REFRESH
@@ -171,7 +206,7 @@
 			invoke_async(src, PROC_REF(service_ice), user, P, act == "write" ? disk_in(href_list["slot"]) : null, act == "wipe")
 		if ("overclock", "stock", "boot")
 			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
-			if (O)
+			if (O && (tuner || act != "overclock"))
 				invoke_async(src, PROC_REF(service_part), user, P, O, act)
 	return TOPIC_REFRESH
 
@@ -203,6 +238,9 @@
 
 /obj/machinery/optable/cyber_reconfig/proc/service_part(mob/living/user, mob/living/carbon/human/P, obj/item/organ/O, act)
 	if (!work(user, P, act == "boot" ? CYBER_TABLE_BOOT : CYBER_TABLE_TUNE) || QDELETED(O) || O.owner != P)
+		return
+	if (act == "overclock" && !tuner)
+		to_chat(user, SPAN_WARNING("The table has dropped out of service mode."))
 		return
 	switch (act)
 		if ("boot")

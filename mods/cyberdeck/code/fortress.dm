@@ -211,10 +211,11 @@
 
 
 /// Осколки льда разлетаются от блока.
-/mob/observer/cyberspace/proc/ice_shards(turf/T, count, spread)
+/mob/observer/cyberspace/proc/ice_shards(turf/T, count, spread, col)
 	if (!client)
 		return
-	var/col = (web.ice_level(T) > 2) ? CYBER_COLOR_ICE_BLACK : CYBER_COLOR_ICE
+	if (!col)
+		col = (web.ice_level(T) > 2) ? CYBER_COLOR_ICE_BLACK : CYBER_COLOR_ICE
 	for (var/i = 1 to count)
 		var/image/S = image(CYBER_ICON, T, pick("mote", "dust"))
 		S.plane = CYBER_PLANE_WEB

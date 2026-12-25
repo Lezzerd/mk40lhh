@@ -18,7 +18,8 @@
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |
 | Перехват машин | `puppet_bot` `puppet_shell` `puppet_mech` (узлы в Сети), `hijack` (знак над машиной в мире) |
 | Глифы скриптов | `hand_*` — один на скрипт, плюс `hand_hammer` (заряженный BREACH) и `hand_cord` (шнур); `thread` — нить, растягивается кодом |
-| Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open` |
+| Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
+| Диск точной настройки | `tuning_disk` |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |

@@ -20,6 +20,12 @@
 	{{else}}
 		<div class="item"><i>no disks inserted</i></div>
 	{{/if}}
+	{{if data.tuning}}
+		<div class="item">
+			<div class="itemLabel">Service mode:</div>
+			<div class="itemContent"><span class="average">UNLOCKED. Limiters can be removed.</span> {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
+		</div>
+	{{/if}}
 	{{if !data.patient}}
 		<h3>Patient</h3>
 		<div class="item"><span class="average">Nobody is lying on the table.</span></div>
@@ -42,25 +48,29 @@
 				<div class="itemContent"><span class="bad">{{:data.load}}</span>. ICE cannot be written. The body is more fragile, hungrier and prone to glitches.</div>
 			</div>
 		{{/if}}
+		{{if data.parts.length}}
 		<table style="width: 100%">
-			<tr><th>Hardware</th><th>State</th><th>Overclock</th><th></th></tr>
+			<tr><th>Hardware</th><th>State</th><th>{{if data.tuning || data.load}}Overclock{{/if}}</th><th></th></tr>
 			{{for data.parts}}
 				<tr>
 					<td>{{:value.name}}</td>
 					<td>{{if value.off}}<span class="bad">offline</span>{{else}}{{:value.health}}%{{/if}}</td>
-					<td>{{if value.profile}}{{if value.oc}}<span class="average">{{:value.profile}}</span>{{else}}{{:value.profile}}{{/if}}: {{:value.gain}}{{else}}<i>no profile</i>{{/if}}</td>
+					<td>{{if value.oc}}<span class="average">{{:value.profile}}</span>: {{:value.gain}}{{else data.tuning && value.profile}}{{:value.profile}}: {{:value.gain}}{{/if}}</td>
 					<td style="white-space: nowrap; width: 110px">
 						{{if value.off}}
 							{{:helper.link('Restart', 'power', {'act' : 'boot', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
 						{{/if}}
 						{{if value.oc}}
 							{{:helper.link('Restore', 'arrowreturnthick-1-w', {'act' : 'stock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
-						{{else value.profile}}
+						{{else data.tuning && value.profile}}
 							{{:helper.link('Overclock', 'signal', {'act' : 'overclock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
 						{{/if}}
 					</td>
 				</tr>
 			{{/for}}
 		</table>
+		{{else}}
+			<div class="item"><i>no serviceable hardware</i></div>
+		{{/if}}
 	{{/if}}
 {{/if}}

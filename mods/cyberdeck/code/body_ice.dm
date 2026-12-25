@@ -42,6 +42,7 @@
 	cyber_ice = path ? GET_SINGLETON(path) : null
 	cyber_ice_damage = 0
 	cyber_ice_open_until = 0
+	cyber_recheck_intrusion()
 
 
 // ---------------------------------------------------------------------------
@@ -228,16 +229,14 @@
 	path = /obj/item/cyber_ice_disk/black
 
 /singleton/cyber_mil_file/black_ice
-	name = "Black ICE image"
+	name = "Black ICE source code"
 	faction = "HEPH"
-	build_path = /obj/item/cyber_ice_disk/black
-	materials = list(MATERIAL_STEEL = 2000, MATERIAL_GLASS = 2000, MATERIAL_GOLD = 1000)
+	source = /singleton/cyber_script/ice_image/black
 
 /singleton/cyber_mil_file/military_ice
-	name = "Military ICE image"
+	name = "Military ICE source code"
 	faction = "FLEET"
-	build_path = /obj/item/cyber_ice_disk/military
-	materials = list(MATERIAL_STEEL = 3000, MATERIAL_GLASS = 3000, MATERIAL_GOLD = 2000, MATERIAL_DIAMOND = 1000)
+	source = /singleton/cyber_script/ice_image/military
 	weight = 6
 
 #undef CYBER_BODY_OPEN_TIME

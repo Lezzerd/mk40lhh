@@ -34,6 +34,13 @@
 	var/schematic_weight = 0
 	/// сколько TFLOPS нужно, чтобы собрать скрипт
 	var/schematic_power = 30
+	/// подпись и цвет обрывка в Сети
+	var/schematic_label = "SOURCE"
+	var/schematic_color = CYBER_SCHEM_COLOR
+
+/// Что выдаёт сборка.
+/singleton/cyber_script/proc/compiled(atom/at)
+	return new /obj/item/cyber_script_chip(at, type)
 
 /singleton/cyber_script/solntsepek
 	schematic_weight = 3
@@ -83,6 +90,34 @@
 	user.cyber_ring(get_turf(user), "#c45cff", 6, 10)
 	sound_to(user, sound('sound/effects/ghost.ogg', volume = 30))
 	user.console_print("VEIL: [lost] pursuer\s lost your trail.", "#c45cff")
+
+// Лёд для имплантов тоже пишут из исходников: сборка выдаёт не чип, а многоразовую дискету для
+// стола реконфигурации. Команды нет, в деку такое не ставится. Уровни льда -- body_ice.dm.
+/singleton/cyber_script/ice_image
+	schematic_label = "ICE CODE"
+	/// дискета, которую выдаёт сборка
+	var/disk
+
+/singleton/cyber_script/ice_image/compiled(atom/at)
+	return new disk (at)
+
+/singleton/cyber_script/ice_image/black
+	name = "BLACK ICE"
+	desc = "Lethal ICE for implants. Compiles into a reusable disk for a neural reconfiguration table."
+	hand_color = CYBER_COLOR_ICE_BLACK
+	schematic_color = CYBER_COLOR_ICE_BLACK
+	schematic_weight = 5
+	schematic_power = 60
+	disk = /obj/item/cyber_ice_disk/black
+
+/singleton/cyber_script/ice_image/military
+	name = "MILITARY ICE"
+	desc = "Fleet ICE for implants. Compiles into a reusable disk for a neural reconfiguration table."
+	hand_color = CYBER_COLOR_MIL
+	schematic_color = CYBER_COLOR_MIL
+	schematic_weight = 2
+	schematic_power = 90
+	disk = /obj/item/cyber_ice_disk/military
 
 /obj/item/cyber_script_chip/tapeworm
 	script_type = /singleton/cyber_script/tapeworm
@@ -188,13 +223,13 @@
 		var/image/I = image(CYBER_ICON, S.spot, "schematic")
 		I.plane = CYBER_PLANE_WEB
 		I.layer = CYBER_LAYER_NODE
-		I.color = CYBER_SCHEM_COLOR
+		I.color = S.script.schematic_color
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		var/image/label = image(loc = S.spot)
 		label.plane = CYBER_PLANE_TEXT
-		label.color = CYBER_SCHEM_COLOR
+		label.color = S.script.schematic_color
 		label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-		cyber_draw_text(label, "SOURCE", 30)
+		cyber_draw_text(label, S.script.schematic_label, 30)
 		I.overlays += label
 		shown_schematics[S] = I
 		client.images += I
@@ -316,10 +351,10 @@
 /// Новый файл для носителя из добычи в кэше деки.
 /proc/cyber_loot_file(singleton/L)
 	var/singleton/cyber_mil_file/M = L
-	if (istype(M))
+	if (istype(M) && !M.source)
 		var/datum/design/D = M.get_design()
 		return D.file.clone()
-	var/singleton/cyber_script/S = L
+	var/singleton/cyber_script/S = istype(M) ? GET_SINGLETON(M.source) : L
 	if (!istype(S))
 		return null
 	var/datum/computer_file/data/cyber_schematic/F = new
@@ -554,13 +589,13 @@
 		cyber_sparks(B.target, 3)
 		qdel(B)
 		burned++
-	var/obj/item/cyber_script_chip/chip = new (get_turf(H || src), S.type)
+	var/obj/item/product = S.compiled(get_turf(H || src))
 	if (H)
-		H.put_in_hands(chip)
+		H.put_in_hands(product)
 		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace; font-size: 120%;'><b>[S.name] COMPILED.</b></span>")
-		to_chat(H, SPAN_NOTICE("Your deck ejects a fresh script chip. [burned] bot\s burned out."))
+		to_chat(H, SPAN_NOTICE("Your deck ejects \a [product]. [burned] bot\s burned out."))
 		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
-		log_and_message_admins("compiled the [S.name] netrunner script.", H)
+		log_and_message_admins("compiled [S.name] (\the [product]).", H)
 
 #undef CYBER_SCHEM_MAX
 #undef CYBER_SCHEM_LIFE

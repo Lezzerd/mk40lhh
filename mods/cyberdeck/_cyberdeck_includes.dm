@@ -38,6 +38,7 @@
 #include "code\presence.dm"
 #include "code\deckware.dm"
 #include "code\body_ice.dm"
+#include "code\hackfx.dm"
 #include "code\overclock.dm"
 #include "code\reconfig_table.dm"
 #include "code\sources.dm"

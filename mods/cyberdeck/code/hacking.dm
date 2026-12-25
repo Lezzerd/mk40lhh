@@ -125,6 +125,7 @@
 		var/image/I = place(shown_actors, H, H, state, CYBER_LAYER_ACTOR, full ? "#ffc8f6" : CYBER_COLOR_AUGMENTED, glow)
 		I.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 		// лёд вокруг силуэта: цвет -- какой именно, трещины -- сколько осталось
+		sync_hacked(H, keep)
 		var/singleton/cyber_body_ice/ice = H.cyber_ice
 		if (!ice)
 			continue
@@ -182,7 +183,9 @@
 	hack_mark_until = world.time + CYBER_BODY_MARK_TIME
 	var/left = H.hit_body_ice(power * deck.hack_power)
 	cyber_ring(T, ice.color, 1, 5)
-	ice_shards(T, 4, 26)
+	ice_shards(T, 4, 26, ice.color)
+	hack_fx(H, ice.color, 5)
+	H.cyber_show_strike(ice, left)
 	sound_to(src, sound('sound/effects/Glasshit.ogg', volume = 30))
 	ice.warn(H, src)
 	ice.react(src, H)
@@ -287,7 +290,10 @@
 		return
 	deck.heat += A.heat
 	next_hack = world.time + CYBER_HACK_COOLDOWN
+	hack_mark = H
+	hack_mark_until = max(hack_mark_until, world.time + CYBER_BODY_MARK_TIME)
 	cyber_ring(get_turf(H), CYBER_COLOR_LINKED, 2, 5)
+	hack_fx(H, CYBER_COLOR_LINKED, 8)
 	A.act(src, H, O)
 	log_and_message_admins("used [A.name] on the [O.name] of [key_name(H)] from cyberspace.", src, get_turf(H))
 	refresh_view(TRUE)
@@ -352,8 +358,9 @@
 	addtimer(new Callback(src, PROC_REF(cyber_reboot)), time + 1)
 	if (owner)
 		to_chat(owner, SPAN_DANGER("Your [name] goes dead: <b>REMOTE SHUTDOWN</b>."))
-		owner.visible_message(SPAN_WARNING("Sparks spit from \the [owner]'s body as something inside powers down."), null, null, 5)
-		sound_to(owner, sound('sound/machines/BoltsDown.ogg', volume = 40))
+		var/obj/item/organ/external/E = isorgan(src) ? src : owner.get_organ(parent_organ)
+		owner.visible_message(SPAN_WARNING("Static gathers on \the [owner]'s [E ? E.name : "body"], sparks spit out, and something in there powers down on its own."), null, null, 7)
+		owner.cyber_show_shutdown(src, time)
 		cyber_sparks(owner, 3)
 	return time
 
@@ -363,6 +370,7 @@
 	cyber_off_until = 0
 	if (owner)
 		to_chat(owner, SPAN_NOTICE("Your [name] reboots."))
+		owner.cyber_recheck_intrusion()
 
 /obj/item/organ/external/cyber_shutdown()
 	. = ..()
