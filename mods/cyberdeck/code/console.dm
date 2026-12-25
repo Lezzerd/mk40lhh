@@ -82,7 +82,7 @@
 
 
 /// Вывод в консоль: в окно-терминал и в экранную панель. В чат -- только если окно закрыто.
-/mob/observer/cyberspace/proc/console_print(text, col = "#b9c7c2", kind)
+/mob/observer/cyberspace/proc/console_print(text, col = "#a0dce4", kind)
 	console_log += list(list(text, col, kind))
 	while (length(console_log) > CYBER_CONSOLE_HISTORY)
 		console_log.Cut(1, 2)
@@ -142,7 +142,7 @@
 			var/t = (i - start + 1) / max(1, n)                // 1 -- самая свежая
 			var/col = BlendRGB("#0c2633", entry[2], 0.35 + 0.65 * t)
 			lines += cyber_mt("[entry[3] == "cmd" ? "&gt; " : "  "][entry[1]]", col)
-		hud_console_text.maptext = "[cyber_mt("WEB://[uppertext(ckey)] :: TTY0", "#b0305f", 6)]<br>[jointext(lines, "<br>")]"
+		hud_console_text.maptext = "[cyber_mt("WEB://[uppertext(ckey)] :: TTY0", "#d0358a", 6)]<br>[jointext(lines, "<br>")]"
 	for (var/obj/screen/S in hud_console)
 		if (S.alpha != target && !(S.alpha > 0 && target > 0))
 			animate(S, alpha = target, time = target ? 2 : 12)

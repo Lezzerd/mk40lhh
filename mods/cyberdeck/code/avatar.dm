@@ -730,7 +730,7 @@
 
 /mob/observer/cyberspace/proc/cyber_sparks_hud_flash()
 	if (hud_void)
-		animate(hud_void, color = "#cfd8d4", time = 1)
+		animate(hud_void, color = "#88e4e8", time = 1)
 		animate(color = "#ffffff", time = 5)
 	if (hud_glitch)
 		glitch_flash_until = world.time + 10

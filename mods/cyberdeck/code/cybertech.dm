@@ -21,7 +21,7 @@
 #define CYBER_TECH_SEVER_RANGE  3
 #define CYBER_TECH_SEVER_HEAT   35
 #define CYBER_TECH_TRACE_TIME   (5 MINUTES)
-#define CYBER_TECH_COLOR        "#7fb8a4"
+#define CYBER_TECH_COLOR        "#6cd8b8"
 
 /obj/item/organ/internal/augment/active/cyberdeck/tech
 	name = "cybertech deck"

@@ -331,7 +331,7 @@
 		qdel(M)
 		return
 	defusing = M
-	console_print("DEFUSING... hold still for [CYBER_MINE_DEFUSE_TIME / 10]s.", "#c9a24a")
+	console_print("DEFUSING... hold still for [CYBER_MINE_DEFUSE_TIME / 10]s.", "#e6bc46")
 	sound_to(src, sound('sound/machines/click.ogg', volume = 30))
 	addtimer(new Callback(src, PROC_REF(defuse_done), M), CYBER_MINE_DEFUSE_TIME)
 
@@ -357,7 +357,7 @@
 		var/image/R = image(CYBER_RING_ICON, T, "ping")
 		R.plane = CYBER_PLANE_WEB
 		R.layer = CYBER_LAYER_FX
-		R.color = i == 1 ? "#ff2a2a" : "#c9a24a"
+		R.color = i == 1 ? "#ff2a2a" : "#e6bc46"
 		R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		R.transform = CYBER_RING_SCALE(0.2)
 		client.images += R
@@ -379,7 +379,7 @@
 	. = ..()
 	if (!.)
 		return
-	body.color = "#c9a24a"
+	body.color = "#e6bc46"
 	body.icon_state = "tracer"
 	expire = world.time + CYBER_SENTRY_LIFE * 2
 

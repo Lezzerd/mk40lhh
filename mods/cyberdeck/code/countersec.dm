@@ -13,7 +13,7 @@
 #define CYBER_TURN_GAP       (2 SECONDS)     // передышка предателя между ударами
 #define CYBER_TURN_LEASH     2
 #define CYBER_TURN_GRUDGE    (30 SECONDS)    // сколько он ещё охотится, очнувшись
-#define CYBER_TURN_COLOR     "#9db56a"
+#define CYBER_TURN_COLOR     "#86dc7c"
 #define CYBER_ROSETTA_MAX    2
 #define CYBER_GLYPH_DX       12              // от угла клетки шрифта до её середины
 #define CYBER_GLYPH_DY       10

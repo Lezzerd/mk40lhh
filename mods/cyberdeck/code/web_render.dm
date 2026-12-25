@@ -55,7 +55,7 @@
 	icon_state = "dust"
 	plane = CYBER_PLANE_VOID
 	layer = 2
-	color = "#8a9694"
+	color = "#7aa6c0"
 	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 
 /obj/screen/cyber_dust/Initialize()
@@ -140,7 +140,7 @@
 
 /obj/screen/cyber_text/banner/Initialize()
 	. = ..()
-	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE", "#a9b8b2")
+	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE", "#6fd0dc")
 	animate(src, alpha = 205, time = 9, loop = -1)
 	animate(alpha = 255, time = 9)
 

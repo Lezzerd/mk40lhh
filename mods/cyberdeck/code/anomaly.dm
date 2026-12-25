@@ -52,28 +52,28 @@
 /datum/cyber_anomaly/polter
 	name = "POLTERGEIST"
 	state = "ent_polter"
-	color = "#9486a8"
+	color = "#a48ad8"
 	desc = "Doors and lights obey something that is not the crew."
 	cry = 'sound/effects/ghost.ogg'
 
 /datum/cyber_anomaly/leech
 	name = "LEECH"
 	state = "ent_leech"
-	color = "#9db56a"
+	color = "#86dc7c"
 	desc = "It drinks from the power grid and grows."
 	cry = 'sound/hallucinations/growl1.ogg'
 
 /datum/cyber_anomaly/screamer
 	name = "SCREAMER"
 	state = "ent_screamer"
-	color = "#b85a68"
+	color = "#dc6080"
 	desc = "It borrows every speaker it can reach."
 	cry = 'sound/hallucinations/wail.ogg'
 
 /datum/cyber_anomaly/worm
 	name = "WORM"
 	state = "ent_worm"
-	color = "#a89574"
+	color = "#cf9f5c"
 	desc = "Consoles go dark and cameras go blind along its path."
 	cry = 'sound/effects/screech.ogg'
 
@@ -464,7 +464,7 @@
 	I.overlays += label
 	if (A.caged_until > world.time)
 		var/image/K = image(CYBER_ICON, "cage")
-		K.color = "#7fb8a4"
+		K.color = "#6cd8b8"
 		K.appearance_flags = RESET_COLOR
 		K.transform = matrix(1.2, 0, 0, 0, 1.2, 0)
 		I.overlays += K
@@ -568,9 +568,9 @@
 	A.was_caged = TRUE
 	A.redraw()
 	for (var/mob/observer/cyberspace/R in user.web.runners)
-		R.cyber_ring(A.spot, "#7fb8a4", 4, 7)
+		R.cyber_ring(A.spot, "#6cd8b8", 4, 7)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
-	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. SEVER it.", "#7fb8a4")
+	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. SEVER it.", "#6cd8b8")
 
 
 // ---------------------------------------------------------------------------

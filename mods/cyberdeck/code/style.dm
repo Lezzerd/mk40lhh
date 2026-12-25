@@ -45,7 +45,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 				var/ny = (y - 32.5) / 32
 				var/d = clamp((sqrt(nx * nx + ny * ny) - 0.62) / 0.8, 0, 1)
 				if (d > 0)
-					I.DrawBox(rgb(0, 0, 0, round(235 * (d ** 1.3))), x, y)
+					I.DrawBox(rgb(0, 0, 0, round(200 * (d ** 1.3))), x, y)
 		cached = I
 	return cached
 
@@ -115,7 +115,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 /// Полоса помех: раз в несколько секунд пробегает по экрану снизу вверх.
 /obj/screen/cyber_crt/band
 	screen_loc = "CENTER,SOUTH"
-	color = "#b9c7c2"
+	color = "#a0dce4"
 	alpha = 0
 
 /obj/screen/cyber_crt/band/Initialize()
@@ -278,15 +278,15 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		"Foreign service installed. Scheduling removal."),
 	"sweep" = list(
 		"Counting processes. Hold still.",
-		"There is one too many of you.",
-		"Something here is breathing."),
+		"The count is off by one.",
+		"Any process that moves is not mine."),
 	"daemon" = list(
-		"Foreign body located.",
-		"You were never supposed to have a shape here.",
-		"Go and get it."),
+		"Unregistered process located.",
+		"You have no permissions here. None.",
+		"Dispatching a daemon."),
 	"kill" = list(
-		"Isolating the segment. Do not take it personally. You are not a person here.",
-		"Liquidation approved."),
+		"Isolating the segment. Nothing personal. You are not on the list.",
+		"Termination approved."),
 	"denied" = list(
 		"Denied.",
 		"Counter-pulse delivered. Try again. Please."),
@@ -456,9 +456,9 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
 	if (R)
 		R.filters = list(
-			filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#8a1a1a58"),
-			filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#5f8a8a40"),
-			filter(type = "bloom", size = 2, offset = 1, alpha = 60))
+			filter(type = "drop_shadow", x = 1, y = 0, size = 0, offset = 0, color = "#c0287050"),
+			filter(type = "drop_shadow", x = -1, y = 0, size = 0, offset = 0, color = "#20b0c850"),
+			filter(type = "bloom", size = 2, offset = 1, alpha = 105))
 #endif
 	add_lens()
 
@@ -557,8 +557,8 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 // журнал и прогресс. В конце всё вспыхивает и гаснет, шторки открывают Веб.
 // ---------------------------------------------------------------------------
 #define CYBER_LOADING_LAYER (HUD_ABOVE_ITEM_LAYER + 2)
-#define CYBER_LOAD_LILAC    "#c4c8c0"
-#define CYBER_LOAD_CORAL    "#b0705a"
+#define CYBER_LOAD_LILAC    "#d0ccd8"
+#define CYBER_LOAD_CORAL    "#d8805e"
 #define CYBER_LOAD_FULL     "WEST,SOUTH to EAST,NORTH"
 
 /// Статический шум: 4 кадра случайных серых точек, тайлится на весь экран.
@@ -581,9 +581,9 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/global/icon/cached
 	if (!cached)
 		var/icon/I = cyber_blank_icon(32)
-		I.DrawBox(rgb(120, 135, 130, 45), 1, 1, 32, 1)
-		I.DrawBox(rgb(120, 135, 130, 45), 1, 1, 1, 32)
-		I.DrawBox(rgb(190, 60, 50, 170), 1, 1, 2, 2)
+		I.DrawBox(rgb(60, 180, 205, 60), 1, 1, 32, 1)
+		I.DrawBox(rgb(60, 180, 205, 60), 1, 1, 1, 32)
+		I.DrawBox(rgb(205, 190, 235, 185), 1, 1, 2, 2)
 		cached = I
 	return cached
 
@@ -635,7 +635,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	cyber_cover(loading_glitch, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)   // один кадр на весь экран, не мозаикой
 	// разрывы: яркие строки через весь экран
 	loading_tears = list()
-	for (var/col in list("#ffffff", "#a9b8b2", "#b0305f"))
+	for (var/col in list("#ffffff", "#6fd0dc", "#d0358a"))
 		var/obj/screen/cyber_fx/T = loading_layer(cyber_load_tear_icon(), null, 0.4, 0)
 		T.color = col
 		T.blend_mode = BLEND_ADD
@@ -650,7 +650,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	loading_title.screen_loc = "CENTER-7,CENTER-1"
 	loading_title.maptext_width = 15 * world.icon_size
 	loading_title.maptext_height = 80
-	loading_title.maptext = "<center>[cyber_mt("THE WEB", CYBER_LOAD_LILAC, 16)]<br>[cyber_mt("NOTHING HERE WAS MADE FOR YOU", CYBER_LOAD_CORAL, 7)]</center>"
+	loading_title.maptext = "<center>[cyber_mt("THE WEB", CYBER_LOAD_LILAC, 16)]<br>[cyber_mt("UNAUTHORISED ENTRY // YOU ARE ON YOUR OWN", CYBER_LOAD_CORAL, 7)]</center>"
 	loading_title.alpha = 0
 	animate(loading_title, alpha = 255, time = 3)
 	loading_fx += loading_title

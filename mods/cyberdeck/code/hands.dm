@@ -51,20 +51,20 @@
 	aim = "device"
 /singleton/cyber_script/tapeworm
 	hand = "hand_worm"
-	hand_color = "#a3b06a"
+	hand_color = "#acd850"
 	aim = "dir"
 /singleton/cyber_script/backdoor
 	hand = "hand_needle"
-	hand_color = "#c9a24a"
+	hand_color = "#e6bc46"
 	aim = "device"
 /singleton/cyber_script/cryo
 	hand = "hand_cryo"
-	hand_color = "#b9c7c2"
+	hand_color = "#a0dce4"
 /singleton/cyber_script/veil
 	hand = "hand_veil"
-	hand_color = "#9a7fae"
+	hand_color = "#b072d8"
 /singleton/cyber_script/tech
-	hand_color = "#7fb8a4"
+	hand_color = "#6cd8b8"
 /singleton/cyber_script/tech/mend
 	hand = "hand_mend"
 /singleton/cyber_script/tech/scrub
@@ -93,7 +93,7 @@
 	hand_color = CYBER_COLOR_PURGE
 /singleton/cyber_script/sysop_warden
 	hand = "hand_warden"
-	hand_color = "#9db56a"
+	hand_color = "#86dc7c"
 
 /// Скрипт долетел до тайла T. charged -- глиф был заряжен. TRUE, если сработал.
 /singleton/cyber_script/proc/cast(mob/observer/cyberspace/user, turf/T, charged)

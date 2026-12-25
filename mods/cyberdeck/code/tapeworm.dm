@@ -13,7 +13,7 @@
 #define CYBER_WORM_LEASH  4
 #define CYBER_WORM_HEAT   1.7                // за CYBER_TICK; дека за это время остывает на 1
 #define CYBER_WORM_HOLE   (40 SECONDS)
-#define CYBER_WORM_COLOR  "#a3b06a"
+#define CYBER_WORM_COLOR  "#acd850"
 
 /singleton/cyber_script/tapeworm
 	name = "TAPEWORM"

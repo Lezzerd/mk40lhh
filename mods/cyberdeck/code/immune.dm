@@ -61,7 +61,7 @@
 		body.adjustHalLoss(round(heat * 0.4))
 	if (deck.heat >= deck.max_heat)
 		cyber_title("LIQUIDATED", source, CYBER_COLOR_PURGE)
-		jack_out(CYBER_EXIT_FORCED, "[source] burns through the last of your deck. Something that was wearing your shape in there stops moving.")
+		jack_out(CYBER_EXIT_FORCED, "[source] burns through the last of your deck and cuts the link for you.")
 		return
 	console_error("[source]: deck [deck.integrity_percent()]%, heat [round(deck.heat)]/[deck.max_heat].")
 
@@ -260,9 +260,9 @@
 	sentries += W
 	cyber_ring(at, CYBER_COLOR_BREACHED, 4, 8)
 	ice_shards(at, 8, 24)
-	console_error("DAEMON [cyber_bearing(src, at)]. It knows what you are.")
+	console_error("DAEMON [cyber_bearing(src, at)]. It has your signature.")
 	system_voice("daemon", TRUE)
-	sound_to(src, sound('sound/effects/screech.ogg', volume = 25))
+	sound_to(src, sound('sound/machines/sensors/newcontact.ogg', volume = 40))
 
 
 // ---------------------------------------------------------------------------

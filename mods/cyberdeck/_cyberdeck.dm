@@ -144,7 +144,7 @@
 
 // Рыбий глаз и перегрузка восприятия (code/perception.dm)
 #define CYBER_PLANE_LENS        16     // карта искажения, сама на экран не попадает
-#define CYBER_LENS              0.32   // сила рыбьего глаза: 0 -- выключен, больше 0.45 -- укачивает
+#define CYBER_LENS              0.26   // сила рыбьего глаза: 0 -- выключен, больше 0.45 -- укачивает
 
 // Стиль (code/style.dm)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
@@ -185,28 +185,28 @@
 #define CYBER_FORCED_BRAIN_CHANCE    60
 
 // ---------------------------------------------------------------------------
-// Палитра (код красит белые спрайты этими цветами). Сеть бесцветна: кость, пепел, ржавчина.
+// Палитра (код красит белые спрайты этими цветами). Сеть холодная: приглушённый циан, лёд, янтарь.
 // Насыщенный красный -- только угроза, тёплый светлый -- только сам раннер.
 // ---------------------------------------------------------------------------
-#define CYBER_COLOR_FLOOR     "#46504f"
-#define CYBER_COLOR_ICE       "#93a19c"
-#define CYBER_COLOR_ICE_HARD  "#a89574"
-#define CYBER_COLOR_ICE_BLACK "#b0305f"   // лёд крепости данных
+#define CYBER_COLOR_FLOOR     "#2a7488"
+#define CYBER_COLOR_ICE       "#86bccb"
+#define CYBER_COLOR_ICE_HARD  "#cf9f5c"
+#define CYBER_COLOR_ICE_BLACK "#d0358a"   // лёд крепости данных
 #define CYBER_COLOR_MIL       "#ff2b1c"   // военный сегмент: лёд, ядро, охотники
-#define CYBER_COLOR_NODE      "#a9b8b2"
+#define CYBER_COLOR_NODE      "#6fd0dc"
 #define CYBER_COLOR_DEAD      "#5d6b78"
-#define CYBER_COLOR_DETECTED  "#dfe8e0"
+#define CYBER_COLOR_DETECTED  "#c8eef4"
 #define CYBER_COLOR_BREACHED  "#ff3b30"
-#define CYBER_COLOR_LINKED    "#9db56a"
-#define CYBER_COLOR_PROXY     "#c9a24a"
-#define CYBER_COLOR_AUGMENTED "#b5506a"
-#define CYBER_COLOR_PING      "#93b09a"
-#define CYBER_COLOR_AVATAR    "#efe4cf"
+#define CYBER_COLOR_LINKED    "#86dc7c"
+#define CYBER_COLOR_PROXY     "#e6bc46"
+#define CYBER_COLOR_AUGMENTED "#dc48a8"
+#define CYBER_COLOR_PING      "#86d8ac"
+#define CYBER_COLOR_AVATAR    "#f6ecd6"
 #define CYBER_COLOR_ENTRY     "#ffffff"
-#define CYBER_COLOR_PAD       "#8a8296"
+#define CYBER_COLOR_PAD       "#9484c8"
 #define CYBER_COLOR_PURGE     "#ff2a2a"
-#define CYBER_COLOR_VOICE     "#9a7fae"   // голос системы в чате
-#define CYBER_COLOR_FAR       "#070a0b"   // к этому цвету тускнеет лёд у края экрана
+#define CYBER_COLOR_VOICE     "#b072d8"   // голос системы в чате
+#define CYBER_COLOR_FAR       "#07101a"   // к этому цвету тускнеет лёд у края экрана
 
 /singleton/modpack/cyberdeck
 	name = "Кибердека ебать"

@@ -110,7 +110,7 @@
 		if (QDELETED(R) || R.z != z || !isturf(R.loc) || !visible[R.loc] || !body_visible(R))
 			continue
 		keep[R] = TRUE
-		var/image/RI = place(shown_actors, R, R, "body_full", CYBER_LAYER_ACTOR, "#e0cdc4", 255)
+		var/image/RI = place(shown_actors, R, R, "body_full", CYBER_LAYER_ACTOR, "#f0cae0", 255)
 		RI.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
 		if (H == body || !isturf(H.loc) || !visible[H.loc] || !body_visible(H))
@@ -122,7 +122,7 @@
 		var/state = full ? "body_full" : (metal > 3 ? "body_wired" : "body_trace")
 		var/glow = full ? 255 : min(215, 80 + (metal - 1) * 22)
 		keep[H] = TRUE
-		var/image/I = place(shown_actors, H, H, state, CYBER_LAYER_ACTOR, full ? "#e0cdc4" : CYBER_COLOR_AUGMENTED, glow)
+		var/image/I = place(shown_actors, H, H, state, CYBER_LAYER_ACTOR, full ? "#f0cae0" : CYBER_COLOR_AUGMENTED, glow)
 		I.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 		// лёд вокруг силуэта: цвет -- какой именно, трещины -- сколько осталось
 		sync_hacked(H, keep)

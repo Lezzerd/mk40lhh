@@ -4,7 +4,7 @@
 //    (HUD и ЭЛТ-слой не трогает). Мышь о фильтрах не знает, поэтому клики, наведение и броски
 //    пересчитываются по той же формуле: lens_to_web(), обратная -- web_to_lens().
 //  ПЕРЕГРУЗКА (strain, 0..1). Растёт от нагрева, заметности и близости охотников и сбросов:
-//    линза выпячивается, картинку заносит шумом, подписи врут, слышно собственное сердце.
+//    линза чуть выпячивается, появляется шум, подписи сбоят, дека пищит.
 //  ДАМПЫ. Рядом проступают куски чужой памяти -- иногда о самом раннере.
 // Формула: точка экрана r показывает точку сцены r * (1 - S * (1 - |r|^2)), углы экрана = 1.
 // ---------------------------------------------------------------------------
@@ -219,7 +219,7 @@
 /mob/observer/cyberspace/proc/strain_tick()
 	strain += (strain_target() - strain) * 0.3
 	if (lens_on)
-		var/gain = 1 + round(strain * 0.25, 0.05)
+		var/gain = 1 + round(strain * 0.15, 0.05)
 		if (gain != lens_gain)
 			lens_gain = gain
 			var/atom/movable/renderer/scene = GetRenderer(/atom/movable/renderer/scene_group)
@@ -227,15 +227,15 @@
 			if (flt)
 				animate(flt, size = lens_base() * gain, time = 4)
 		petals_follow_lens()
-	var/a = round(5 + 45 * strain * strain, 3)
+	var/a = round(3 + 24 * strain * strain, 3)
 	if (hud_strain && a != strain_alpha)
 		strain_alpha = a
-		animate(hud_strain, alpha = a, color = BlendRGB("#8a9694", CYBER_COLOR_PURGE, strain * 0.6), time = 5)
-	if (strain > 0.55 && world.time >= next_beat)
-		next_beat = world.time + round(22 - 12 * strain)
-		sound_to(src, sound('sound/effects/singlebeat.ogg', volume = round(45 * strain)))
-	if (strain > 0.7 && prob(4))   // мозг на миг теряет картинку
-		lens_kick(1.5, 8)
+		animate(hud_strain, alpha = a, color = BlendRGB("#7aa6c0", CYBER_COLOR_PURGE, strain * 0.6), time = 5)
+	if (strain > 0.55 && world.time >= next_beat)   // дека предупреждает писком, чем хуже, тем чаще
+		next_beat = world.time + round(45 - 25 * strain)
+		sound_to(src, sound('sound/machines/quiet_beep.ogg', volume = round(25 * strain)))
+	if (strain > 0.8 && prob(2))   // мозг на миг теряет картинку
+		lens_kick(1.3, 8)
 		command_flash()
 
 /mob/observer/cyberspace/tick()
@@ -245,7 +245,7 @@
 
 /// Перегруженный глаз читает не то, что написано. Следующее обновление вернёт настоящее.
 /mob/observer/cyberspace/place_label(key, obj/at, text, col, alpha_val)
-	if (strain > 0.45 && prob(5))
+	if (strain > 0.7 && prob(3))
 		text = copytext(uppertext(md5("[text][world.time]")), 1, length(text) + 1)
 	return ..(key, at, text, col, alpha_val)
 
@@ -262,16 +262,16 @@
 		if (1)
 			return "SUBJ [uppertext(H.real_name)]"
 		if (2)
-			return "TYPE meat"
+			return "TYPE external"
 		if (3)
-			return "AGE [H.age] // EXPIRES"
+			return "AGE [H.age] // UNVERIFIED"
 		if (4)
 			return "LOC [uppertext(cyber_area_name(H))]"
 		if (5)
 			return "DMG [round(H.getBruteLoss() + H.getFireLoss())] NEURO [round(H.getBrainLoss())]"
 		if (6)
-			return "OWNER none"
-	return "ACTION pending"
+			return "ACCESS none"
+	return "ACTION under review"
 
 /mob/observer/cyberspace/proc/ambient_dump(turf/T)
 	var/list/lines = list()
@@ -282,7 +282,7 @@
 			line += "[copytext(hex, k * 2 + 1, k * 2 + 3)] "
 		lines += line
 	if (prob(30))
-		lines[rand(1, length(lines))] = "<span style='color: #efe4cf'>[dump_line()]</span>"
+		lines[rand(1, length(lines))] = "<span style='color: #f6ecd6'>[dump_line()]</span>"
 	var/image/I = image(loc = T)
 	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_DECOR
@@ -290,7 +290,7 @@
 	I.maptext_width = 192
 	I.maptext_height = 96
 	I.maptext_x = rand(-60, 0)
-	I.maptext = cyber_mt(jointext(lines, "<br>"), "#7f8a86", 6)
+	I.maptext = cyber_mt(jointext(lines, "<br>"), "#5f98a4", 6)
 	I.alpha = 0
 	client.images += I
 	animate(I, alpha = 170, time = 1)

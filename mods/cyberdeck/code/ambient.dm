@@ -22,7 +22,7 @@
 /// поэтому place() не сбивает анимацию, пока цвет отсека не поменяется.
 /mob/observer/cyberspace/proc/floor_wave(image/I, turf/T, col, alt)
 	var/phase = ((T.x + T.y) * 2) % CYBER_FLOOR_WAVE_PERIOD
-	var/bright = BlendRGB(col, "#dfe8e0", 0.55)
+	var/bright = BlendRGB(col, "#c8eef4", 0.55)
 	var/hold = CYBER_FLOOR_WAVE_PERIOD - 8 - phase   // весь цикл = ровно период: волна не расползается
 	animate(I, color = col, time = phase, loop = -1)
 	animate(color = bright, time = 3, easing = SINE_EASING)
@@ -98,7 +98,7 @@
 	var/dist = rand(4, 8) * world.icon_size
 	var/dx = (dir == EAST) ? dist : ((dir == WEST) ? -dist : 0)
 	var/dy = (dir == NORTH) ? dist : ((dir == SOUTH) ? -dist : 0)
-	var/col = pick("#b9c7c2", "#a59cb0", "#ff9a7a")
+	var/col = pick("#a0dce4", "#c0a8dc", "#ff9a7a")
 	for (var/i = 0 to 2)
 		var/image/P = ambient_image(T, "mote", i ? col : "#ffffff")
 		P.alpha = 0
@@ -114,7 +114,7 @@
 /mob/observer/cyberspace/proc/ambient_rain(turf/T)
 	. = list()
 	for (var/i = 1 to rand(2, 3))
-		var/image/R = ambient_image(T, "line_3", pick("#8d9a96", "#857c98", "#93b09a"))
+		var/image/R = ambient_image(T, "line_3", pick("#70b4c8", "#9080cc", "#86d8ac"))
 		R.pixel_x = rand(-12, 12) + (i - 2) * 10
 		R.pixel_y = 64 + rand(0, 24)
 		R.alpha = 0
@@ -127,7 +127,7 @@
 
 /// Осколок сбоя: дёргается по горизонтали и пропадает.
 /mob/observer/cyberspace/proc/ambient_shard(turf/T)
-	var/image/G = ambient_image(T, "glitch", pick("#b5506a", "#a9b8b2"))
+	var/image/G = ambient_image(T, "glitch", pick("#dc48a8", "#6fd0dc"))
 	G.alpha = 0
 	G.transform = matrix(rand(15, 30) / 10, 0, 0, 0, 0.5, 0)
 	animate(G, alpha = 200, time = 1)
