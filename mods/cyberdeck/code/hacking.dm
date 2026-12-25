@@ -349,9 +349,9 @@
 /obj/item/organ/external/is_usable()
 	return ..() && !cyber_off() && !(parent && parent.cyber_off())
 
-/// Выключить. Возвращает, на сколько.
-/obj/item/organ/proc/cyber_shutdown()
-	var/time = cyber_off_time
+/// Выключить. limit -- вместо обычного срока. Возвращает, на сколько.
+/obj/item/organ/proc/cyber_shutdown(limit)
+	var/time = limit || cyber_off_time
 	if (cyber_oc)
 		time *= 1.5
 	cyber_off_until = world.time + time

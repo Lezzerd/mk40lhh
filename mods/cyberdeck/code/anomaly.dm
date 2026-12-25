@@ -3,6 +3,8 @@
 // никого: появляются на случайной палубе корабля, бродят сквозь стены и ломают технику
 // вокруг себя -- временно, всё восстанавливается. Экипаж узнаёт о них по сбоям и по радио.
 //
+// Охотятся на устройства своего вида и на людей со слабым льдом, размножаются: infestation.dm.
+//
 //  * ПОЛТЕРГЕЙСТ -- хлопает шлюзами и клинит их, мигает светом;
 //  * ПИЯВКА      -- пьёт заряд APC и крепнет от него, иногда роняет питание отсека;
 //  * КРИКУН      -- говорит голосами интеркомов, автоматов и пожарных датчиков;
@@ -101,12 +103,12 @@
 		redraw()
 	if (caged)
 		return
-	if (prob(65))
-		wander(web)
+	prowl(web)
 	touch_runners(web)
 	if (world.time >= next_fault)
 		next_fault = world.time + CYBER_ANOM_FAULT_GAP + rand(0, 30)
 		fault()
+		fed()
 		if (world.time >= next_radio)
 			next_radio = world.time + CYBER_ANOM_RADIO_GAP
 			report()
@@ -120,12 +122,15 @@
 		if (web.anomaly_turf_ok(N) && !web.guards[N])
 			var/turf/old = spot
 			spot = N
-			for (var/mob/observer/cyberspace/R in web.runners)
-				R.glide_anomaly(src, old)
-			var/area/A = N.loc
-			light_apc(A.apc)
+			moved(web, old)
 			return
 		heading = turn(heading, 90)
+
+/datum/cyber_anomaly/proc/moved(singleton/cyber_web/web, turf/old)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.glide_anomaly(src, old)
+	var/area/A = spot.loc
+	light_apc(A.apc)
 
 /// Кнопка антивируса загорается на APC того отсека, где сейчас сущность.
 /datum/cyber_anomaly/proc/light_apc(obj/machinery/power/apc/A)
@@ -207,7 +212,7 @@
 		if (source.deck)
 			source.deck.heat = max(0, source.deck.heat - 40)
 		source.console_print("[name] erased. Its cycles cool your deck.", CYBER_COLOR_LINKED)
-	if (GLOB.global_announcer)
+	if (GLOB.global_announcer && !generation)
 		GLOB.global_announcer.autosay("[name]-class entity erased in [cyber_area_name(spot)]. Equipment is returning to normal.", "Network Watch", "Engineering")
 	QDEL_IN(src, 8)
 
@@ -215,12 +220,17 @@
 // ---------------------------------------------------------------------------
 // Сбои. Всё временное: ничего не ломается насовсем.
 // ---------------------------------------------------------------------------
-/// До count работающих машин типа path рядом с сущностью.
+/// До count работающих машин типа path рядом с сущностью. Добыча -- первой, заражённые не трогает:
+/// погасить их значило бы убить своё гнездо.
 /datum/cyber_anomaly/proc/machines(path, count)
 	. = list()
 	var/list/all = list()
 	for (var/obj/machinery/M in range(CYBER_ANOM_RADIUS, spot))
-		if (istype(M, path) && M.operable())
+		if (!istype(M, path) || M.cyber_nest || !M.operable())
+			continue
+		if (M == prey)
+			. += M
+		else
 			all += M
 	while (length(all) && length(.) < count)
 		. += pick_n_take(all)
@@ -252,12 +262,14 @@
 /datum/cyber_anomaly/leech/fault()
 	var/area/A = spot.loc
 	var/obj/machinery/power/apc/P = A.apc
-	if (!P || !P.operating)
+	if (istype(prey, /obj/machinery/power/apc) && get_dist(spot, prey) <= 1)
+		P = prey
+	if (!P || !P.operating || P.cyber_nest)
 		return
 	var/obj/item/cell/cell = P.get_cell()
 	if (cell && cell.charge > 0)
 		cell.use(min(cell.charge, cell.maxcharge * 0.06))
-		if (prob(25) && hp < CYBER_ANOM_HP + 3)
+		if (prob(25) && hp < max_hp + 3)
 			hp++
 			redraw()
 	cyber_malfunction_fx(P, color)
@@ -448,7 +460,7 @@
 	label.plane = CYBER_PLANE_TEXT
 	label.color = A.color
 	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(label, "[A.name] [A.hp]", 34)
+	cyber_draw_text(label, "[A.name][A.generation ? " SPAWN" : ""] [A.hp]", 34)
 	I.overlays += label
 	if (A.caged_until > world.time)
 		var/image/K = image(CYBER_ICON, "cage")
@@ -459,9 +471,10 @@
 		I.alpha = 160
 		return I
 	// дышит и рвётся по горизонтали, как плохой сигнал
-	animate(I, transform = matrix(1.5, 0, 0, 0, 1.5, 0), alpha = 255, time = 6, loop = -1, easing = SINE_EASING)
-	animate(transform = matrix(1.9, 0, 0, 0, 1.2, 0), alpha = 150, time = 1)
-	animate(transform = matrix(1.25, 0, 0, 0, 1.25, 0), alpha = 220, time = 6, easing = SINE_EASING)
+	var/k = A.generation ? 0.6 : 1   // отродье мельче
+	animate(I, transform = matrix(1.5 * k, 0, 0, 0, 1.5 * k, 0), alpha = 255, time = 6, loop = -1, easing = SINE_EASING)
+	animate(transform = matrix(1.9 * k, 0, 0, 0, 1.2 * k, 0), alpha = 150, time = 1)
+	animate(transform = matrix(1.25 * k, 0, 0, 0, 1.25 * k, 0), alpha = 220, time = 6, easing = SINE_EASING)
 	return I
 
 /datum/cyber_anomaly/proc/redraw()

@@ -208,6 +208,10 @@
 		if (A)
 			A.hurt(1, user)
 			return
+		var/datum/cyber_nest/N = user.web.nearest_nest(get_turf(user), CYBER_TECH_SEVER_RANGE)
+		if (N)
+			N.cure(user)
+			return
 		user.console_error("SEVER: nothing to cut within [CYBER_TECH_SEVER_RANGE] tiles.")
 		return
 	R.deck.heat = min(R.deck.max_heat, R.deck.heat + CYBER_TECH_SEVER_HEAT)

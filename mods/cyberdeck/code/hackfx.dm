@@ -83,7 +83,7 @@
 	qdel(E)
 
 /// Удар по льду: он на миг становится виден всем.
-/mob/living/carbon/human/proc/cyber_show_strike(singleton/cyber_body_ice/shell, left)
+/mob/living/carbon/human/proc/cyber_show_strike(singleton/cyber_body_ice/shell, left, culprit = "someone has hacked them through the network!")
 	var/state = left > 0 ? "body_ice_[clamp(4 - ceil(3 * left / shell.layers), 1, 3)]" : "body_open"
 	var/obj/effect/cyber_intrusion/E = cyber_body_fx(state, shell.color, 1 SECOND)
 	E.alpha = 0
@@ -103,7 +103,7 @@
 		return
 	playsound(T, 'sound/effects/Glassbr3.ogg', 45, TRUE)
 	cyber_sparks(src, 4)
-	visible_message(SPAN_DANGER("The shell of light around \the [src] shatters, and their implants start to stutter: <b>someone has hacked them through the network!</b>"), null, null, 7)
+	visible_message(SPAN_DANGER("The shell of light around \the [src] shatters, and their implants start to stutter: <b>[culprit]</b>"), null, null, 7)
 	cyber_show_intrusion(cyber_ice_open_until - world.time)
 
 /// Короткая судорога.
