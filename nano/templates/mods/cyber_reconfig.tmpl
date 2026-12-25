@@ -1,0 +1,66 @@
+<!-- Кибердека: стол нейрореконфигурации (mods/cyberdeck/code/reconfig_table.dm) -->
+{{if !data.jacked}}
+	<div class="item"><span class="bad">No carrier.</span></div>
+	<div class="item">Connect a datajack to the table.</div>
+{{else}}
+	<h3>ICE disks</h3>
+	{{if data.disks.length}}
+		<table style="width: 100%">
+			{{for data.disks}}
+				<tr>
+					<td style="white-space: nowrap"><b>{{:value.name}}</b> ({{:value.layers}})</td>
+					<td>{{:value.desc}}</td>
+					<td style="white-space: nowrap; width: 110px">
+						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load) ? 'disabled' : null)}}
+						{{:helper.link('', 'eject', {'act' : 'eject', 'slot' : value.slot}, data.busy ? 'disabled' : null)}}
+					</td>
+				</tr>
+			{{/for}}
+		</table>
+	{{else}}
+		<div class="item"><i>no disks inserted</i></div>
+	{{/if}}
+	{{if !data.patient}}
+		<h3>Patient</h3>
+		<div class="item"><span class="average">Nobody is lying on the table.</span></div>
+	{{else}}
+		<h3>{{:data.patient}}</h3>
+		<div class="item">
+			<div class="itemLabel">Implant ICE:</div>
+			<div class="itemContent">
+				{{if data.ice}}
+					{{:data.ice}}, {{:data.ice_left}} / {{:data.ice_max}}
+					{{:helper.link('Wipe', 'trash', {'act' : 'wipe'}, data.busy ? 'disabled' : null)}}
+				{{else}}
+					<span class="bad">none</span>
+				{{/if}}
+			</div>
+		</div>
+		{{if data.load}}
+			<div class="item">
+				<div class="itemLabel">Overclocked:</div>
+				<div class="itemContent"><span class="bad">{{:data.load}}</span>. ICE cannot be written. The body is more fragile, hungrier and prone to glitches.</div>
+			</div>
+		{{/if}}
+		<table style="width: 100%">
+			<tr><th>Hardware</th><th>State</th><th>Overclock</th><th></th></tr>
+			{{for data.parts}}
+				<tr>
+					<td>{{:value.name}}</td>
+					<td>{{if value.off}}<span class="bad">offline</span>{{else}}{{:value.health}}%{{/if}}</td>
+					<td>{{if value.profile}}{{if value.oc}}<span class="average">{{:value.profile}}</span>{{else}}{{:value.profile}}{{/if}}: {{:value.gain}}{{else}}<i>no profile</i>{{/if}}</td>
+					<td style="white-space: nowrap; width: 110px">
+						{{if value.off}}
+							{{:helper.link('Restart', 'power', {'act' : 'boot', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{/if}}
+						{{if value.oc}}
+							{{:helper.link('Restore', 'arrowreturnthick-1-w', {'act' : 'stock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{else value.profile}}
+							{{:helper.link('Overclock', 'signal', {'act' : 'overclock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{/if}}
+					</td>
+				</tr>
+			{{/for}}
+		</table>
+	{{/if}}
+{{/if}}

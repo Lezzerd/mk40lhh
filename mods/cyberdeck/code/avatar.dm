@@ -685,11 +685,7 @@
 		var/sz = CYBER_PROXY_RADIUS * 2 + 1
 		RI.icon = CYBER_RING_ICON
 		RI.transform = CYBER_RING_SCALE(sz)
-	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
-		if (H == body || !isturf(H.loc) || !visible[H.loc] || !cyber_is_augmented(H))
-			continue
-		keep[H] = TRUE
-		place(shown_actors, H, H, "node_aug", CYBER_LAYER_ACTOR, CYBER_COLOR_AUGMENTED, 235)
+	sync_bodies(T0, keep)
 	// другие раннеры видны друг другу
 	for (var/mob/observer/cyberspace/O in web.runners)
 		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > max(view_hx, view_hy) || !visible[O.loc])
@@ -953,7 +949,14 @@
 		else
 			text += " Out of proxy reach."
 	else if (H)
-		text = "Meat with hardware in it."
+		text = "Meat with hardware in it. "
+		if (!H.cyber_ice)
+			text += "No ICE at all."
+		else if (H.body_ice_open())
+			text += "[H.cyber_ice.name]: <b>BREACHED</b>."
+		else
+			text += "[H.cyber_ice.name], [ceil(H.body_ice_left())] layer\s."
+		text += web.proxy_covering(H) ? " In proxy reach." : " Out of proxy reach."
 	else if (ice)
 		text = (ice > 1) ? "Hardened ICE: a dense barrier. Nothing passes and nothing is visible beyond it." : "ICE: a frozen barrier of defensive code. Nothing passes and nothing is visible beyond it."
 	else if (T == entry_turf)

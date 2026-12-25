@@ -113,7 +113,7 @@
 	if (!length(options) || !begin_petals(at))
 		return
 	var/n = length(options)
-	var/radius = 34 + max(0, n - 5) * 7
+	var/radius = 34 + max(0, n - 5) * (labels ? 12 : 7)
 	for (var/i = 1 to n)
 		var/angle = (i - 1) * 360 / n
 		var/key = options[i]
