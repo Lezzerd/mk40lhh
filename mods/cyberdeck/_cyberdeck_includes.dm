@@ -48,4 +48,5 @@
 #include "code\perception.dm"
 #include "code\immune.dm"
 #include "code\targets.dm"
+#include "code\castfx.dm"
 #include "code\loadout.dm"

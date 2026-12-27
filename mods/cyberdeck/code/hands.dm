@@ -1,11 +1,11 @@
 // ---------------------------------------------------------------------------
 // РУКИ РАННЕРА: скрипты применяются мышью, без кнопок и окон.
 //
-//  ОКНА. Каждый скрипт -- программа в своём окне (cyber_windows.dmi): заголовок, а внутри терминал: команда, рисунок знаками, вывод.
-//  Выбранное окно активно, остывающее "не отвечает" и показывает полосу хода.
-//  ОРБИТА. Зажать ЛКМ на своём аватаре: вокруг раскрываются окна скриптов деки и
-//  шнур (выход). Отпустил кнопку -- орбита закрылась. Короткий щелчок её не показывает.
-//  В покое на экране нет ничего.
+//  ГЛИФЫ. Каждый скрипт -- мелкий знак в помехах (cyber_glyphs.dmi). Выбранный разгорается и рвётся,
+//  остывающий осыпан и собирается снизу вверх.
+//  ОРБИТА. Зажать ЛКМ на своём аватаре: из него вылетают знаки скриптов деки и
+//  шнур (выход). Пустых мест нет: орбита сама раздвигается и смыкается по составу деки.
+//  Отпустил кнопку -- орбита закрылась. Короткий щелчок её не показывает. В покое на экране нет ничего.
 //  БРОСОК. Потянуть глиф за пределы орбиты и отпустить над целью. Между аватаром и
 //  глифом тянется нить; замах видят ВСЕ раннеры рядом. Удержать глиф над одним местом
 //  -- он заряжается (charged): BREACH бьёт молотом, у остальных -- см. quirks.dm.
@@ -17,12 +17,12 @@
 //
 // Как скрипт ложится на цель, решает /singleton/cyber_script/proc/cast().
 // ---------------------------------------------------------------------------
-#define CYBER_RING_RADIUS    52      // пикселей от аватара до окон, пока их немного
-#define CYBER_RING_PITCH     50      // меньше этого между окнами нельзя: орбита растёт
-#define CYBER_WIN_SHIFT      -8      // окно 48x48 ставится центром на центр тайла
-#define CYBER_HAND_X         40      // где висит окно взятого скрипта: рядом с аватаром, не на нём
-#define CYBER_HAND_Y         22
-#define CYBER_RING_GRAB      32      // оттянул на столько за орбиту -- глиф сорван
+#define CYBER_RING_RADIUS    32      // пикселей от аватара до глифов, пока их немного
+#define CYBER_RING_PITCH     23      // меньше этого между глифами нельзя: орбита растёт
+#define CYBER_RING_ONE       10      // больше глифов -- второе кольцо
+#define CYBER_HAND_X         24      // где висит глиф взятого скрипта: рядом с аватаром, не на нём
+#define CYBER_HAND_Y         14
+#define CYBER_RING_GRAB      24      // оттянул на столько за орбиту -- глиф сорван
 #define CYBER_RING_DELAY     2       // щелчок короче орбиту не раскрывает
 #define CYBER_SELF_RADIUS    17
 #define CYBER_CHARGE_TIME    12      // сколько держать над одним местом
@@ -151,11 +151,12 @@
 	var/turf/cast_turf
 	var/cast_dir = 0
 
-	var/image/ring_image
-	/// что нарисовано на орбите: без изменений она не перерисовывается, иначе глифы дёргаются
-	var/ring_look
-	/// до этого времени орбита ещё раскрывается
-	var/ring_opens_until = 0
+	/// раскрытая орбита: запись -> image; null -- закрыта
+	var/list/ring_glyphs
+	/// запись -> что для неё уже нарисовано
+	var/list/ring_looks
+	var/image/ring_name
+	var/ring_named
 	var/image/wind_image
 	var/image/thread_image
 	/// клиенты, которые видят замах
@@ -189,9 +190,29 @@
 		. += S
 	. += CYBER_CORD
 
-/// Чем больше скриптов, тем шире орбита: глифы не наползают друг на друга.
+/// Места глифов: запись -> list(px, py). Мест ровно столько, сколько глифов. Больше CYBER_RING_ONE --
+/// два кольца в шахматном порядке: у каждого глифа по-прежнему своё направление от аватара.
+/mob/observer/cyberspace/proc/ring_layout(list/entries)
+	. = list()
+	var/n = length(entries)
+	var/twin = n > CYBER_RING_ONE
+	var/radius = max(CYBER_RING_RADIUS, round((twin ? n / 2 : n) * CYBER_RING_PITCH / 6.28))
+	for (var/i = 1 to n)
+		var/r = radius
+		if (twin && !(i % 2))
+			r += CYBER_RING_PITCH
+		else if (twin && i == n)               // нечётный последний: рядом с первым ему тесно
+			r += CYBER_RING_PITCH * 1.5
+		var/angle = (i - 1) * 360 / n
+		.[entries[i]] = list(round(sin(angle) * r), round(cos(angle) * r))
+
+/// До какого расстояния от аватара тянется орбита.
 /mob/observer/cyberspace/proc/ring_radius()
-	return max(CYBER_RING_RADIUS, round(length(ring_entries()) * CYBER_RING_PITCH / 6.28))
+	. = CYBER_RING_RADIUS
+	var/list/spots = ring_layout(ring_entries())
+	for (var/entry in spots)
+		var/list/spot = spots[entry]
+		. = max(., round(sqrt(spot[1] * spot[1] + spot[2] * spot[2])))
 
 /// Какой глиф орбиты ближе всего к направлению на курсор.
 /mob/observer/cyberspace/proc/ring_pick(list/off)
@@ -200,18 +221,22 @@
 	var/angle = 450 - arctan(off[1], off[2])   // по часовой от севера
 	return entries[round(angle / (360 / n), 1) % n + 1]
 
-/proc/cyber_hand_state(entry, charged = FALSE)
+/// Имя глифа без приставки hand_: под ним лежат состояния в cyber_glyphs.dmi и cyber_cast.dmi.
+/proc/cyber_glyph_name(entry, charged = FALSE)
 	if (entry == CYBER_CORD)
-		return "hand_cord"
+		return "cord"
 	var/singleton/cyber_script/S = entry
-	return (charged && istype(S, /singleton/cyber_script/breach)) ? "hand_hammer" : S.hand
+	return (charged && istype(S, /singleton/cyber_script/breach)) ? "hammer" : copytext(S.hand, 6)
 
-/// Окно программы. active -- окно в фокусе. Скрипту без своего окна достаётся безымянное.
-/proc/cyber_window_state(entry, active = FALSE, charged = FALSE)
-	var/static/list/known = icon_states(CYBER_WINDOW_ICON)
-	. = "win_[copytext(cyber_hand_state(entry, charged), 6)]"
+/// Состояние глифа: в покое, выбранный (active) или остывающий (stage 1..8). Скрипту без своего
+/// глифа достаётся безымянный.
+/proc/cyber_glyph_state(entry, active = FALSE, charged = FALSE, stage = 0)
+	var/static/list/known = icon_states(CYBER_GLYPH_ICON)
+	. = cyber_glyph_name(entry, charged)
 	if (!(. in known))
-		. = "win_script"
+		. = "script"
+	if (stage)
+		return "[.]_[stage]"
 	if (active)
 		. += "_on"
 
@@ -221,78 +246,114 @@
 
 
 // ---------------------------------------------------------------------------
-// Орбита (видит только хозяин)
+// Орбита (видит только хозяин). Каждый глиф -- своя картинка: состав деки сменился или глиф
+// сорвали -- остальные сами съезжаются или раздвигаются
 // ---------------------------------------------------------------------------
 /// Орбита раскрывается не сразу: короткий щелчок по себе ничего не рисует.
 /mob/observer/cyberspace/proc/open_ring(since)
-	if (grip == "press" && grip_since == since && !ring_image && !leaving && !web_suspended)
+	if (grip == "press" && grip_since == since && !ring_glyphs && !leaving && !web_suspended)
 		draw_ring()
 
+/// Привести орбиту к нынешнему составу. Глиф, у которого ничего не изменилось, не трогаем.
 /mob/observer/cyberspace/proc/draw_ring()
 	if (!client)
 		return
 	var/list/entries = ring_entries()
-	var/n = length(entries)
 	var/torn = (grip == "drag")
-	// ступени остывания: 0 -- готов, 1..8 -- собирается
-	var/list/stages = list()
-	for (var/entry in entries)
-		var/singleton/cyber_script/S = entry
-		var/left = istype(S) ? script_ready_at(S) - world.time : 0
-		stages += left > 0 ? clamp(8 - round(8 * left / max(1, S.cooldown)), 1, 8) : 0
-	var/look = "[torn]|[entries.Find(grip_entry)]|[jointext(stages, "")]|[n]"
-	if (ring_image && look == ring_look)
-		return
-	ring_look = look
-	var/opening = !ring_image
+	if (torn)
+		entries -= grip_entry                  // он уже в руке: остальные смыкаются
+	var/list/spots = ring_layout(entries)
+	var/opening = !ring_glyphs
 	if (opening)
-		ring_image = image(loc = src)
-		ring_image.plane = CYBER_PLANE_TEXT      // без свечения: заголовки окон должны читаться
-		ring_image.layer = CYBER_LAYER_FX + 0.2
-		ring_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		ring_image.appearance_flags = RESET_COLOR | RESET_ALPHA
-	else if (world.time < ring_opens_until)
-		animate(ring_image, transform = matrix(), alpha = 255, time = 0)   // не менять состав посреди анимации
-	var/radius = ring_radius()
-	var/list/glyphs = list()
-	for (var/i = 1 to n)
-		var/entry = entries[i]
-		if (torn && entry == grip_entry)
-			continue                       // он уже не на орбите
-		var/angle = (i - 1) * 360 / n
-		var/px = round(sin(angle) * radius)
-		var/py = round(cos(angle) * radius)
-		var/chosen = (entry == grip_entry && !torn)
-		var/image/G = image(CYBER_WINDOW_ICON, cyber_window_state(entry, chosen))
-		G.pixel_x = CYBER_WIN_SHIFT
-		G.pixel_y = CYBER_WIN_SHIFT
-		G.alpha = torn ? 110 : (chosen ? 255 : 225)
-		if (stages[i])
-			G.color = "#9aa0a8"
-			G.overlays += image(CYBER_WINDOW_ICON, "busy_[stages[i]]")
-		// место -- в transform, а не в pixel_x: тогда вся орбита раскрывается из аватара
-		G.transform = matrix(1, 0, px, 0, 1, py)
-		if (chosen)
-			glyphs += G                        // активное окно поверх остальных
-		else
-			glyphs.Insert(1, G)
-	ring_image.overlays = glyphs
-	if (opening)
-		ring_opens_until = world.time + 3
-		ring_image.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
-		ring_image.alpha = 0
-		client.images += ring_image
-		animate(ring_image, transform = matrix(), alpha = 255, time = 2, easing = QUAD_EASING | EASE_OUT)
+		ring_glyphs = list()
+		ring_looks = list()
 		sound_to(src, sound('sound/machines/quiet_beep.ogg', volume = 18))
+	for (var/entry in ring_glyphs.Copy())
+		if (!(entry in spots))
+			drop_ring_glyph(entry, torn && entry == grip_entry)
+	var/i = 0
+	for (var/entry in spots)
+		i++
+		var/list/spot = spots[entry]
+		var/singleton/cyber_script/S = entry
+		// ступени остывания: 0 -- готов, 1..8 -- собирается
+		var/left = istype(S) ? script_ready_at(S) - world.time : 0
+		var/stage = left > 0 ? clamp(8 - round(8 * left / max(1, S.cooldown)), 1, 8) : 0
+		var/chosen = (entry == grip_entry && !torn)
+		var/state = cyber_glyph_state(entry, chosen, FALSE, stage)
+		var/px = spot[1]
+		var/py = spot[2]
+		if (chosen)                            // выбранный подаётся наружу; масштаб сломал бы пиксели
+			var/reach = sqrt(px * px + py * py)
+			px = round(px * (reach + 5) / reach, 1)
+			py = round(py * (reach + 5) / reach, 1)
+		var/fade = torn ? 120 : 255
+		var/look = "[state]|[px]|[py]|[fade]"
+		if (ring_looks[entry] == look)
+			continue
+		var/image/G = ring_glyphs[entry]
+		var/time = 2
+		if (!G)                                // новый глиф вылетает из аватара, на открытии -- по очереди
+			G = image(CYBER_GLYPH_ICON, src, state)
+			G.plane = CYBER_PLANE_TEXT         // без свечения: мелкий знак должен быть чётким
+			G.layer = CYBER_LAYER_FX + 0.2
+			G.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+			G.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
+			G.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
+			G.alpha = 0
+			ring_glyphs[entry] = G
+			client.images += G
+			time = opening ? min(2 + i * 0.4, 5) : 4
+		ring_looks[entry] = look
+		// место -- в transform; прерванная анимация продолжается с того места, где застали
+		animate(G, icon_state = state, transform = matrix(1, 0, px, 0, 1, py), alpha = fade, time = time, easing = QUAD_EASING | EASE_OUT)
+	name_ring(torn ? null : grip_entry)
+
+/// Имя выбранного скрипта -- одна строка под всей орбитой.
+/mob/observer/cyberspace/proc/name_ring(entry)
+	var/singleton/cyber_script/S = entry
+	var/text = istype(S) ? S.name : (entry == CYBER_CORD ? "EXIT" : null)
+	if (!text)
+		if (ring_name)
+			drop_fx_image(ring_name)
+			ring_name = null
+		ring_named = null
+		return
+	if (ring_name && ring_named == entry)
+		return
+	if (!ring_name)
+		ring_name = image(loc = src)
+		ring_name.plane = CYBER_PLANE_TEXT
+		ring_name.layer = CYBER_LAYER_FX + 0.3
+		ring_name.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		ring_name.appearance_flags = RESET_COLOR | RESET_ALPHA
+		client.images += ring_name
+	ring_named = entry
+	ring_name.color = cyber_hand_color(entry)
+	cyber_draw_text(ring_name, text, -(ring_radius() + 7), FALSE)
+
+/// Убрать один глиф: сорванный исчезает сразу, вынутый из деки гаснет на месте.
+/mob/observer/cyberspace/proc/drop_ring_glyph(entry, at_once = FALSE)
+	var/image/G = ring_glyphs[entry]
+	ring_glyphs -= entry
+	ring_looks -= entry
+	if (at_once || !client)
+		drop_fx_image(G)
+		return
+	animate(G, icon_state = cyber_glyph_state(entry, FALSE, FALSE, entry == CYBER_CORD ? 0 : 1), alpha = 0, time = 4)
+	addtimer(new Callback(src, PROC_REF(drop_fx_image), G), 5)
 
 /mob/observer/cyberspace/proc/drop_ring()
-	if (!ring_image)
+	name_ring(null)
+	if (!ring_glyphs)
 		return
-	var/image/I = ring_image
-	ring_image = null
-	if (client)
-		animate(I, transform = matrix(0.2, 0, 0, 0, 0.2, 0), alpha = 0, time = 2)
-		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 3)
+	for (var/entry in ring_glyphs)
+		var/image/G = ring_glyphs[entry]
+		if (client)
+			animate(G, transform = matrix(0.2, 0, 0, 0, 0.2, 0), alpha = 0, time = 2, easing = QUAD_EASING | EASE_IN)
+			addtimer(new Callback(src, PROC_REF(drop_fx_image), G), 3)
+	ring_glyphs = null
+	ring_looks = null
 
 
 // ---------------------------------------------------------------------------
@@ -300,13 +361,13 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/show_windup(entry, px, py, with_thread = TRUE)
 	hide_windup()
-	wind_image = image(CYBER_WINDOW_ICON, src, cyber_window_state(entry, TRUE))
+	wind_image = image(CYBER_GLYPH_ICON, src, cyber_glyph_state(entry, TRUE))
 	wind_image.plane = CYBER_PLANE_TEXT
 	wind_image.layer = CYBER_LAYER_FX + 0.3
 	wind_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	wind_image.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
-	wind_image.pixel_x = px + CYBER_WIN_SHIFT
-	wind_image.pixel_y = py + CYBER_WIN_SHIFT
+	wind_image.pixel_x = px
+	wind_image.pixel_y = py
 	if (with_thread)
 		thread_image = image(CYBER_ICON, src, "thread")
 		thread_image.plane = CYBER_PLANE_WEB
@@ -357,8 +418,8 @@
 	if (!wind_image)
 		return
 	// без animate: между двумя поворотами матрица сминается, и нить отрывается от аватара
-	wind_image.pixel_x = off[1] + CYBER_WIN_SHIFT
-	wind_image.pixel_y = off[2] + CYBER_WIN_SHIFT
+	wind_image.pixel_x = off[1]
+	wind_image.pixel_y = off[2]
 	if (thread_image)
 		thread_image.transform = thread_matrix(off[1], off[2])
 	var/turf/T = offset_turf(off)
@@ -367,17 +428,17 @@
 		hold_since = world.time
 		if (grip_charged)
 			grip_charged = FALSE
-			wind_image.icon_state = cyber_window_state(grip_entry, TRUE)
+			wind_image.icon_state = cyber_glyph_state(grip_entry, TRUE)
 			wind_image.transform = matrix()
 
-/// Глиф зарядился: окно дрожит.
+/// Глиф зарядился: дрожит.
 /mob/observer/cyberspace/proc/charge_windup()
 	grip_charged = TRUE
 	if (!wind_image)
 		return
-	wind_image.icon_state = cyber_window_state(grip_entry, TRUE, TRUE)
-	animate(wind_image, transform = turn(matrix(1.15, 0, 0, 0, 1.15, 0), 4), time = 1, loop = -1)
-	animate(transform = turn(matrix(1.08, 0, 0, 0, 1.08, 0), -4), time = 1)
+	wind_image.icon_state = cyber_glyph_state(grip_entry, TRUE, TRUE)
+	animate(wind_image, transform = turn(matrix(1.4, 0, 0, 0, 1.4, 0), 4), time = 1, loop = -1)
+	animate(transform = turn(matrix(1.25, 0, 0, 0, 1.25, 0), -4), time = 1)
 	for (var/client/C in wind_viewers)
 		sound_to(C, sound('sound/machines/defib_charge.ogg', volume = 20))
 	if (grip_entry == CYBER_CORD)
@@ -516,7 +577,7 @@
 /mob/observer/cyberspace/proc/grip_tick()
 	if (web_suspended)
 		return
-	if (ring_image && world.time >= ring_opens_until)
+	if (ring_glyphs)
 		draw_ring()
 	if (grip == "drag" && !grip_charged && hold_turf && world.time - hold_since >= CYBER_CHARGE_TIME)
 		charge_windup()
@@ -580,13 +641,15 @@
 		drop_grip()
 		put_away()
 		return
+	// цифра -- номер глифа на орбите, пустые гнёзда деки не считаются
+	var/list/order = ring_entries() - CYBER_CORD
 	var/n = (length(key) == 1) ? text2num(key) : null
-	if (!n || n > length(deck.scripts) || !deck.scripts[n])
+	if (!n || n > length(order))
 		return
-	if (hand_entry == deck.scripts[n])
+	if (hand_entry == order[n])
 		put_away()
 	else
-		take_in_hand(deck.scripts[n])
+		take_in_hand(order[n])
 
 /// Короткое слово над аватаром.
 /mob/observer/cyberspace/proc/cyber_float_text(text, col)
@@ -632,17 +695,15 @@
 		land_script(S, T, charged, direction)
 		return
 	var/flight = clamp(round(get_dist(src, T) / 2), 1, 5)
-	var/image/I = image(CYBER_WINDOW_ICON, src.loc, cyber_window_state(S, TRUE, charged))
+	var/image/I = image(CYBER_GLYPH_ICON, src.loc, cyber_glyph_state(S, TRUE, charged))
 	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_FX + 0.3
-	I.pixel_x = CYBER_WIN_SHIFT
-	I.pixel_y = CYBER_WIN_SHIFT
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	for (var/mob/observer/cyberspace/R in onlookers(T) | onlookers(loc))
 		R.client.images += I
 		addtimer(new Callback(R, PROC_REF(drop_fx_image), I), flight + 1)
-	// окно сворачивается в цель
-	animate(I, pixel_x = (T.x - x) * 32 + CYBER_WIN_SHIFT, pixel_y = (T.y - y) * 32 + CYBER_WIN_SHIFT, transform = matrix(0.3, 0, 0, 0, 0.3, 0), time = flight, easing = QUAD_EASING | EASE_IN)
+	// знак ныряет в цель
+	animate(I, pixel_x = (T.x - x) * 32, pixel_y = (T.y - y) * 32, transform = matrix(0.6, 0, 0, 0, 0.6, 0), time = flight, easing = QUAD_EASING | EASE_IN)
 	sound_to(src, sound('sound/weapons/punchmiss.ogg', volume = 20))
 	addtimer(new Callback(src, PROC_REF(land_script), S, T, charged, direction), flight)
 
@@ -661,8 +722,6 @@
 	if (!worked)
 		fizzle_fx(T, S.hand_color)
 		return
-	for (var/mob/observer/cyberspace/R in onlookers(T))
-		R.cyber_ring(T, S.hand_color, 2, 5)
 	after_cast(S, T, charged)
 
 /// Скрипт рассыпался, не найдя цели.
@@ -735,7 +794,7 @@
 #undef CYBER_SELF_RADIUS
 #undef CYBER_CHARGE_TIME
 #undef CYBER_RING_PITCH
-#undef CYBER_WIN_SHIFT
+#undef CYBER_RING_ONE
 #undef CYBER_HAND_X
 #undef CYBER_HAND_Y
 #undef CYBER_RING_DELAY
