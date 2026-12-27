@@ -43,9 +43,6 @@
 /singleton/cyber_script/proc/compiled(atom/at)
 	return new /obj/item/cyber_script_chip(at, type)
 
-/singleton/cyber_script/solntsepek
-	schematic_weight = 3
-
 /singleton/cyber_script/hussar
 	schematic_weight = 3
 

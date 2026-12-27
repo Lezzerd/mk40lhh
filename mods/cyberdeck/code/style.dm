@@ -371,8 +371,6 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 /mob/observer/cyberspace
 	var/obj/screen/cyber_fx/hud_glitchfx      // вспышка глитча при командах консоли
-	var/obj/screen/cyber_cutaway/hud_cutaway  // фоновая картинка под полом
-	var/next_cutaway = 0
 	var/list/loading_fx                       // объекты экрана загрузки
 	var/obj/screen/cyber_fx/text/loading_text
 	var/obj/screen/cyber_fx/text/loading_log
@@ -388,19 +386,13 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	hud_bg.fit(client)
 	client.screen += hud_bg
 #endif
-	hud_cutaway = new
-	hud_cutaway.fit(client)
-	client.screen += hud_cutaway
-	next_cutaway = world.time + CYBER_LOADING_TIME + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
-	animate(hud_cutaway, pixel_x = 10, time = 90, loop = -1, easing = SINE_EASING)   // медленный дрейф
-	animate(pixel_x = -10, time = 90, easing = SINE_EASING)
 	hud_glitchfx = new
 	hud_glitchfx.icon = CYBER_GLITCH_FX_ICON
 	hud_glitchfx.icon_state = "flash"
 	hud_glitchfx.layer = HUD_BASE_LAYER + 0.2
 	hud_glitchfx.blend_mode = BLEND_ADD
 	hud_glitchfx.alpha = 0
-	cyber_cover(hud_glitchfx, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
+	cyber_cover(hud_glitchfx, client, CYBER_GLITCH_FX_W, CYBER_GLITCH_FX_H)
 	client.screen += hud_glitchfx
 	hud_crt = list()
 #if CYBER_CRT
@@ -423,12 +415,10 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		for (var/obj/screen/S in hud_crt)
 			client.screen -= S
 		client.screen -= hud_bg
-		client.screen -= hud_cutaway
 		client.screen -= hud_glitchfx
 		sound_to(src, sound(null, channel = GLOB.cyber_sound_channel))
 	QDEL_NULL_LIST(hud_crt)
 	QDEL_NULL(hud_bg)
-	QDEL_NULL(hud_cutaway)
 	QDEL_NULL(hud_glitchfx)
 
 
@@ -439,10 +429,8 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		S.fit(client)
 	if (hud_bg)
 		hud_bg.fit(client)
-	if (hud_cutaway)
-		hud_cutaway.fit(client)
 	if (hud_glitchfx)
-		cyber_cover(hud_glitchfx, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
+		cyber_cover(hud_glitchfx, client, CYBER_GLITCH_FX_W, CYBER_GLITCH_FX_H)
 
 
 // ---------------------------------------------------------------------------
@@ -497,56 +485,6 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	animate(hud_glitchfx, alpha = 40, time = 1)
 	animate(time = 1)
 	animate(alpha = 0, time = 2)
-
-
-// ---------------------------------------------------------------------------
-// Фон Веба: кадры бегущего чужого кода изредка проступают
-// под полом на 2-3 с -- перебивкой раз в 40-90 с, потом гаснут.
-// ---------------------------------------------------------------------------
-/obj/screen/cyber_cutaway
-	name = ""
-	icon = CYBER_CUTAWAY_ICON
-	icon_state = "bg_code1"
-	plane = CYBER_PLANE_VOID
-	layer = 1.5                      // над пустотой, под пылью и всем Вебом
-	alpha = 0
-	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	appearance_flags = NO_CLIENT_COLOR
-	var/last_view
-
-/obj/screen/cyber_cutaway/Initialize()
-	. = ..()
-	icon_state = pick("bg_code1", "bg_code2")
-
-/obj/screen/cyber_cutaway/proc/fit(client/C)
-	if (!C || C.view == last_view)
-		return
-	last_view = C.view
-	cyber_cover(src, C, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)
-
-/// После экрана загрузки фон пуст: кадры проступают только перебивками.
-/obj/screen/cyber_cutaway/proc/reveal()
-	alpha = 0
-
-/// Перебивка: рывок помех, кадр проступает на 2-3 с и гаснет.
-/obj/screen/cyber_cutaway/proc/flash(state)
-	if (QDELETED(src))
-		return
-	icon_state = state
-	var/hold = rand(15, 30)
-	animate(src, alpha = CYBER_CUTAWAY_ALPHA * 2, time = 1, flags = ANIMATION_PARALLEL)
-	animate(alpha = 20, time = 1)
-	animate(alpha = CYBER_CUTAWAY_ALPHA, time = 3)
-	animate(time = hold)
-	animate(alpha = 40, time = 1)
-	animate(alpha = CYBER_CUTAWAY_ALPHA, time = 1)
-	animate(alpha = 0, time = 6)
-
-/mob/observer/cyberspace/proc/cutaway_tick()
-	if (!hud_cutaway || world.time < next_cutaway)
-		return
-	next_cutaway = world.time + rand(CYBER_CUTAWAY_MIN, CYBER_CUTAWAY_MAX)
-	hud_cutaway.flash(hud_cutaway.icon_state == "bg_code1" ? "bg_code2" : "bg_code1")
 
 
 // ---------------------------------------------------------------------------
@@ -632,7 +570,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	// кадры помех (тайлы 320x180, всплывают ударами глитча)
 	loading_glitch = loading_layer(CYBER_GLITCH_FX_ICON, "flash", 0.3, 0)
 	loading_glitch.blend_mode = BLEND_ADD
-	cyber_cover(loading_glitch, client, CYBER_CUTAWAY_W, CYBER_CUTAWAY_H)   // один кадр на весь экран, не мозаикой
+	cyber_cover(loading_glitch, client, CYBER_GLITCH_FX_W, CYBER_GLITCH_FX_H)   // один кадр на весь экран, не мозаикой
 	// разрывы: яркие строки через весь экран
 	loading_tears = list()
 	for (var/col in list("#ffffff", "#6fd0dc", "#d0358a"))
@@ -776,8 +714,6 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	loading_lines = null
 	if (with_shutters && client && !leaving)
 		cyber_jack_in_fx(client)
-		if (hud_cutaway)
-			hud_cutaway.reveal()
 
 #undef CYBER_LOADING_LAYER
 #undef CYBER_LOAD_LILAC

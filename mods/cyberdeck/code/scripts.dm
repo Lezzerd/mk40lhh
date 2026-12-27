@@ -47,35 +47,6 @@
 	user.do_ping()
 
 
-// SOLNTSEPEK: цифровая ракета. Летит по прямой, пробивает лёд, пока хватает заряда,
-// и аркадно взрывается, ломая лёд вокруг
-/singleton/cyber_script/solntsepek
-	name = "SOLNTSEPEK"
-	desc = "Launches a burning packet missile. It ploughs through ICE along its path until its charge runs dry, then detonates and shatters the ICE around it. Black fortress ICE raises the alarm."
-	glyph = "btn_script"
-	chip_state = "chip"
-	heat = 18
-	cooldown = 5 SECONDS
-	command = "fire"
-	usage = "fire \[north|south|east|west\]"
-
-/singleton/cyber_script/solntsepek/console(mob/observer/cyberspace/user, list/args_list)
-	var/direction = user.dir
-	if (length(args_list))
-		var/word = lowertext(args_list[1])
-		var/static/list/short = list("n" = "north", "s" = "south", "e" = "east", "w" = "west", "up" = "north", "down" = "south", "left" = "west", "right" = "east")
-		if (short[word])
-			word = short[word]
-		direction = text2dir(word)
-	if (!(direction in GLOB.cardinal))
-		user.console_error("Usage: fire \[north|south|east|west\]")
-		return
-	user.run_script(src, null, direction)
-
-/singleton/cyber_script/solntsepek/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.fire_solntsepek(mode)
-
-
 // HUSSAR: защитник. Рубит стражей крепостей и отвлекает их на себя; гибнет от одного удара
 /singleton/cyber_script/hussar
 	name = "HUSSAR"

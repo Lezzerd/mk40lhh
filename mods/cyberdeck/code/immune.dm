@@ -115,10 +115,6 @@
 	expose(18)
 	return ..()
 
-/mob/observer/cyberspace/rocket_explode(image/R, turf/T)
-	. = ..()
-	expose(10)
-
 /mob/observer/cyberspace/status_lines()
 	. = ..()
 	. += "SEEN  [cyber_bar(notice, 100)]"

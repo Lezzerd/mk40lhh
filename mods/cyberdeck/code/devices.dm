@@ -125,7 +125,6 @@
 	node_mode.Cut()   // новые image после возврата должны заново получить режим (мигание/парение)
 	client.screen -= hud_void
 	client.screen -= hud_backdrop
-	client.screen -= hud_cutaway
 	for (var/obj/screen/D in hud_dust)
 		client.screen -= D
 	remove_web_renderers()
@@ -140,7 +139,6 @@
 	add_web_renderers()
 	client.screen += hud_backdrop
 	client.screen += hud_void
-	client.screen += hud_cutaway
 	for (var/obj/screen/D in hud_dust)
 		client.screen += D
 	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)

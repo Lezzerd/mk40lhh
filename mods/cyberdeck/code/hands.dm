@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------------
 // РУКИ РАННЕРА: скрипты применяются мышью, без кнопок и окон.
 //
-//  ОРБИТА. Зажать ЛКМ на своём аватаре: вокруг раскрываются глифы скриптов деки и
+//  ОКНА. Каждый скрипт -- программа в своём окне (cyber_windows.dmi): заголовок, кнопки, глиф внутри.
+//  Выбранное окно активно, остывающее "не отвечает" и показывает полосу хода.
+//  ОРБИТА. Зажать ЛКМ на своём аватаре: вокруг раскрываются окна скриптов деки и
 //  шнур (выход). Отпустил кнопку -- орбита закрылась. Короткий щелчок её не показывает.
 //  В покое на экране нет ничего.
 //  БРОСОК. Потянуть глиф за пределы орбиты и отпустить над целью. Между аватаром и
@@ -15,9 +17,12 @@
 //
 // Как скрипт ложится на цель, решает /singleton/cyber_script/proc/cast().
 // ---------------------------------------------------------------------------
-#define CYBER_RING_RADIUS    48      // пикселей от аватара до глифов, пока их немного
-#define CYBER_RING_PITCH     22      // меньше этого между глифами нельзя: орбита растёт
-#define CYBER_RING_GRAB      28      // оттянул на столько за орбиту -- глиф сорван
+#define CYBER_RING_RADIUS    66      // пикселей от аватара до окон, пока их немного
+#define CYBER_RING_PITCH     64      // меньше этого между окнами нельзя: орбита растёт
+#define CYBER_WIN_SHIFT      -16     // окно 64x64 ставится центром на центр тайла
+#define CYBER_HAND_X         48      // где висит окно взятого скрипта: рядом с аватаром, не на нём
+#define CYBER_HAND_Y         26
+#define CYBER_RING_GRAB      32      // оттянул на столько за орбиту -- глиф сорван
 #define CYBER_RING_DELAY     2       // щелчок короче орбиту не раскрывает
 #define CYBER_SELF_RADIUS    17
 #define CYBER_CHARGE_TIME    12      // сколько держать над одним местом
@@ -34,10 +39,6 @@
 /singleton/cyber_script/ping
 	hand = "hand_ping"
 	hand_color = CYBER_COLOR_PING
-/singleton/cyber_script/solntsepek
-	hand = "hand_rocket"
-	hand_color = "#ffb033"
-	aim = "dir"
 /singleton/cyber_script/hussar
 	hand = "hand_hussar"
 	hand_color = "#fff0b0"
@@ -153,8 +154,6 @@
 	var/image/ring_image
 	/// что нарисовано на орбите: без изменений она не перерисовывается, иначе глифы дёргаются
 	var/ring_look
-	/// подпись выбранного глифа (она не сжимается вместе с орбитой)
-	var/image/ring_tag
 	/// до этого времени орбита ещё раскрывается
 	var/ring_opens_until = 0
 	var/image/wind_image
@@ -207,6 +206,15 @@
 	var/singleton/cyber_script/S = entry
 	return (charged && istype(S, /singleton/cyber_script/breach)) ? "hand_hammer" : S.hand
 
+/// Окно программы. active -- окно в фокусе. Скрипту без своего окна достаётся безымянное.
+/proc/cyber_window_state(entry, active = FALSE, charged = FALSE)
+	var/static/list/known = icon_states(CYBER_WINDOW_ICON)
+	. = "win_[copytext(cyber_hand_state(entry, charged), 6)]"
+	if (!(. in known))
+		. = "win_script"
+	if (active)
+		. += "_on"
+
 /proc/cyber_hand_color(entry)
 	var/singleton/cyber_script/S = entry
 	return istype(S) ? S.hand_color : CYBER_CORD_COLOR
@@ -239,7 +247,7 @@
 	var/opening = !ring_image
 	if (opening)
 		ring_image = image(loc = src)
-		ring_image.plane = CYBER_PLANE_WEB
+		ring_image.plane = CYBER_PLANE_TEXT      // без свечения: заголовки окон должны читаться
 		ring_image.layer = CYBER_LAYER_FX + 0.2
 		ring_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		ring_image.appearance_flags = RESET_COLOR | RESET_ALPHA
@@ -247,7 +255,6 @@
 		animate(ring_image, transform = matrix(), alpha = 255, time = 0)   // не менять состав посреди анимации
 	var/radius = ring_radius()
 	var/list/glyphs = list()
-	ring_tag = null
 	for (var/i = 1 to n)
 		var/entry = entries[i]
 		if (torn && entry == grip_entry)
@@ -255,31 +262,20 @@
 		var/angle = (i - 1) * 360 / n
 		var/px = round(sin(angle) * radius)
 		var/py = round(cos(angle) * radius)
-		var/image/G = image(CYBER_ICON, cyber_hand_state(entry))
-		var/size = 1
-		G.color = cyber_hand_color(entry)
-		G.alpha = torn ? 90 : 200
+		var/chosen = (entry == grip_entry && !torn)
+		var/image/G = image(CYBER_WINDOW_ICON, cyber_window_state(entry, chosen))
+		G.pixel_x = CYBER_WIN_SHIFT
+		G.pixel_y = CYBER_WIN_SHIFT
+		G.alpha = torn ? 110 : (chosen ? 255 : 225)
 		if (stages[i])
-			// остывает: тусклый огрызок собирается обратно в глиф
-			size = 0.4 + 0.06 * stages[i]
-			G.color = CYBER_COLOR_DEAD
-			G.alpha = 70 + 13 * stages[i]
-		if (entry == grip_entry && !torn)
-			size = 1.45
-			G.alpha = 255
-			var/singleton/cyber_script/S = entry
-			var/image/name_tag = image(loc = null)
-			name_tag.plane = CYBER_PLANE_TEXT
-			name_tag.color = G.color
-			name_tag.appearance_flags = RESET_COLOR | RESET_TRANSFORM
-			cyber_draw_text(name_tag, istype(S) ? S.name : "CORD", -10, FALSE)
-			name_tag.pixel_x = px
-			name_tag.pixel_y = py
-			glyphs += name_tag
-			ring_tag = name_tag
+			G.color = "#9aa0a8"
+			G.overlays += image(CYBER_WINDOW_ICON, "busy_[stages[i]]")
 		// место -- в transform, а не в pixel_x: тогда вся орбита раскрывается из аватара
-		G.transform = matrix(size, 0, px, 0, size, py)
-		glyphs += G
+		G.transform = matrix(1, 0, px, 0, 1, py)
+		if (chosen)
+			glyphs += G                        // активное окно поверх остальных
+		else
+			glyphs.Insert(1, G)
 	ring_image.overlays = glyphs
 	if (opening)
 		ring_opens_until = world.time + 3
@@ -294,9 +290,6 @@
 		return
 	var/image/I = ring_image
 	ring_image = null
-	if (ring_tag)
-		I.overlays -= ring_tag
-		ring_tag = null
 	if (client)
 		animate(I, transform = matrix(0.2, 0, 0, 0, 0.2, 0), alpha = 0, time = 2)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 3)
@@ -307,19 +300,18 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/show_windup(entry, px, py, with_thread = TRUE)
 	hide_windup()
-	wind_image = image(CYBER_ICON, src, cyber_hand_state(entry))
-	wind_image.plane = CYBER_PLANE_WEB
+	wind_image = image(CYBER_WINDOW_ICON, src, cyber_window_state(entry, TRUE))
+	wind_image.plane = CYBER_PLANE_TEXT
 	wind_image.layer = CYBER_LAYER_FX + 0.3
-	wind_image.color = cyber_hand_color(entry)
 	wind_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	wind_image.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
-	wind_image.pixel_x = px
-	wind_image.pixel_y = py
+	wind_image.pixel_x = px + CYBER_WIN_SHIFT
+	wind_image.pixel_y = py + CYBER_WIN_SHIFT
 	if (with_thread)
 		thread_image = image(CYBER_ICON, src, "thread")
 		thread_image.plane = CYBER_PLANE_WEB
 		thread_image.layer = CYBER_LAYER_FX + 0.1
-		thread_image.color = wind_image.color
+		thread_image.color = cyber_hand_color(entry)
 		thread_image.alpha = 170
 		thread_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		thread_image.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
@@ -365,8 +357,8 @@
 	if (!wind_image)
 		return
 	// без animate: между двумя поворотами матрица сминается, и нить отрывается от аватара
-	wind_image.pixel_x = off[1]
-	wind_image.pixel_y = off[2]
+	wind_image.pixel_x = off[1] + CYBER_WIN_SHIFT
+	wind_image.pixel_y = off[2] + CYBER_WIN_SHIFT
 	if (thread_image)
 		thread_image.transform = thread_matrix(off[1], off[2])
 	var/turf/T = offset_turf(off)
@@ -375,19 +367,17 @@
 		hold_since = world.time
 		if (grip_charged)
 			grip_charged = FALSE
-			wind_image.icon_state = cyber_hand_state(grip_entry)
-			wind_image.color = cyber_hand_color(grip_entry)
+			wind_image.icon_state = cyber_window_state(grip_entry, TRUE)
 			wind_image.transform = matrix()
 
-/// Глиф зарядился: дрожит и белеет.
+/// Глиф зарядился: окно дрожит.
 /mob/observer/cyberspace/proc/charge_windup()
 	grip_charged = TRUE
 	if (!wind_image)
 		return
-	wind_image.icon_state = cyber_hand_state(grip_entry, TRUE)
-	wind_image.color = "#ffffff"
-	animate(wind_image, transform = turn(matrix(1.5, 0, 0, 0, 1.5, 0), 12), time = 1, loop = -1)
-	animate(transform = turn(matrix(1.35, 0, 0, 0, 1.35, 0), -12), time = 1)
+	wind_image.icon_state = cyber_window_state(grip_entry, TRUE, TRUE)
+	animate(wind_image, transform = turn(matrix(1.15, 0, 0, 0, 1.15, 0), 4), time = 1, loop = -1)
+	animate(transform = turn(matrix(1.08, 0, 0, 0, 1.08, 0), -4), time = 1)
 	for (var/client/C in wind_viewers)
 		sound_to(C, sound('sound/machines/defib_charge.ogg', volume = 20))
 	if (grip_entry == CYBER_CORD)
@@ -520,7 +510,7 @@
 	hide_windup()
 	drop_ring()
 	if (hand_entry)
-		show_windup(hand_entry, 13, 5, FALSE)
+		show_windup(hand_entry, CYBER_HAND_X, CYBER_HAND_Y, FALSE)
 
 /// Раз в CYBER_TICK: заряд, остывание глифов, новые зрители замаха.
 /mob/observer/cyberspace/proc/grip_tick()
@@ -549,7 +539,7 @@
 		return
 	drop_grip()
 	hand_entry = S
-	show_windup(S, 13, 5, FALSE)
+	show_windup(S, CYBER_HAND_X, CYBER_HAND_Y, FALSE)
 	cyber_float_text(S.name, S.hand_color)
 	sound_to(src, sound('sound/machines/click.ogg', volume = 25))
 
@@ -619,7 +609,8 @@
 // Бросок
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/throw_entry(entry, list/off, charged)
-	var/turf/T = offset_turf(off)
+	var/singleton/cyber_script/aimed = entry
+	var/turf/T = (istype(aimed) && aimed.aim == "device") ? snap_turf(off) : offset_turf(off)
 	if (!T || leaving || web_suspended)
 		return
 	if (entry == CYBER_CORD)
@@ -641,15 +632,17 @@
 		land_script(S, T, charged, direction)
 		return
 	var/flight = clamp(round(get_dist(src, T) / 2), 1, 5)
-	var/image/I = image(CYBER_ICON, src.loc, cyber_hand_state(S, charged))
-	I.plane = CYBER_PLANE_WEB
+	var/image/I = image(CYBER_WINDOW_ICON, src.loc, cyber_window_state(S, TRUE, charged))
+	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_FX + 0.3
-	I.color = charged ? "#ffffff" : S.hand_color
+	I.pixel_x = CYBER_WIN_SHIFT
+	I.pixel_y = CYBER_WIN_SHIFT
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	for (var/mob/observer/cyberspace/R in onlookers(T) | onlookers(loc))
 		R.client.images += I
 		addtimer(new Callback(R, PROC_REF(drop_fx_image), I), flight + 1)
-	animate(I, pixel_x = (T.x - x) * 32, pixel_y = (T.y - y) * 32, transform = turn(matrix(0.8, 0, 0, 0, 0.8, 0), 180), time = flight, easing = QUAD_EASING | EASE_IN)
+	// окно сворачивается в цель
+	animate(I, pixel_x = (T.x - x) * 32 + CYBER_WIN_SHIFT, pixel_y = (T.y - y) * 32 + CYBER_WIN_SHIFT, transform = matrix(0.3, 0, 0, 0, 0.3, 0), time = flight, easing = QUAD_EASING | EASE_IN)
 	sound_to(src, sound('sound/weapons/punchmiss.ogg', volume = 20))
 	addtimer(new Callback(src, PROC_REF(land_script), S, T, charged, direction), flight)
 
@@ -742,6 +735,9 @@
 #undef CYBER_SELF_RADIUS
 #undef CYBER_CHARGE_TIME
 #undef CYBER_RING_PITCH
+#undef CYBER_WIN_SHIFT
+#undef CYBER_HAND_X
+#undef CYBER_HAND_Y
 #undef CYBER_RING_DELAY
 #undef CYBER_CORD
 #undef CYBER_CORD_COLOR

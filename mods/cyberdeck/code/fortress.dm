@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------------------
-// КРЕПОСТИ ДАННЫХ, СОЛНЦЕПЁК И ГУСАР.
+// КРЕПОСТИ ДАННЫХ И ГУСАР.
 //
 // У блоков льда есть прочность: обычный -- CYBER_ICE_HP_1 ударов, укреплённый -- _2,
 // чёрный лёд крепости -- _3. Трещины затягиваются, если долго не бить; разбитый лёд
-// нарастает снова. Лёд ломает СОЛНЦЕПЁК (команда FIRE): цифровая ракета пробивает
-// блоки на своём пути, пока хватает заряда, и взрывается, задевая лёд вокруг.
+// нарастает снова. Сейчас лёд проходит только TAPEWORM (tapeworm.dm), он считает по той же
+// прочности. Бить лёд (ice_hit) пока нечем: взлом крепостей перерабатывается.
 //
 // Крепость данных -- кабинет главы отдела (ст. инженер, гл. врач, глава охраны,
 // капитан, научрук). Её периметр (стены, двери, окна) покрыт чёрным льдом.
-// Удар по чёрному льду поднимает тревогу: из ядра выходят стражи (охотятся на
+// Тревогу поднимают мины, ложное ядро и ACCESS: из ядра выходят стражи (охотятся на
 // раннера, жгут деку), по радио отдела проходит сигнал, а информационный техник
 // получает громкое предупреждение (он -- защитник крепостей).
 // ГУСАР (команда HUSSAR) -- защитник раннера: рубит стражей и отвлекает их на себя.
@@ -73,129 +73,8 @@
 
 
 // ---------------------------------------------------------------------------
-// СОЛНЦЕПЁК: цифровая ракета. Летит по прямой, пробивает блоки льда, пока хватает
-// заряда (CYBER_SOLNTSEPEK_POWER ударов), затем взрывается и бьёт лёд вокруг.
+// Эффекты льда
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/fire_solntsepek(direction)
-	var/turf/start = get_turf(src)
-	if (!start || !client)
-		return
-	set_dir(direction)
-	var/image/R = image(CYBER_ICON, start, "beacon")
-	R.plane = CYBER_PLANE_WEB
-	R.layer = CYBER_LAYER_FX
-	R.color = "#f0b03a"
-	R.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	R.transform = matrix(0.7, 0, 0, 0, 0.7, 0)
-	var/image/core = image(CYBER_ICON, "mote")
-	core.color = "#ffffff"
-	R.overlays += core
-	client.images += R
-	animate(R, color = "#ff5a1f", time = 1, loop = -1)
-	animate(color = "#f0b03a", time = 1)
-	sound_to(src, sound('sound/effects/rocket.ogg', volume = 45))
-	cyber_shake(1, 2)
-	rocket_step(R, start, direction, CYBER_SOLNTSEPEK_POWER, CYBER_SOLNTSEPEK_RANGE)
-
-/mob/observer/cyberspace/proc/rocket_step(image/R, turf/at, direction, power, steps_left)
-	if (QDELETED(src) || !client || leaving)
-		return
-	var/turf/N = get_step(at, direction)
-	if (!N || steps_left <= 0 || N.z != at.z || istype(N, /turf/space) || istype(N, /turf/simulated/open))
-		rocket_explode(R, at)
-		return
-	// шаг ракеты и огненный след
-	R.loc = N
-	R.pixel_x = (at.x - N.x) * world.icon_size
-	R.pixel_y = (at.y - N.y) * world.icon_size
-	animate(R, pixel_x = 0, pixel_y = 0, time = 1, flags = ANIMATION_PARALLEL)
-	rocket_trail(at)
-	if (web.ice_level(N))
-		var/datum/cyber_fortress/F = web.fortress_of(N)
-		if (F)
-			F.alarm(src)
-		var/hit = min(power, web.ice_left(N))
-		power -= hit
-		if (web.ice_hit(N, hit))
-			ice_shatter_fx(N)
-			sound_to(src, sound(pick('sound/effects/Glassbr1.ogg', 'sound/effects/Glassbr2.ogg', 'sound/effects/Glassbr3.ogg'), volume = 40))
-			if (power <= 0)
-				rocket_explode(R, N)
-				return
-		else
-			rocket_explode(R, N)
-			return
-	addtimer(new Callback(src, PROC_REF(rocket_step), R, N, direction, power, steps_left - 1), 1)
-
-/mob/observer/cyberspace/proc/rocket_trail(turf/T)
-	var/image/P = image(CYBER_ICON, T, "mote")
-	P.plane = CYBER_PLANE_WEB
-	P.layer = CYBER_LAYER_FX - 0.1
-	P.color = pick("#ff5a1f", "#f0b03a", "#ffffff")
-	P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	P.pixel_x = rand(-4, 4)
-	P.pixel_y = rand(-4, 4)
-	client.images += P
-	animate(P, transform = matrix(2, 0, 0, 0, 2, 0), alpha = 0, time = 6)
-	addtimer(new Callback(src, PROC_REF(drop_fx_image), P), 7)
-
-/// Аркадный взрыв: вспышка, два кольца, искры, тряска; лёд вокруг получает удар.
-/mob/observer/cyberspace/proc/rocket_explode(image/R, turf/T)
-	if (client)
-		client.images -= R
-	if (!client || !T)
-		return
-	for (var/turf/N in range(1, T))
-		if (!web.ice_level(N))
-			continue
-		var/datum/cyber_fortress/F = web.fortress_of(N)
-		if (F)
-			F.alarm(src)
-		if (web.ice_hit(N, CYBER_SOLNTSEPEK_SPLASH))
-			ice_shatter_fx(N)
-		else
-			var/image/I = shown_ice[N]
-			if (I)
-				animate(I, color = "#ffffff", time = 1)
-	// кольца
-	for (var/ring = 1 to 2)
-		var/image/B = image(CYBER_RING_ICON, T, "ping")
-		B.plane = CYBER_PLANE_WEB
-		B.layer = CYBER_LAYER_FX
-		B.color = ring == 1 ? "#f0b03a" : "#ffffff"
-		B.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		B.transform = CYBER_RING_SCALE(0.2)
-		client.images += B
-		var/size = ring == 1 ? 3.5 : 2
-		animate(B, transform = CYBER_RING_SCALE(size), alpha = 0, time = ring == 1 ? 6 : 3, easing = QUAD_EASING | EASE_OUT)
-		addtimer(new Callback(src, PROC_REF(drop_fx_image), B), 7)
-	// вспышка-ядро
-	var/image/C = image(CYBER_ICON, T, "sigil")
-	C.plane = CYBER_PLANE_WEB
-	C.layer = CYBER_LAYER_FX
-	C.color = "#ffffff"
-	C.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	client.images += C
-	animate(C, transform = turn(matrix(2.5, 0, 0, 0, 2.5, 0), 90), color = "#ff5a1f", alpha = 0, time = 5)
-	addtimer(new Callback(src, PROC_REF(drop_fx_image), C), 6)
-	// искры
-	for (var/i = 1 to 16)
-		var/image/S = image(CYBER_ICON, T, pick("mote", "dust"))
-		S.plane = CYBER_PLANE_WEB
-		S.layer = CYBER_LAYER_FX
-		S.color = pick("#f0b03a", "#ff5a1f", "#ffffff")
-		S.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		client.images += S
-		var/ang = i * 22.5 + rand(-8, 8)
-		var/dist = rand(24, 48)
-		animate(S, pixel_x = round(cos(ang) * dist), pixel_y = round(sin(ang) * dist), alpha = 0, time = rand(5, 8), easing = QUAD_EASING | EASE_OUT)
-		addtimer(new Callback(src, PROC_REF(drop_fx_image), S), 9)
-	command_flash()
-	cyber_shake(4, 6)
-	sound_to(src, sound(pick('sound/effects/Explosion1.ogg', 'sound/effects/Explosion2.ogg'), volume = 45))
-	sound_to(src, sound('sound/effects/explosionfar.ogg', volume = 30))
-	refresh_view(TRUE)
-
 /// Разбитый блок гаснет на месте: без разлёта и осколков.
 /mob/observer/cyberspace/proc/ice_shatter_fx(turf/T)
 	var/image/I = shown_ice[T]

@@ -131,23 +131,22 @@
 #define CYBER_PHANTOM_COOLDOWN  (3 MINUTES)
 #define CYBER_PHANTOM_GRACE     (60 SECONDS)    // не раньше, чем через минуту после входа
 
-// Перебивки фона и вспышки команд (code/style.dm)
-#define CYBER_CUTAWAY_ICON      'mods/cyberdeck/icons/cyber_cutaways.dmi'
-#define CYBER_CUTAWAY_W         320
-#define CYBER_CUTAWAY_H         180
-#define CYBER_CUTAWAY_MIN       (40 SECONDS)   // перебивка фоном под полом
-#define CYBER_CUTAWAY_MAX       (90 SECONDS)
-#define CYBER_CUTAWAY_ALPHA     85
+// Вспышки команд (code/style.dm)
 // Кольцо волны отдельной крупной иконкой: тайловый спрайт при растяжении на экран рассыпался на кубики.
 // Масштаб в тайлах задавать только через CYBER_RING_SCALE (иконка крупнее тайла, её надо центрировать).
 #define CYBER_RING_ICON         'mods/cyberdeck/icons/cyber_ring.dmi'
 #define CYBER_RING_SCALE(S)     matrix((S) / 8, 0, -112, 0, (S) / 8, -112)
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
+#define CYBER_GLITCH_FX_W       320
+#define CYBER_GLITCH_FX_H       180
+// Окна программ: скрипты на орбите, в руке и в полёте (hands.dm). 64x64, состояния win_* по имени глифа hand_*
+#define CYBER_WINDOW_ICON       'mods/cyberdeck/icons/cyber_windows.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)
 
 // Рыбий глаз и перегрузка восприятия (code/perception.dm)
 #define CYBER_PLANE_LENS        16     // карта искажения, сама на экран не попадает
-#define CYBER_LENS              0.26   // сила рыбьего глаза: 0 -- выключен, больше 0.45 -- укачивает
+#define CYBER_LENS              0.16   // сила рыбьего глаза у краёв экрана: 0 -- выключен, больше 0.3 -- картинка заворачивается
+#define CYBER_LENS_FLAT         0.8    // до какой доли экрана искажения нет вовсе (1 -- середина края)
 
 // Стиль (code/style.dm)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
@@ -237,11 +236,6 @@
 #define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
 #define CYBER_DEFENDER_JOB      "Information Technician"   // кого будит тревога крепости
 #define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)
-
-// Солнцепёк: цифровая ракета
-#define CYBER_SOLNTSEPEK_POWER  8               // ударов по льду на пути (обычный блок -- 3)
-#define CYBER_SOLNTSEPEK_SPLASH 2               // ударов взрывом по льду вокруг (3x3)
-#define CYBER_SOLNTSEPEK_RANGE  10
 
 // Гусар: защитный скрипт
 #define CYBER_HUSSAR_LIFE       (60 SECONDS)

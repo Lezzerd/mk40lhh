@@ -11,7 +11,7 @@
 //  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
 //
 // Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
-// отсека), QUARANTINE и SEVER кибертехника, ракета раннера (FIRE). Прикоснуться к
+// отсека), QUARANTINE и SEVER кибертехника. Прикоснуться к
 // сущности в Сети -- ожог деки. Убивший сущность раннер остужает деку.
 // ---------------------------------------------------------------------------
 #define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
@@ -425,7 +425,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Раннер: вид, касание, ракета, поиск
+// Раннер: вид, касание, поиск
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
 	var/list/shown_anomalies = list()
@@ -511,20 +511,6 @@
 	for (var/datum/cyber_anomaly/A in web.anomalies)
 		if (A.spot == loc)
 			A.burn(src)
-
-/// Ракета взрывается, наткнувшись на сущность.
-/mob/observer/cyberspace/rocket_step(image/R, turf/at, direction, power, steps_left)
-	for (var/datum/cyber_anomaly/A in web.anomalies)
-		if (!A.dead && A.spot == at)
-			rocket_explode(R, at)
-			return
-	return ..()
-
-/mob/observer/cyberspace/rocket_explode(image/R, turf/T)
-	. = ..()
-	for (var/datum/cyber_anomaly/A in web.anomalies.Copy())
-		if (!A.dead && T && A.spot.z == T.z && get_dist(A.spot, T) <= 1)
-			A.hurt(2, src)
 
 /mob/observer/cyberspace/proc/anomaly_bearings(reach)
 	for (var/datum/cyber_anomaly/A in web.anomalies)

@@ -49,26 +49,21 @@ cord: home if home is under it. else: pull FAR, wait for the shake, let go
   the ones with a cockpit answer only inside your roots
 // only consoles, handhelds and power nodes have a wall worth breaking"}
 
-/singleton/cyber_script/solntsepek
-	source = {"on "fire" n|s|e|w or release(DIRECTION):
-  burn ICE until charge == 0, then burst
-  if ICE is black: they will come
-// red rooms come and go: "crack" DIGITS, "take" N
-// five black rooms. inside: a heart. tty "access", then "run"
-// tty "defuse" exists for a reason. watch your feet"}
-
 /singleton/cyber_script/hussar
 	source = {"on "hussar" or release(SELF):
   ride(60s); foreach hunter: cut()
   dies from one touch. never complains
-// hunters prefer him to you. usually"}
+// hunters prefer him to you. usually
+// red rooms come and go: "crack" DIGITS, "take" N"}
 
 /singleton/cyber_script/tapeworm
 	source = {"on "worm" n|s|e|w or release(DIRECTION):
   assert ICE is adjacent
   eat(one block); leash = 4 tiles; deck gets hot
   hole closes in 40s
-// makes no sound. can be seen. hates antivirus"}
+// makes no sound. can be seen. hates antivirus
+// five black rooms. inside: a heart. tty "access", then "run"
+// tty "defuse" exists for a reason. watch your feet"}
 
 /singleton/cyber_script/backdoor
 	source = {"on "install backdoor" NID or release(DEVICE):

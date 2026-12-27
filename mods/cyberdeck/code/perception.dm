@@ -1,16 +1,19 @@
 // ---------------------------------------------------------------------------
 // ВОСПРИЯТИЕ. Сеть не рисуют для человека: мозг кое-как собирает картинку из сырых данных.
 //  РЫБИЙ ГЛАЗ. Карта искажения лежит на своей плоскости и правит разом всю сцену раннера
-//    (HUD и ЭЛТ-слой не трогает). Мышь о фильтрах не знает, поэтому клики, наведение и броски
-//    пересчитываются по той же формуле: lens_to_web(), обратная -- web_to_lens().
+//    (HUD и ЭЛТ-слой не трогает). Гнёт только края экрана: до CYBER_LENS_FLAT всё стоит ровно там,
+//    где его ловит мышь. У края щелчки и броски пересчитываются по той же формуле: lens_to_web(),
+//    обратная -- web_to_lens().
+//  ПРИЛИПАНИЕ. Щелчок мимо узла, но у самой его кромки, достаётся узлу: snap_turf().
 //  ПЕРЕГРУЗКА (strain, 0..1). Растёт от нагрева, заметности и близости охотников и сбросов:
 //    линза чуть выпячивается, появляется шум, подписи сбоят, дека пищит.
 //  ДАМПЫ. Рядом проступают куски чужой памяти -- иногда о самом раннере.
-// Формула: точка экрана r показывает точку сцены r * (1 - S * (1 - |r|^2)), углы экрана = 1.
+// Формула: точка экрана r показывает точку сцены r * (1 - S * bend(|r|)); середина края = 1, угол = 1.41.
 // ---------------------------------------------------------------------------
 #define CYBER_LENS_TARGET  "*cyber_lens"
 #define CYBER_LENS_FILTER  "cyber_lens"
-#define CYBER_LENS_PEAK    0.5443   // максимум u * (1 - u^2 / 2)
+#define CYBER_LENS_CORNER  1.4142
+#define CYBER_SNAP_EDGE    7        // пикселей от центра тайла: дальше щелчок уже может достаться соседу
 #define CYBER_LENS_COVER   1.2      // карта с запасом: клиент показывает неполные тайлы по краям
 
 /atom/movable/renderer/cyber_lens
@@ -20,6 +23,11 @@
 	render_target_name = CYBER_LENS_TARGET
 	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	renderer_flags = RENDERER_FLAG_OPTIONAL
+
+/// Насколько линза гнёт точку: 0 в рабочей области, плавно до 1 в углу экрана.
+/proc/cyber_lens_bend(u, v)
+	var/t = clamp((sqrt(u * u + v * v) - CYBER_LENS_FLAT) / (CYBER_LENS_CORNER - CYBER_LENS_FLAT), 0, 1)
+	return t * t * (3 - 2 * t)
 
 /// Карта искажения для экрана w x h: красный -- сдвиг по x, зелёный -- по y, 128 -- на месте.
 /proc/cyber_lens_icon(w, h)
@@ -31,7 +39,7 @@
 			for (var/y = 1 to 64)
 				var/u = (x - 32.5) / 32 * CYBER_LENS_COVER
 				var/v = (y - 32.5) / 32 * CYBER_LENS_COVER
-				var/k = 127 * (1 - (u * u + v * v) / 2) / CYBER_LENS_PEAK
+				var/k = 127 * cyber_lens_bend(u, v)
 				I.DrawBox(rgb(clamp(round(128 - u * k, 1), 0, 255), clamp(round(128 + v * k * h / w, 1), 0, 255), 128), x, y)
 		cache[key] = I
 	return cache[key]
@@ -72,7 +80,7 @@
 	var/next_beat = 0
 
 /mob/observer/cyberspace/proc/lens_base()
-	return CYBER_LENS * CYBER_LENS_PEAK * cyber_view_size(client)[1] * world.icon_size / 2
+	return CYBER_LENS * cyber_view_size(client)[1] * world.icon_size / 2
 
 /mob/observer/cyberspace/proc/add_lens()
 	if (!client || hud_strain)
@@ -113,6 +121,7 @@
 	if (!flt)
 		return
 	var/base = lens_base()
+	power = 1 + (power - 1) * 2        // гнутся только края: чтобы удар было видно, он сильнее
 	animate(flt, size = base * lens_gain * power, time = 1)
 	animate(size = base * lens_gain * 0.5, time = 2)
 	animate(size = base * lens_gain * (1 + (power - 1) / 2), time = 2)
@@ -133,9 +142,7 @@
 /// Доля, на которую линза стягивает точку экрана к центру.
 /mob/observer/cyberspace/proc/lens_factor(px, py)
 	var/list/vs = cyber_view_size(client)
-	var/u = px / (vs[1] * 16)
-	var/v = py / (vs[2] * 16)
-	return 1 - CYBER_LENS * lens_gain * (1 - (u * u + v * v) / 2)
+	return 1 - CYBER_LENS * lens_gain * cyber_lens_bend(px / (vs[1] * 16), py / (vs[2] * 16))
 
 /// Что нарисовано под точкой экрана.
 /mob/observer/cyberspace/proc/lens_to_web(px, py)
@@ -156,12 +163,30 @@
 		oy = (oy + py / k) / 2
 	return list(round(ox, 1), round(oy, 1))
 
+/// Есть ли на тайле что нажать.
+/mob/observer/cyberspace/proc/tile_busy(turf/T)
+	return T == loc || length(tile_targets(T)) || web.defense_at(T) || (web.milbase && web.milbase.core && get_dist(T, web.milbase.core) <= 1)
+
+/// Тайл под курсором. На нём пусто, а курсор у самой кромки соседа с узлом -- значит, целились в узел.
+/mob/observer/cyberspace/proc/snap_turf(list/off)
+	var/turf/T = offset_turf(off)
+	if (!T || tile_busy(T))
+		return T
+	var/fx = off[1] - round(off[1], 32)
+	var/fy = off[2] - round(off[2], 32)
+	var/turf/side = abs(fx) >= CYBER_SNAP_EDGE ? get_step(T, fx > 0 ? EAST : WEST) : null
+	var/turf/above = abs(fy) >= CYBER_SNAP_EDGE ? get_step(T, fy > 0 ? NORTH : SOUTH) : null
+	for (var/turf/N in (abs(fx) >= abs(fy) ? list(side, above) : list(above, side)))
+		if (node_at(N) || aug_at(N))
+			return N
+	return T
+
 /// Настоящая цель курсора. Кнопки HUD линза не искажает, они остаются собой.
 /mob/observer/cyberspace/proc/lens_target(atom/object, params)
-	if (!lens_on || web_suspended || !object || (istype(object, /obj/screen) && !istype(object, /obj/screen/click_catcher)))
+	if (leaving || web_suspended || !object || (istype(object, /obj/screen) && !istype(object, /obj/screen/click_catcher)))
 		return object
 	var/list/off = cursor_offset(params)
-	return off ? offset_turf(off) : object
+	return off ? snap_turf(off) : object
 
 /// Те же параметры щелчка, но пиксель внутри тайла -- настоящий.
 /mob/observer/cyberspace/proc/lens_params(params)
@@ -175,7 +200,7 @@
 
 /client/Click(object, location, control, params)
 	var/mob/observer/cyberspace/C = mob
-	if (istype(C) && C.lens_on && !C.web_suspended)
+	if (istype(C) && !C.web_suspended)
 		var/turf/T = C.lens_target(object, params)
 		if (istype(T))
 			return ..(T, T, control, C.lens_params(params))
@@ -302,5 +327,6 @@
 
 #undef CYBER_LENS_TARGET
 #undef CYBER_LENS_FILTER
-#undef CYBER_LENS_PEAK
+#undef CYBER_LENS_CORNER
+#undef CYBER_SNAP_EDGE
 #undef CYBER_LENS_COVER
