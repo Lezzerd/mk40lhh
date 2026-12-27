@@ -33,7 +33,6 @@
 #define CYBER_NEST_STARVE     7              // тактов без питания до гибели гнезда (затмение червя короче)
 #define CYBER_SPAWN_LIFE      (4 MINUTES)
 #define CYBER_SPAWN_HP        2
-#define CYBER_NEST_RADIO_GAP  (60 SECONDS)
 
 /atom/movable
 	/// гнездо сетевой сущности в этом устройстве или человеке
@@ -153,8 +152,6 @@
 	var/mob/living/carbon/human/victim = found
 	if (istype(victim))
 		next_bite = max(next_bite, world.time + CYBER_HUNT_WARN)
-		to_chat(victim, SPAN_DANGER("Your implants prickle. Something in the network has caught your scent, and it is coming closer."))
-		sound_to(victim, sound(cry, volume = 20))
 		victim.cyber_twitch()
 
 /// Ход сущности; зовётся из tick() раз в такт.
@@ -204,7 +201,7 @@
 	if (H.body_ice_left() > 0)
 		var/singleton/cyber_body_ice/shell = H.cyber_ice
 		var/left = H.hit_body_ice(1)
-		H.cyber_show_strike(shell, left, "something in the network has broken into them!")
+		H.cyber_show_strike(shell, left)
 	else
 		var/list/parts = list()
 		for (var/obj/item/organ/O in H.cyber_hardware())
@@ -237,7 +234,6 @@
 			limbs += E
 	if (length(limbs))
 		part = pick(limbs)
-	to_chat(H, SPAN_DANGER("Your [part ? part.name : "body"] stops being yours for a moment."))
 	part?.cyber_shutdown(10 SECONDS)
 	H.make_jittery(60)
 
@@ -249,16 +245,13 @@
 	else
 		H.adjust_nutrition(-25)
 	H.adjust_stamina(-40)
-	to_chat(H, SPAN_DANGER("Something drinks the current straight out of your implants. You feel hollow."))
 	if (hp < max_hp + 3)
 		hp++
 		redraw()
 
 /// Крикун: кричит через импланты хозяина.
 /datum/cyber_anomaly/screamer/gnaw(mob/living/carbon/human/H, obj/item/organ/part)
-	H.audible_message(SPAN_DANGER("Something inside <b>\the [H]</b> screeches, \"[cyber_glitch_text(pick(lines), 8)]\""))
 	playsound(H, pick('sound/hallucinations/i_see_you1.ogg', 'sound/hallucinations/over_here1.ogg', 'sound/hallucinations/turn_around1.ogg'), 50, TRUE)
-	to_chat(H, SPAN_DANGER("It screams from inside your own skull!"))
 	H.adjustEarDamage(2, 4)
 	H.eye_blurry = max(H.eye_blurry, 6)
 	H.set_confused(4)
@@ -267,7 +260,6 @@
 /datum/cyber_anomaly/worm/gnaw(mob/living/carbon/human/H, obj/item/organ/part)
 	if (!part)
 		return
-	to_chat(H, SPAN_DANGER("Something is boring through your [part.name]!"))
 	if (isorgan(part))
 		var/obj/item/organ/external/E = part
 		E.take_external_damage(0, 6)
@@ -282,7 +274,6 @@
 // ---------------------------------------------------------------------------
 /singleton/cyber_web
 	var/list/nests = list()
-	var/next_nest_radio = 0
 
 /// Сбой устроен; рядом с добычей сущность ещё и растёт.
 /datum/cyber_anomaly/proc/fed()
@@ -340,14 +331,7 @@
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.cyber_ring(get_turf(host), color, 4, 8)
 		R.refresh_view(TRUE)
-	var/mob/living/carbon/human/H = host
-	if (istype(H))
-		to_chat(H, SPAN_DANGER("<b>Something has settled in your implants, and it is growing.</b> Get to an antivirus or a reconfiguration table."))
-		sound_to(H, sound('sound/machines/warning-buzzer.ogg', volume = 35))
 	log_and_message_admins("A network entity ([name]) infected \the [host].", null, get_turf(host))
-	if (GLOB.global_announcer && world.time >= web.next_nest_radio)
-		web.next_nest_radio = world.time + CYBER_NEST_RADIO_GAP
-		GLOB.global_announcer.autosay("[name] is replicating: [istype(H) ? "a crew member's implants are" : "\the [host] is"] infected in [cyber_area_name(host)]. Purge it within [CYBER_NEST_TIME / 10] seconds.", "Network Watch", "Engineering")
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_NEST_TICK)
 
 /datum/cyber_nest/Destroy()
@@ -415,10 +399,8 @@
 	var/turf/T = get_turf(host)
 	var/mob/living/carbon/human/H = host
 	if (istype(H))
-		to_chat(H, SPAN_DANGER("Something tears itself out of your implants!"))
 		H.adjustHalLoss(20)
 		H.cyber_twitch()
-	host.visible_message(SPAN_DANGER("Coloured static bursts out of \the [host]!"))
 	playsound(T, 'sound/effects/EMPulse.ogg', 30, TRUE)
 	cyber_sparks(host, 4)
 	var/atom/movable/old_host = host
@@ -435,8 +417,6 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.cyber_ring(T, "#ffffff", 5, 7)
-	if (ishuman(host))
-		to_chat(host, SPAN_NOTICE("The thing in your implants shrivels and goes quiet."))
 	if (source)
 		source.console_print("[name] nest burned out of \the [host].", CYBER_COLOR_LINKED)
 	qdel(src)
@@ -451,7 +431,7 @@
 	A.expire = world.time + CYBER_SPAWN_LIFE
 	A.next_fault = world.time + 5 SECONDS
 	A.next_bite = world.time + 5 SECONDS
-	A.next_radio = world.time + CYBER_NEST_RADIO_GAP
+	A.next_report = world.time + 60 SECONDS
 	anomalies += A
 	var/area/AR = at.loc
 	A.light_apc(AR.apc)
@@ -578,4 +558,3 @@
 #undef CYBER_NEST_STARVE
 #undef CYBER_SPAWN_LIFE
 #undef CYBER_SPAWN_HP
-#undef CYBER_NEST_RADIO_GAP

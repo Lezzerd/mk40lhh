@@ -375,12 +375,6 @@
 	hijack_until = world.time + duration
 	console_print("HIJACKING [web.puppet_nid(M)] ([M.name]): [duration / 10]s. Stay within [CYBER_HIJACK_RANGE] tiles.", CYBER_PUPPET_COLOR)
 	sound_to(src, sound('sound/machines/dotprinter.ogg', volume = 25))
-	if (istype(E))
-		for (var/mob/P in E.pilots)
-			to_chat(P, SPAN_DANGER("<font size=3>!! REMOTE INTRUSION !!</font> Something is climbing into \the [E]'s control bus. Cut the power now or lose the machine."))
-			sound_to(P, sound('sound/ambience/bsd_alarm.ogg', volume = 40))
-	if (ntnet_global)
-		ntnet_global.add_log("Unscheduled remote handshake with [M.name], [cyber_area_name(M)].")
 	refresh_view(TRUE)
 	hijack_step()
 
@@ -910,8 +904,6 @@
 			continue
 		E.cyber_strip_hud(M)
 		M.verbs |= /mob/proc/cyber_cut_link
-		to_chat(M, SPAN_DANGER("<font size=3>CONTROL LOST.</font> The hatch bolts slam shut and the levers go dead. Someone else is driving. Use \"Cut Remote Link\" to rip out the uplink."))
-		sound_to(M, sound('sound/ambience/bsd_alarm.ogg', volume = 45))
 		shake_camera(M, 5, 1)
 
 /// Правая кнопка -- вторая рука, а не меню: повторяем, когда клиент уже точно пересел.
@@ -943,8 +935,6 @@
 	for (var/mob/M in pilots)
 		M.verbs -= /mob/proc/cyber_cut_link
 		cyber_restore_hud(M)
-		to_chat(M, SPAN_NOTICE("<b>The controls are yours again.</b>"))
-		sound_to(M, sound('sound/mecha/nominal.ogg', volume = 40))
 	if (!QDELETED(src))
 		update_icon()
 
@@ -992,7 +982,7 @@
 
 /mob/living/exosuit/ClickOn(atom/A, params, mob/user)
 	if (cyber_locked(user))
-		to_chat(user, SPAN_WARNING("The controls do not respond."))
+		to_chat(user, SPAN_WARNING("The controls do not respond. (Use the \"Cut Remote Link\" verb.)"))
 		return
 	if (user && user == cyber_link && !cyber_aim_hand(A, params2list(params)))
 		return

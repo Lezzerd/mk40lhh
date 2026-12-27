@@ -176,11 +176,8 @@
 	active_until = world.time + CYBER_BACKDOOR_TIME
 	deck.heat = min(deck.max_heat, deck.heat + 5)
 	sign = new (T, src, H)
-	playsound(T, 'sound/machines/quiet_beep.ogg', 25, FALSE)
 	sound_to(H, sound('sound/machines/triple_beep.ogg', volume = 35))
 	to_chat(H, "<span style='color: [CYBER_BACKDOOR_COLOR]; font-family: monospace;'><b>BACKDOOR OPEN</b> :: [target.name] :: [CYBER_BACKDOOR_TIME / 10]s</span>")
-	if (ntnet_global)
-		ntnet_global.add_log("Unregistered service answered on [target.name], [cyber_area_name(target)].")
 	addtimer(new Callback(src, PROC_REF(burn_out)), CYBER_BACKDOOR_TIME)
 	open_menu(H)
 

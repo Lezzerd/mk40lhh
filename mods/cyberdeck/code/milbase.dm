@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // ВОЕННЫЕ СЕГМЕНТЫ. "Сьерра" -- бывший военный корабль, и в её сети ещё всплывают
-// архивы флота ЦПСС и "Гефеста". Сегмент возникает сам, в случайном месте палубы, где
-// есть раннеры, и живёт CYBER_MIL_LIFE. Потом он стирает себя вместе с добычей.
+// архивы флота ЦПСС: только на палубах корабля, на выездах их нет. Хранилища "Гефеста"
+// (faction = "HEPH") сами пока не появляются. Сегмент возникает в случайном месте палубы,
+// где есть раннеры, и живёт CYBER_MIL_LIFE. Потом он стирает себя вместе с добычей.
 //
 //  1. ПЕРИМЕТР -- квадрат 7x7 из военного льда (уровень 4, крепче чёрного). TAPEWORM
 //     прогрызает его долго, DECRYPT кибертехника открывает проход сразу.
@@ -192,7 +193,8 @@
 	interior = site["inside"]
 	ring = site["ring"]
 	expire = world.time + CYBER_MIL_LIFE
-	faction = pick("FLEET", "HEPH")
+	// "Гефест" из свободного спавна убран: его чертежи (faction = "HEPH") ждут своего места
+	faction = "FLEET"
 	name = (faction == "FLEET") ? "SCG FLEET ARCHIVE" : "HEPHAESTUS WEAPONS VAULT"
 	for (var/turf/T in ring)
 		web.guards[T] = 4
@@ -328,7 +330,14 @@
 		return
 	if (world.time < next_milbase)
 		return
-	var/mob/observer/cyberspace/lucky = pick(runners)
+	// архивы лежат в сети самого корабля: раннер на выезде их не разбудит
+	var/list/aboard = list()
+	for (var/mob/observer/cyberspace/R in runners)
+		if (R.z in GLOB.using_map.station_levels)
+			aboard += R
+	if (!length(aboard))
+		return
+	var/mob/observer/cyberspace/lucky = pick(aboard)
 	if (!spawn_milbase(lucky.z))
 		next_milbase = world.time + 1 MINUTES   // места не нашлось -- попробуем позже
 
@@ -357,11 +366,6 @@
 	milbase = M
 	for (var/mob/observer/cyberspace/R in runners)
 		R.milbase_reveal(M)
-	// инфотехники в реальности: спокойное уведомление, без сирены
-	for (var/mob/M2 in GLOB.player_list)
-		if (M2.mind && M2.mind.assigned_role == CYBER_DEFENDER_JOB && !istype(M2, /mob/observer/cyberspace))
-			to_chat(M2, "<span style='font-size: 115%; color: [CYBER_COLOR_MIL];'><b>NETWORK WATCH:</b> an unregistered military segment has surfaced in the ship's network near [cyber_area_name(center)]. It will erase itself in [CYBER_MIL_LIFE / (1 MINUTE)] minutes.</span>")
-			sound_to(M2, sound('sound/ambience/signal.ogg', volume = 25))
 	log_and_message_admins("A military data segment surfaced in cyberspace ([M.name]).", null, center)
 	return M
 

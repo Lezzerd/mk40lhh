@@ -95,9 +95,11 @@
 /datum/cyber_defense/proc/tell_owner(text)
 	if (!placed_by)
 		return
-	for (var/mob/M in GLOB.player_list)
-		if (M.ckey == placed_by)
-			to_chat(M, SPAN_NOTICE("<b>SYSOP:</b> [text]"))
+	// хозяин ловушки узнаёт о ней, только пока сам в Сети
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R.ckey == placed_by)
+			R.console_print("SYSOP: [text]", CYBER_COLOR_LINKED)
 
 /datum/cyber_defense/tar
 	name = "tar code"

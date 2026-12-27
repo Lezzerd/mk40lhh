@@ -10,8 +10,7 @@
 //  - кнопка на APC, взломанном нетраннером (на нём стоит прокси), нажатая другим
 //    игроком: зона = весь отсек (area) этого APC.
 //
-// Перед сбросом CYBER_PURGE_WARNING предупреждения: в мире -- мигающий красный маяк
-// на источнике, гудок и сообщение; в Вебе -- пульсирующая красная зона, мигающая
+// Перед сбросом CYBER_PURGE_WARNING предупреждения -- только в Вебе: пульсирующая красная зона, мигающая
 // плашка с отсчётом и вспышка экрана у тех, кого накроет.
 // ---------------------------------------------------------------------------
 /datum/cyber_purge
@@ -20,7 +19,6 @@
 	var/list/turfs = list()
 	var/fire_at = 0
 	var/label = "antivirus"
-	var/obj/effect/cyber_purge_warning/warning
 
 /datum/cyber_purge/New(atom/new_source, list/zone, new_label)
 	..()
@@ -32,7 +30,6 @@
 	fire_at = world.time + CYBER_PURGE_WARNING
 
 /datum/cyber_purge/Destroy()
-	QDEL_NULL(warning)
 	source = null
 	turfs = null
 	return ..()
@@ -54,11 +51,6 @@
 
 /// Предупреждение перед сбросом.
 /datum/cyber_purge/proc/warn(singleton/cyber_web/web)
-	var/turf/ST = get_turf(source)
-	if (ST)
-		warning = new (ST)
-		playsound(ST, 'sound/machines/warning-buzzer.ogg', 60, TRUE)
-		source.visible_message(SPAN_DANGER("\The [source] blares: \"ANTIVIRUS SWEEP ARMED. PURGE IN [CYBER_PURGE_WARNING / 10] SECONDS.\""))
 	for (var/mob/observer/cyberspace/C in web.runners)
 		if (C.leaving)
 			continue
@@ -113,7 +105,6 @@
 	var/atom/S = P.source
 	if (S && !QDELETED(S))
 		cyber_sparks(S, 4)
-		S.visible_message(SPAN_WARNING("\The [S] emits a sharp electronic shriek as the antivirus purge sweeps the network."))
 	for (var/mob/observer/cyberspace/C in runners)
 		C.refresh_view(TRUE)   // снять красную зону у оставшихся
 	qdel(P)

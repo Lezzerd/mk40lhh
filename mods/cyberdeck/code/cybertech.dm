@@ -165,7 +165,7 @@
 
 /singleton/cyber_script/tech/trace
 	name = "TRACE"
-	desc = "Cybertech only. Locks onto the nearest foreign runner: their body shows up in NETSTAT for five minutes and Security gets the location."
+	desc = "Cybertech only. Locks onto the nearest foreign runner: their body shows up in NETSTAT for five minutes."
 	heat = 15
 	cooldown = 30 SECONDS
 	command = "trace"
@@ -178,11 +178,9 @@
 		return
 	R.traced_until = world.time + CYBER_TECH_TRACE_TIME
 	var/where = R.body ? cyber_area_name(R.body) : (R.entry_apc ? cyber_area_name(R.entry_apc) : "unknown")
-	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"]. Security alerted.", CYBER_COLOR_PURGE)
-	R.console_error("TRACE: a cybertech has locked onto your link. Security knows where your body is.")
+	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"].", CYBER_COLOR_PURGE)
+	R.console_error("TRACE: a cybertech has locked onto your link. They know where your body is.")
 	sound_to(R, sound('sound/machines/warning-buzzer.ogg', volume = 25))
-	if (GLOB.global_announcer)
-		GLOB.global_announcer.autosay("Network watch: an unauthorized neural link has been traced to [where].", "Network Watch", "Security")
 	log_and_message_admins("traced a netrunner ([key_name(R)]) to [where] with a cybertech deck.", user)
 
 

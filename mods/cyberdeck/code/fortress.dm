@@ -114,7 +114,6 @@
 /datum/cyber_fortress
 	var/name = "data fortress"
 	var/dept
-	var/radio_channel
 	var/color = CYBER_COLOR_ICE_BLACK
 	/// Путь кабинета СТРОКОЙ: на картах, где его нет, мод обязан собираться, крепости просто не будет
 	var/area_type
@@ -122,41 +121,35 @@
 	var/turf/core
 	/// "\ref раннера" -> время, до которого тревога по нему не повторяется
 	var/list/alarmed = list()
-	var/next_radio = 0
 	var/next_tech_warning = 0
 
 /datum/cyber_fortress/engineering
 	name = "ENGINEERING FORTRESS"
 	dept = "ENG"
-	radio_channel = "Engineering"
 	color = "#cf9f5c"
 	area_type = "/area/crew_quarters/heads/office/ce"
 
 /datum/cyber_fortress/medical
 	name = "MEDICAL FORTRESS"
 	dept = "MED"
-	radio_channel = "Medical"
 	color = "#86d8ac"
 	area_type = "/area/crew_quarters/heads/office/cmo"
 
 /datum/cyber_fortress/security
 	name = "SECURITY FORTRESS"
 	dept = "SEC"
-	radio_channel = "Security"
 	color = "#ff3b30"
 	area_type = "/area/crew_quarters/heads/office/hos"
 
 /datum/cyber_fortress/command
 	name = "COMMAND FORTRESS"
 	dept = "CMD"
-	radio_channel = "Command"
 	color = "#5aa7ff"
 	area_type = "/area/crew_quarters/heads/office/captain"
 
 /datum/cyber_fortress/science
 	name = "SCIENCE FORTRESS"
 	dept = "SCI"
-	radio_channel = "Science"
 	color = "#b072d8"
 	area_type = "/area/crew_quarters/heads/office/rd"
 
@@ -213,7 +206,7 @@
 	web.fortress_turfs[core] = src
 	return TRUE
 
-/// Тревога: стражи против раннера, сигнал по радио отдела и громкое предупреждение инфотехнику.
+/// Тревога: стражи против раннера и предупреждение защитникам, которые сейчас в Сети.
 /datum/cyber_fortress/proc/alarm(mob/observer/cyberspace/runner)
 	var/key = "\ref[runner]"
 	if (alarmed[key] > world.time)
@@ -225,22 +218,18 @@
 	for (var/i = 1 to CYBER_FORTRESS_SENTRIES)
 		runner.spawn_sentry(src)
 	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? cyber_area_name(runner.entry_apc) : "an unknown compartment"].")
-	if (world.time >= next_radio && GLOB.global_announcer)
-		next_radio = world.time + 2 MINUTES
-		GLOB.global_announcer.autosay("Warning: unauthorized neural intrusion into the [lowertext(name)]. Ice integrity compromised.", "Data Fortress Warden", radio_channel)
 
-/// Громкое предупреждение всем информационным техникам (защитникам крепостей).
+/// Предупреждение кибертехникам и сисопу, если они сейчас в Сети. В реальный мир ничего не уходит.
 /datum/cyber_fortress/proc/warn_technicians(headline, details, force = FALSE)
 	if (!force && world.time < next_tech_warning)
 		return
 	next_tech_warning = world.time + CYBER_TECH_WARN_COOLDOWN
-	for (var/mob/M in GLOB.player_list)
-		if (!M.mind || M.mind.assigned_role != CYBER_DEFENDER_JOB)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R.leaving || !R.is_cybertech())
 			continue
-		to_chat(M, "<span style='font-size: 175%; color: [CYBER_COLOR_ICE_BLACK];'><b>!! DATA FORTRESS ALERT: [headline] !!</b></span>")
-		to_chat(M, "<span style='font-size: 115%; color: [color];'><b>[details]</b></span>")
-		sound_to(M, sound('sound/effects/siren.ogg', volume = 50))
-		sound_to(M, sound('sound/misc/notice1.ogg', volume = 60))
+		R.console_print("!! [headline] !! [details]", color)
+		sound_to(R, sound('sound/misc/notice1.ogg', volume = 50))
 
 /// Операции корневого доступа. Пока пусто: список действий в разработке.
 /datum/cyber_fortress/proc/operations()

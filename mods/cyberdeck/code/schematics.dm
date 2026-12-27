@@ -506,8 +506,6 @@
 	if (H)
 		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace;'><b>COMPILING [S.name]</b> :: [S.schematic_power] TFLOPS :: [CYBER_COMPILE_TIME / 10]s</span>")
 		playsound(H, 'sound/machines/quiet_double_beep.ogg', 30, FALSE)
-	if (ntnet_global)
-		ntnet_global.add_log_with_ids_check("Distributed computation detected across [length(bots())] terminal\s. Probable botnet.")
 	addtimer(new Callback(src, PROC_REF(compile_step)), CYBER_COMPILE_STEP)
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/bots()

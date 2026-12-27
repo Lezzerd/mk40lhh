@@ -59,17 +59,14 @@
 /singleton/cyber_body_ice/proc/react(mob/observer/cyberspace/runner, mob/living/carbon/human/H)
 	runner.deck.heat = min(runner.deck.max_heat, runner.deck.heat + heat)
 
+/// Лёд заметил взлом. Носитель об этом не узнаёт.
 /singleton/cyber_body_ice/proc/warn(mob/living/carbon/human/H, mob/observer/cyberspace/runner)
-	if (world.time < H.cyber_ice_warned)
-		return
-	H.cyber_ice_warned = world.time + CYBER_BODY_WARN_GAP
-	to_chat(H, SPAN_WARNING("Cold needles behind your eyes: something is chipping at your [name]."))
-	sound_to(H, sound('sound/machines/triple_beep.ogg', volume = 25))
+	return
 
-/// Корпоративный: выдаёт раннера -- носителю и журналу NTNet.
+/// Корпоративный: пеленгует раннера -- его тело видно в NETSTAT, как после TRACE.
 /singleton/cyber_body_ice/corporate
 	name = "CORPORATE ICE"
-	desc = "Traces the intrusion back to where the intruder is plugged in and reports it."
+	desc = "Traces the intrusion back to where the intruder is plugged in and leaves the address in NETSTAT."
 	color = CYBER_COLOR_ICE_HARD
 	layers = 3
 	heat = 6
@@ -77,12 +74,9 @@
 /singleton/cyber_body_ice/corporate/warn(mob/living/carbon/human/H, mob/observer/cyberspace/runner)
 	if (world.time < H.cyber_ice_warned)
 		return
-	..()
-	var/turf/T = get_turf(runner.body)
-	to_chat(H, SPAN_DANGER("<b>TRACE:</b> the intruder is plugged in at [T ? cyber_area_name(T) : "an unknown location"]."))
-	if (ntnet_global)
-		ntnet_global.add_log_with_ids_check("Implant intrusion traced to [T ? cyber_area_name(T) : "an unknown location"].")
-	runner.console_error("CORPORATE ICE: trace complete. They know where your body is.")
+	H.cyber_ice_warned = world.time + CYBER_BODY_WARN_GAP
+	runner.traced_until = max(runner.traced_until, world.time + 5 MINUTES)
+	runner.console_error("CORPORATE ICE: trace complete. Your body shows up in NETSTAT for five minutes.")
 
 /// Чёрный: жжёт деку и мозг.
 /singleton/cyber_body_ice/black

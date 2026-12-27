@@ -7,7 +7,6 @@
 //  то же говорит осмотр. Кто именно взламывает, снаружи не видно.
 // ---------------------------------------------------------------------------
 #define CYBER_INTRUSION_STEP   (2 SECONDS)
-#define CYBER_INTRUSION_TELL   (8 SECONDS)    // не чаще: сообщение окружающим про удары
 
 /// Где на спрайте человека находится орган: list(x, y) от центра тайла.
 /proc/cyber_body_spot(tag)
@@ -58,7 +57,6 @@
 	/// до какого времени тело показывает, что в нём хозяйничают через сеть
 	var/cyber_intruded_until = 0
 	var/obj/effect/cyber_intrusion/cyber_intrusion
-	var/cyber_intrusion_told = 0
 
 /mob/living/carbon/human/Destroy()
 	cyber_drop_fx(cyber_intrusion)
@@ -83,7 +81,7 @@
 	qdel(E)
 
 /// Удар по льду: он на миг становится виден всем.
-/mob/living/carbon/human/proc/cyber_show_strike(singleton/cyber_body_ice/shell, left, culprit = "someone has hacked them through the network!")
+/mob/living/carbon/human/proc/cyber_show_strike(singleton/cyber_body_ice/shell, left)
 	var/state = left > 0 ? "body_ice_[clamp(4 - ceil(3 * left / shell.layers), 1, 3)]" : "body_open"
 	var/obj/effect/cyber_intrusion/E = cyber_body_fx(state, shell.color, 1 SECOND)
 	E.alpha = 0
@@ -97,13 +95,9 @@
 	var/turf/T = get_turf(src)
 	if (left > 0)
 		playsound(T, 'sound/effects/Glasshit.ogg', 25, TRUE)
-		if (world.time >= cyber_intrusion_told)
-			cyber_intrusion_told = world.time + CYBER_INTRUSION_TELL
-			visible_message(SPAN_WARNING("A shell of cold light flares around \the [src] and cracks. Nobody is touching them."), null, null, 7)
 		return
 	playsound(T, 'sound/effects/Glassbr3.ogg', 45, TRUE)
 	cyber_sparks(src, 4)
-	visible_message(SPAN_DANGER("The shell of light around \the [src] shatters, and their implants start to stutter: <b>[culprit]</b>"), null, null, 7)
 	cyber_show_intrusion(cyber_ice_open_until - world.time)
 
 /// Короткая судорога.
@@ -268,4 +262,3 @@
 		cyber_draw_text(C, text, 36, FALSE)
 
 #undef CYBER_INTRUSION_STEP
-#undef CYBER_INTRUSION_TELL

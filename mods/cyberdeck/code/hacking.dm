@@ -357,9 +357,6 @@
 	cyber_off_until = world.time + time
 	addtimer(new Callback(src, PROC_REF(cyber_reboot)), time + 1)
 	if (owner)
-		to_chat(owner, SPAN_DANGER("Your [name] goes dead: <b>REMOTE SHUTDOWN</b>."))
-		var/obj/item/organ/external/E = isorgan(src) ? src : owner.get_organ(parent_organ)
-		owner.visible_message(SPAN_WARNING("Static gathers on \the [owner]'s [E ? E.name : "body"], sparks spit out, and something in there powers down on its own."), null, null, 7)
 		owner.cyber_show_shutdown(src, time)
 		cyber_sparks(owner, 3)
 	return time
@@ -369,7 +366,6 @@
 		return
 	cyber_off_until = 0
 	if (owner)
-		to_chat(owner, SPAN_NOTICE("Your [name] reboots."))
 		owner.cyber_recheck_intrusion()
 
 /obj/item/organ/external/cyber_shutdown()

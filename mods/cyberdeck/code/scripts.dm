@@ -111,7 +111,7 @@
 // BREACH: пробивает файрвол консоли или APC (без этого PROXY не встаёт)
 /singleton/cyber_script/breach
 	name = "BREACH"
-	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. SOFT is slow and quiet; HARD is instant, loud and leaves traces."
+	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. SOFT is slow and quiet; HARD is instant and runs hot."
 	glyph = "btn_script"
 	chip_state = "chip"
 	heat = 10
@@ -214,24 +214,3 @@
 		return
 	sparks(amount, 1, get_turf(target))
 
-/// Красная вспышка-маячок на месте брутфорса (живёт недолго)
-/obj/effect/cyber_beacon
-	name = "intrusion beacon"
-	desc = "A flickering red light. Something is hammering at a device here."
-	icon = CYBER_ICON
-	icon_state = "beacon"
-	anchored = TRUE
-	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-
-/obj/effect/cyber_beacon/Initialize(mapload)
-	. = ..()
-	pixel_y = 6
-	set_light(3, 0.7, "#ff2a2a")
-	pulse()
-
-/obj/effect/cyber_beacon/proc/pulse()
-	if (QDELETED(src))
-		return
-	animate(src, alpha = 90, time = 3)
-	animate(alpha = 255, time = 3)
-	addtimer(new Callback(src, PROC_REF(pulse)), 6)

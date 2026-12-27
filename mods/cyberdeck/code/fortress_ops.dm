@@ -310,10 +310,6 @@
 				G.authorized_modes[i] = UNAUTHORIZED
 		G.registered_owner = null
 		G.verbs -= /obj/item/gun/proc/reset_registration
-		var/mob/holder = get_holder_of_type(G, /mob)
-		if (holder)
-			to_chat(holder, SPAN_DANGER("\The [G]'s registration screen flashes red: \"AUTHORIZATION REVOKED\"."))
-			playsound(get_turf(holder), 'sound/machines/buzz-sigh.ogg', 25, FALSE)
 		n++
 	if (!n)
 		C.console_error("No secured weapons answer the network.")
@@ -442,12 +438,10 @@
 	if (!T)
 		return
 	if (steps_left <= 0)
-		P.visible_message(SPAN_DANGER("<b>\The [P] ruptures!</b>"))
 		qdel(P)
 		explosion(T, 6, EX_ACT_HEAVY)
 		return
 	if (steps_left == CYBER_MELTDOWN_STEPS)
-		P.visible_message(SPAN_DANGER("<b>\The [P] screams as its containment field unlocks! GET AWAY FROM IT!</b>"))
 		var/obj/effect/cyber_purge_warning/W = new (T)
 		QDEL_IN(W, CYBER_MELTDOWN_STEPS * 2 SECONDS)
 		playsound(T, 'sound/effects/siren.ogg', 60, FALSE)

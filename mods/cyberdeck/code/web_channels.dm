@@ -125,7 +125,6 @@
 	internal_channels -= key
 	if (num2text(frequency) == key)
 		set_frequency(PUB_FREQ)
-	audible_message(SPAN_WARNING("\The [src] crackles: the borrowed channel drops out."), hearing_distance = 3)
 
 
 /// Датаджек в интерком: выбрать ключ и открыть канал.

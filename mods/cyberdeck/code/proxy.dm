@@ -118,9 +118,6 @@
 	var/chance = clamp(round((92 - N.security * 8 - deck.heat / 6) * deck.hack_power), 20, 95)
 	if (prob(chance))
 		web.add_proxy(new /datum/cyber_proxy(O, src))
-		if (ntnet_global)
-			var/id = N.label(O)
-			ntnet_global.add_log_with_ids_check("Unauthorized relay service detected on [O.name][id ? " ([id])" : ""].")
 		cyber_sparks_hud_flash()
 		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
@@ -156,18 +153,13 @@
 		console_error("The firewall of [web.nid_of(O)] bites the probe off and follows it back to you.")
 		defense_burn(8, rand(1, 3), "FIREWALL", 4)
 
-/// Жёсткий: мгновенно и почти наверняка, но с искрами, маяком и записью в журнале NTNet.
+/// Жёсткий: мгновенно и почти наверняка, но греет деку.
 /mob/observer/cyberspace/proc/hard_breach(obj/O)
 	var/singleton/cyber_node/N = web.node_for(O)
 	if (!N)
 		return
 	deck.heat = min(deck.max_heat, deck.heat + CYBER_BREACH_HARD_HEAT)
 	cyber_sparks(O, 4)
-	O.visible_message(SPAN_WARNING("\The [O] shrieks and spits sparks as its firewall is torn open!"))
-	var/obj/effect/cyber_beacon/B = new (get_turf(O))
-	QDEL_IN(B, 4 SECONDS)
-	if (ntnet_global)
-		ntnet_global.add_log_with_ids_check("Firewall breach detected on [O.name] ([web.nid_of(O)]).")
 	cyber_shake(2, 4)
 	system_voice("brute")
 	var/chance = clamp(round((97 - N.security * 4) * deck.hack_power), 60, 98)
@@ -227,14 +219,9 @@
 		return
 	deck.heat += 8
 	cyber_sparks(O, 3)
-	O.visible_message(SPAN_WARNING("\The [O] sparks and chatters as something hammers at it!"))
-	var/obj/effect/cyber_beacon/B = new (get_turf(O))
-	QDEL_IN(B, 3 SECONDS)
-	if (ntnet_global)
-		ntnet_global.add_log_with_ids_check("Brute-force handshake flood against [O.name].")
 	cyber_sparks_hud_flash()
 	establish_link(O, N)
-	to_chat(src, SPAN_DANGER("<b>BRUTE FORCE:</b> the handshake is forced - and every sensor nearby has noticed."))
+	to_chat(src, SPAN_DANGER("<b>BRUTE FORCE:</b> the handshake is forced."))
 	system_voice("brute")
 
 /// Снять истёкшие или потерявшие прокси соединения.

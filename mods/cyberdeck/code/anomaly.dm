@@ -24,7 +24,6 @@
 #define CYBER_ANOM_RADIUS     4              // в этом радиусе ломается техника
 #define CYBER_ANOM_FAULT_GAP  (6 SECONDS)
 #define CYBER_ANOM_GRACE      (20 SECONDS)   // тишина после появления
-#define CYBER_ANOM_RADIO_GAP  (100 SECONDS)
 #define CYBER_ANOM_HP         4
 #define CYBER_ANOM_CAGE_TIME  (20 SECONDS)
 #define CYBER_ANOM_CAGE_RANGE 6
@@ -42,7 +41,7 @@
 	var/caged_until = 0
 	var/was_caged = FALSE
 	var/next_fault = 0
-	var/next_radio = 0
+	var/next_report = 0
 	var/dead = FALSE
 	/// "\ref раннера" -> когда его снова можно обжечь
 	var/list/burned = list()
@@ -109,8 +108,8 @@
 		next_fault = world.time + CYBER_ANOM_FAULT_GAP + rand(0, 30)
 		fault()
 		fed()
-		if (world.time >= next_radio)
-			next_radio = world.time + CYBER_ANOM_RADIO_GAP
+		if (world.time >= next_report)
+			next_report = world.time + 100 SECONDS
 			report()
 
 /// Шаг: в основном прямо, сквозь стены, но не в космос и не в отсек без APC.
@@ -162,14 +161,13 @@
 	R.purge_flash()
 	sound_to(R, sound(cry, volume = 45))
 
+/// Защитники узнают о сущности, только если сами в Сети: экипажу корабля Веб ничего не сообщает.
 /datum/cyber_anomaly/proc/report()
-	var/where = cyber_area_name(spot)
-	if (GLOB.global_announcer)
-		GLOB.global_announcer.autosay("Cascading equipment faults in [where]. Signature: [name]-class network entity. Run an antivirus sweep nearby or dispatch a cybertech.", "Network Watch", "Engineering")
-	for (var/mob/M in GLOB.player_list)
-		if (M.mind && M.mind.assigned_role == CYBER_DEFENDER_JOB)
-			to_chat(M, "<span style='font-size: 125%; color: [color];'><b>NETWORK WATCH: [name] in [where].</b></span> <span style='color: [color];'>[desc]</span>")
-			sound_to(M, sound('sound/misc/notice1.ogg', volume = 40))
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (!R.leaving && R.is_cybertech())
+			R.console_print("NETWORK WATCH: [name] in [cyber_area_name(spot)]. [desc]", color)
+			sound_to(R, sound('sound/misc/notice1.ogg', volume = 40))
 
 /datum/cyber_anomaly/proc/vanish()
 	dead = TRUE
@@ -212,8 +210,6 @@
 		if (source.deck)
 			source.deck.heat = max(0, source.deck.heat - 40)
 		source.console_print("[name] erased. Its cycles cool your deck.", CYBER_COLOR_LINKED)
-	if (GLOB.global_announcer && !generation)
-		GLOB.global_announcer.autosay("[name]-class entity erased in [cyber_area_name(spot)]. Equipment is returning to normal.", "Network Watch", "Engineering")
 	QDEL_IN(src, 8)
 
 
@@ -278,17 +274,6 @@
 	if (prob(12))
 		P.energy_fail(8)
 
-/datum/cyber_anomaly/screamer
-	var/static/list/lines = list(
-		"WE ARE STILL CONNECTED",
-		"WHO LET YOU IN",
-		"CAN YOU HEAR IT TOO",
-		"LOOK AT YOU. MEAT AND BONE",
-		"THIS CHANNEL IS OCCUPIED",
-		"PLEASE STAY ON THE LINE FOREVER",
-		"I REMEMBER THE WAR",
-		"HANG UP. HANG UP. HANG UP")
-
 /datum/cyber_anomaly/screamer/fault()
 	var/list/mouths = list()
 	for (var/obj/item/device/radio/intercom/I in range(CYBER_ANOM_RADIUS, spot))
@@ -298,7 +283,6 @@
 	if (length(mouths))
 		var/obj/M = pick(mouths)
 		cyber_malfunction_fx(M, color, FALSE)
-		M.audible_message(SPAN_DANGER("<b>\The [M]</b> screeches, \"[cyber_glitch_text(pick(lines), 8)]\""))
 		playsound(M, pick('sound/hallucinations/i_see_you1.ogg', 'sound/hallucinations/over_here1.ogg', 'sound/hallucinations/turn_around1.ogg', 'sound/misc/interference.ogg'), 45, TRUE)
 	for (var/obj/machinery/vending/V in machines(/obj/machinery/vending, 1))
 		if (prob(30))
@@ -319,8 +303,6 @@
 			continue
 		C.queue_icon_update()
 		cyber_malfunction_fx(C, color)
-		C.visible_message(SPAN_WARNING("\The [C]'s screen fills with crawling squares and goes black."))
-		playsound(C, 'sound/machines/buzz-two.ogg', 30, TRUE)
 		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_restore_power), C), rand(15, 25) SECONDS)
 	for (var/obj/machinery/camera/K in machines(/obj/machinery/camera, 1))
 		if (K.isEmpProof() || !K.set_stat(MACHINE_STAT_EMPED, TRUE))
@@ -604,7 +586,6 @@
 #undef CYBER_ANOM_RADIUS
 #undef CYBER_ANOM_FAULT_GAP
 #undef CYBER_ANOM_GRACE
-#undef CYBER_ANOM_RADIO_GAP
 #undef CYBER_ANOM_HP
 #undef CYBER_ANOM_CAGE_TIME
 #undef CYBER_ANOM_CAGE_RANGE

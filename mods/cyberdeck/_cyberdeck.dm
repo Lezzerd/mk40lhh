@@ -237,7 +237,6 @@
 #define CYBER_SENTRY_HEAT       15              // нагрев деки при касании стража
 #define CYBER_SENTRY_DAMAGE     6               // урон деке при касании стража
 #define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
-#define CYBER_DEFENDER_JOB      "Information Technician"   // кого будит тревога крепости
 #define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)
 
 // Гусар: защитный скрипт

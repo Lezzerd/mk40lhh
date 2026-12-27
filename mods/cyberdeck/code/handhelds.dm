@@ -52,9 +52,6 @@ GLOBAL_LIST_EMPTY(cyber_handhelds)
 				to_chat(user, SPAN_WARNING("\The [C] has no power to boot."))
 				return TRUE
 			C.enable_computer()
-			var/mob/living/holder = cyber_anchor(C)
-			if (istype(holder) && holder != C)
-				to_chat(holder, SPAN_WARNING("\The [C] lights up on its own."))
 		else
 			var/obj/machinery/M = O
 			if (istype(M) && M.inoperable())
