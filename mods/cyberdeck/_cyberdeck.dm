@@ -139,7 +139,7 @@
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_GLITCH_FX_W       320
 #define CYBER_GLITCH_FX_H       180
-// Окна программ: скрипты на орбите, в руке и в полёте (hands.dm). 64x64, состояния win_* по имени глифа hand_*
+// Окна программ: скрипты на орбите, в руке и в полёте (hands.dm). 48x48, состояния win_* по имени глифа hand_*
 #define CYBER_WINDOW_ICON       'mods/cyberdeck/icons/cyber_windows.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)
 
