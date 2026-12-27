@@ -89,6 +89,19 @@
 	keep[key] = TRUE
 	cyber_follow(place(shown_jobs, key, AN, state, layer_val, col, 255), AN)
 
+/// Журнал идущей работы над целью (cyber_cast.dmi).
+/mob/observer/cyberspace/proc/mark_work(list/keep, obj/O, state)
+	var/atom/movable/AN = QDELETED(O) ? null : cyber_anchor(O)
+	if (!AN || AN.z != z || get_dist(src, AN) > CYBER_NODE_VIEW)
+		return
+	var/key = "\ref[O]-work"
+	keep[key] = TRUE
+	var/image/I = cyber_follow(place(shown_jobs, key, AN, state, CYBER_LAYER_FX, "#ffffff", 255), AN)
+	I.icon = CYBER_CAST_ICON
+	I.plane = CYBER_PLANE_TEXT
+	I.pixel_w = -8
+	I.pixel_y = 18
+
 /mob/observer/cyberspace/sync_nodes()
 	. = ..()
 	if (!client)
@@ -97,11 +110,9 @@
 	for (var/mob/observer/cyberspace/R in web.runners)
 		if (!R.job_target)
 			continue
-		var/stage = clamp(round(R.job_steps / max(1, R.job_total()) * 3), 0, 2)
-		if (R.job_kind == "breach")
-			mark_target(keep, R.job_target, "lock_[3 - stage]", "#ff7a5a", CYBER_LAYER_FX)   // колец всё меньше
-		else
-			mark_target(keep, R.job_target, "root_[stage + 1]", CYBER_COLOR_PROXY, CYBER_LAYER_LINE)
+		// открыто столько знаков пароля (или залито столько файла), сколько пройдено на самом деле
+		var/stage = clamp(round(R.job_steps / max(1, R.job_total()) * 8), 0, 8)
+		mark_work(keep, R.job_target, "[R.job_kind == "breach" ? "brute" : "upload"]_[stage]")
 	for (var/datum/cyber_proxy/P in web.proxies)
 		mark_target(keep, P.target, "root_3", CYBER_COLOR_PROXY, CYBER_LAYER_LINE)
 	if (deck)
@@ -109,7 +120,7 @@
 			mark_target(keep, B.target, "seam", "#e6bc46", CYBER_LAYER_NODE + 0.1)
 	prune(shown_jobs, keep)
 
-/// Молот: кольца разлетаются, на полу остаются трещины.
+/// Молот: на полу остаются трещины.
 /mob/observer/cyberspace/hard_breach(obj/O)
 	var/turf/T = get_turf(O)
 	for (var/mob/observer/cyberspace/R in onlookers(T))
@@ -123,14 +134,6 @@
 		animate(C, time = 60)
 		animate(alpha = 0, time = 30)
 		addtimer(new Callback(R, PROC_REF(drop_fx_image), C), 91)
-		var/image/L = image(CYBER_ICON, T, "lock_3")
-		L.plane = CYBER_PLANE_WEB
-		L.layer = CYBER_LAYER_FX
-		L.color = "#ffffff"
-		L.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		R.client.images += L
-		animate(L, transform = turn(matrix(4, 0, 0, 0, 4, 0), 120), alpha = 0, time = 5, easing = QUAD_EASING | EASE_OUT)
-		addtimer(new Callback(R, PROC_REF(drop_fx_image), L), 6)
 	return ..()
 
 

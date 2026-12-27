@@ -19,11 +19,11 @@
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |
 | Перехват машин | `puppet_bot` `puppet_shell` `puppet_mech` (узлы в Сети), `hijack` (знак над машиной в мире) |
 | Знаки скриптов | `cyber_glyphs.dmi` (32x32): имя глифа `hand_*` без приставки — в покое, `*_on` (выбран, 4 кадра), `*_1..8` (остывает, собирается снизу вверх); цвет запечён. Нет своего знака — берётся `script` |
-| Применение скриптов | `cyber_cast.dmi` (64x64): `<глиф>_1..10` — кадры картины, цвет запечён. Нет своих — берётся `script` |
+| Работа скриптов | `cyber_cast.dmi` (48x32, цвет запечён): `<глиф>_1..16` — журнал скрипта, `brute_0..8` — подбор пароля, `upload_0..8` — загрузка прокси; белые, красит код: `packet_1..8`, `ack`, `syn`, `rst` |
 | Глифы скриптов | `hand_*` — один на скрипт, плюс `hand_hammer` (заряженный BREACH) и `hand_cord` (шнур); `thread` — нить, растягивается кодом |
 | Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
 | Диск точной настройки | `tuning_disk` |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |
-| Ход взлома | `lock_1..3` (меньше колец — ближе к концу), `root_1..3`, `seam`, `crack`, `wormhole` |
+| Ход взлома | `root_1..3`, `seam`, `crack`, `wormhole` |

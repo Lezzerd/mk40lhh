@@ -38,7 +38,7 @@
  *   code/schematics.dm   схематики скриптов, ботнет, сборка
  *   code/puppets.dm      перехват машин: боты, борги-оболочки, экзокостюмы
  *   code/hands.dm        орбита скриптов, бросок, скрипт в ладони, шнур выхода
- *   code/castfx.dm       картина применения у каждого скрипта
+ *   code/castfx.dm       пакеты, подбор и журналы скриптов в Сети
  *   code/quirks.dm       эксперименты: заряд, реакции, знаки (жребий раунда)
  *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; шифр; портал
  *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
@@ -140,7 +140,7 @@
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_GLITCH_FX_W       320
 #define CYBER_GLITCH_FX_H       180
-// Знаки скриптов на орбите, в руке и в полёте (hands.dm, 32x32) и картины их применения (castfx.dm, 64x64).
+// Знаки скриптов на орбите, в руке и в полёте (hands.dm, 32x32) и их работа (castfx.dm, 48x32).
 // Состояния -- по имени глифа hand_* без приставки, цвет запечён
 #define CYBER_GLYPH_ICON        'mods/cyberdeck/icons/cyber_glyphs.dmi'
 #define CYBER_CAST_ICON         'mods/cyberdeck/icons/cyber_cast.dmi'
