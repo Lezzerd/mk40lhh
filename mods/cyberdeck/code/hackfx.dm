@@ -196,10 +196,7 @@
 	animate(alpha = 0, time = 6)
 	addtimer(new Callback(src, PROC_REF(drop_fx_image), L), 9)
 	for (var/i = 1 to packets)
-		var/image/P = hack_image("packet_[rand(1, 8)]", from, prob(40) ? "#ffffff" : col)
-		P.icon = CYBER_CAST_ICON
-		P.plane = CYBER_PLANE_TEXT
-		P.pixel_w = -8
+		var/image/P = hack_image("mote", from, prob(40) ? "#ffffff" : col)
 		P.pixel_x = rand(-6, 6)
 		P.pixel_y = rand(-6, 6)
 		P.alpha = 0

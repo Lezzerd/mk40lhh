@@ -54,16 +54,15 @@
 	animate(I, transform = CYBER_RING_SCALE(size), alpha = 0, time = time_val, easing = QUAD_EASING | EASE_OUT)
 	addtimer(new Callback(src, PROC_REF(drop_fx_image), I), time_val + 1)
 
-/// Поток данных: байты летят из точки к раннеру.
+/// Поток данных: частицы летят из точки к раннеру.
 /mob/observer/cyberspace/proc/data_stream_fx(turf/from, col, count = 5)
 	if (!client || web_suspended || !from || from.z != z)
 		return
 	var/dx = (x - from.x) * world.icon_size
 	var/dy = (y - from.y) * world.icon_size
 	for (var/i = 1 to count)
-		var/image/P = image(CYBER_CAST_ICON, from, "packet_[rand(1, 8)]")
-		P.pixel_w = -8
-		P.plane = CYBER_PLANE_TEXT
+		var/image/P = image(CYBER_ICON, from, "mote")
+		P.plane = CYBER_PLANE_WEB
 		P.layer = CYBER_LAYER_FX
 		P.color = prob(40) ? "#ffffff" : col
 		P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE

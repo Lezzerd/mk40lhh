@@ -1,35 +1,22 @@
 // ---------------------------------------------------------------------------
-// ЧТО СКРИПТ ДЕЛАЕТ С СЕТЬЮ. Никаких символов: видна сама работа.
+// СЛЕД СКРИПТА В СЕТИ. Там, где скрипт сработал, картинку на миг рвёт маленький глитч: полосы помех
+// в пределах одного тайла. Ни символов, ни текста; скрипты различаются цветом и тем, как помехи
+// движутся: PING проходит снизу вверх, BREACH рвёт в стороны, TRAP смыкается, VEIL осыпается.
 //
-//  ПАКЕТЫ. От раннера к цели ложится линия с одним изломом, по ней идут байты, назад -- ответ
-//  (ack или rst). Цели настоящие: PING стучится в каждое устройство вокруг, SCRUB -- в каждый
-//  чужой прокси, MEND -- в каждый дырявый блок льда.
-//  ТЕРМИНАЛ. У цели печатается журнал скрипта: подбор ключа, поток байтов, полоса загрузки.
-//  ХОД РАБОТЫ. Пока идёт BREACH, над целью висит пароль: открыто столько знаков, сколько пройдено
-//  на самом деле. У PROXY -- полоса загрузки. Всё это время пакеты идут (sync_nodes в presence.dm).
+// PING, SCRUB, MEND и другие задевают несколько целей -- глитч на каждой, волной от раннера.
+// Пока идёт BREACH или PROXY, помехи на цели не гаснут и густеют (mark_work в presence.dm).
 //
-// Кадры -- cyber_cast.dmi (48x32): "<глиф>_1..16", "brute_0..8", "upload_0..8", "packet_1..8", ack, rst.
+// Кадры -- cyber_cast.dmi (32x32, цвет запечён): "<глиф>_1..8", "brute_0..3", "upload_0..3".
 // Видят все раннеры рядом; запуск из консоли тоже считается.
 // ---------------------------------------------------------------------------
-#define CYBER_CAST_FRAMES   16
-#define CYBER_CAST_HOLD     6        // сколько дописанный журнал ещё висит
-#define CYBER_CAST_TARGETS  14       // больше адресов за раз не рисуем
-#define CYBER_PACKET_GAP    1.2      // между байтами одной посылки
+#define CYBER_CAST_FRAMES   8
+#define CYBER_CAST_TARGETS  14       // больше целей за раз не рисуем
 
-/singleton/cyber_script
-	/// чем отвечает цель
-	var/fx_reply = "ack"
-
-/singleton/cyber_script/veil
-	fx_reply = "rst"
-/singleton/cyber_script/tech/scrub
-	fx_reply = "rst"
-/singleton/cyber_script/tech/sever
-	fx_reply = "rst"
-
-/// Тайлы, в которые скрипт сейчас стучится. Зовётся ДО use(): цель может не пережить применения.
-/// null -- промах, не рисовать ничего.
+/// Тайлы, которые скрипт сейчас заденет. Зовётся ДО use(): цель может не пережить применения.
+/// null -- промах, не рисовать ничего; пустой список -- глитч на самом раннере.
 /singleton/cyber_script/proc/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
+	if (aim == "self")
+		return list(user.loc)
 	return list(get_turf(target) || user.cast_turf || user.loc)
 
 /singleton/cyber_script/ping/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
@@ -37,12 +24,6 @@
 	for (var/obj/O in range(CYBER_PING_RANGE, user.loc))
 		if (isturf(O.loc) && user.web.node_for(O))
 			. |= O.loc
-
-/singleton/cyber_script/veil/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	. = list()
-	for (var/datum/cyber_entity/sentry/S in user.sentries)
-		if (!S.finished && S.spot && S.spot.z == user.z)
-			. |= S.spot
 
 /singleton/cyber_script/turncoat/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = get_turf(target)
@@ -102,113 +83,54 @@
 	if (. && spots && !leaving && isturf(loc))
 		script_fx(S, spots, mode == "hard")
 
+/// Глитч скрипта на каждой цели; дальние срабатывают чуть позже ближних.
 /mob/observer/cyberspace/proc/script_fx(singleton/cyber_script/S, list/spots, hard = FALSE)
-	var/single = (length(spots) == 1)
-	if (!job_target)                           // у долгой работы свой журнал, с настоящим ходом
-		script_log(S, single ? spots[1] : loc, hard)
-	var/sent = 0
+	if (!length(spots))
+		spots = list(loc)
+	if (job_target && spots[1] == get_turf(job_target))   // начатая работа рисует свои помехи, пока идёт
+		return
+	var/shown = 0
 	for (var/turf/T in shuffle(spots))
-		if (T == loc || T.z != z)
+		if (T.z != z)
 			continue
-		packet_run(loc, T, S.hand_color, single ? (hard ? 14 : 6) : 1, S.fx_reply, length(spots) <= 3)
-		if (++sent >= CYBER_CAST_TARGETS)
+		var/wait = length(spots) > 1 ? round(get_dist(src, T) / 2) : 0
+		glitch_fx(T, cyber_glyph_name(S, hard), wait)
+		if (++shown >= CYBER_CAST_TARGETS)
 			break
 
-/// Журнал скрипта над тайлом: печатается, секунду висит и гаснет.
-/mob/observer/cyberspace/proc/script_log(singleton/cyber_script/S, turf/T, hard)
+/mob/observer/cyberspace/proc/glitch_fx(turf/T, base, wait = 0)
 	var/static/list/known = icon_states(CYBER_CAST_ICON)
-	var/base = cyber_glyph_name(S, hard)
 	if (!("[base]_1" in known))
 		base = "script"
-	var/image/I = cast_image(T, "[base]_1")
-	I.pixel_y = 20
-	animate(I, icon_state = "[base]_1", time = 1)
-	for (var/i = 2 to CYBER_CAST_FRAMES)
-		animate(icon_state = "[base]_[i]", time = 1)
-	animate(alpha = 255, time = CYBER_CAST_HOLD)
-	animate(alpha = 0, time = 3)
-	show_cast(list(I), onlookers(T), CYBER_CAST_FRAMES + CYBER_CAST_HOLD + 4)
-
-/proc/cast_image(turf/T, state)
-	var/image/I = image(CYBER_CAST_ICON, T, state)
-	I.plane = CYBER_PLANE_TEXT                 // без свечения: байты должны читаться
+	var/image/I = image(CYBER_CAST_ICON, T, "[base]_1")
+	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX + 0.1
-	I.pixel_w = -8                             // кадр шире тайла: центр на центр
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = RESET_COLOR | RESET_ALPHA
-	return I
+	for (var/mob/observer/cyberspace/R in onlookers(T))
+		R.client.images += I
+		addtimer(new Callback(R, PROC_REF(drop_fx_image), I), wait + CYBER_CAST_FRAMES + 1)
+	if (wait)
+		I.alpha = 0
+		animate(I, alpha = 0, time = wait)
+		animate(alpha = 255, icon_state = "[base]_1", time = 1)
+	else
+		animate(I, icon_state = "[base]_1", time = 1)
+	for (var/i = 2 to CYBER_CAST_FRAMES)
+		animate(icon_state = "[base]_[i]", time = 1)
 
-/mob/observer/cyberspace/proc/show_cast(list/images, list/viewers, life)
-	for (var/mob/observer/cyberspace/R in viewers)
-		R.client.images += images
-		addtimer(new Callback(R, PROC_REF(drop_cast), images), life)
-
-/mob/observer/cyberspace/proc/drop_cast(list/images)
-	if (client)
-		client.images -= images
-
-/// Посылка: count байтов идут из from в dest сначала по горизонтали, потом по вертикали.
-/// reply -- что вернётся с каждым вторым байтом. wire -- рисовать ли саму линию.
-/mob/observer/cyberspace/proc/packet_run(turf/from, turf/dest, col, count = 6, reply, wire = TRUE)
-	if (!from || !dest || from == dest || from.z != dest.z)
-		return
-	var/dx = (dest.x - from.x) * 32
-	var/dy = (dest.y - from.y) * 32
-	var/leg_x = dx ? clamp(abs(dx) / 64, 1, 5) : 0
-	var/leg_y = dy ? clamp(abs(dy) / 64, 1, 5) : 0
-	var/life = (count - 1) * CYBER_PACKET_GAP + (leg_x + leg_y) * (reply ? 2 : 1) + 3
-	var/list/images = list()
-	if (wire)
-		if (dx)
-			images += packet_wire(from, thread_matrix(dx, 0), col, life)
-		if (dy)
-			var/matrix/M = thread_matrix(0, dy)
-			M.Translate(dx, 0)
-			images += packet_wire(from, M, col, life)
-	for (var/i = 1 to count)
-		var/image/P = cast_image(from, "packet_[rand(1, 8)]")
-		P.color = prob(25) ? "#ffffff" : col
-		P.alpha = 0
-		animate(P, alpha = 0, time = (i - 1) * CYBER_PACKET_GAP)
-		animate(alpha = 255, time = 0.5)
-		if (dx)
-			animate(pixel_x = dx, time = leg_x)
-		if (dy)
-			animate(pixel_y = dy, time = leg_y)
-		if (reply && i % 2)
-			animate(icon_state = reply, alpha = 190, time = 0.5)
-			if (dy)
-				animate(pixel_y = 0, time = leg_y)
-			if (dx)
-				animate(pixel_x = 0, time = leg_x)
-		animate(alpha = 0, time = 0.5)
-		images += P
-	show_cast(images, onlookers(from) | onlookers(dest), life + 1)
-
-/proc/packet_wire(turf/from, matrix/M, col, life)
-	var/image/L = image(CYBER_ICON, from, "thread")
-	L.plane = CYBER_PLANE_WEB
-	L.layer = CYBER_LAYER_LINE
-	L.color = col
-	L.alpha = 90
-	L.transform = M
-	L.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	L.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
-	animate(L, alpha = 90, time = max(1, life - 3))
-	animate(alpha = 0, time = 3)
-	return L
-
-/// Пока работа идёт, пакеты идут: подбор и загрузка -- к цели, червь тащит куски льда к раннеру.
-/mob/observer/cyberspace/tick()
+/// Работа закончилась удачно: последний рывок помех.
+/mob/observer/cyberspace/finish_breach()
+	var/obj/O = job_target
 	. = ..()
-	if (leaving || QDELETED(src) || !client || web_suspended || !isturf(loc))
-		return
-	if (job_target)
-		packet_run(loc, get_turf(job_target), job_kind == "breach" ? "#ff7a5a" : CYBER_COLOR_PROXY, 3, job_kind == "breach" ? "rst" : "ack")
-	if (tapeworm && tapeworm.spot)
-		packet_run(tapeworm.spot, loc, "#acd850", 2)
+	if (!leaving && !web_suspended && !QDELETED(O) && web.is_breached(O))
+		glitch_fx(get_turf(O), "pick")
+
+/mob/observer/cyberspace/finish_proxy()
+	var/obj/O = job_target
+	. = ..()
+	if (!leaving && !web_suspended && !QDELETED(O) && web.proxy_on(O))
+		glitch_fx(get_turf(O), "seed")
 
 #undef CYBER_CAST_FRAMES
-#undef CYBER_CAST_HOLD
 #undef CYBER_CAST_TARGETS
-#undef CYBER_PACKET_GAP

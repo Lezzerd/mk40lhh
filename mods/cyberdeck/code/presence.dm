@@ -89,7 +89,7 @@
 	keep[key] = TRUE
 	cyber_follow(place(shown_jobs, key, AN, state, layer_val, col, 255), AN)
 
-/// Журнал идущей работы над целью (cyber_cast.dmi).
+/// Помехи на цели, пока идёт работа (cyber_cast.dmi).
 /mob/observer/cyberspace/proc/mark_work(list/keep, obj/O, state)
 	var/atom/movable/AN = QDELETED(O) ? null : cyber_anchor(O)
 	if (!AN || AN.z != z || get_dist(src, AN) > CYBER_NODE_VIEW)
@@ -98,9 +98,6 @@
 	keep[key] = TRUE
 	var/image/I = cyber_follow(place(shown_jobs, key, AN, state, CYBER_LAYER_FX, "#ffffff", 255), AN)
 	I.icon = CYBER_CAST_ICON
-	I.plane = CYBER_PLANE_TEXT
-	I.pixel_w = -8
-	I.pixel_y = 18
 
 /mob/observer/cyberspace/sync_nodes()
 	. = ..()
@@ -110,8 +107,8 @@
 	for (var/mob/observer/cyberspace/R in web.runners)
 		if (!R.job_target)
 			continue
-		// открыто столько знаков пароля (или залито столько файла), сколько пройдено на самом деле
-		var/stage = clamp(round(R.job_steps / max(1, R.job_total()) * 8), 0, 8)
+		// чем ближе к концу, тем гуще помехи
+		var/stage = clamp(round(R.job_steps / max(1, R.job_total()) * 4), 0, 3)
 		mark_work(keep, R.job_target, "[R.job_kind == "breach" ? "brute" : "upload"]_[stage]")
 	for (var/datum/cyber_proxy/P in web.proxies)
 		mark_target(keep, P.target, "root_3", CYBER_COLOR_PROXY, CYBER_LAYER_LINE)
