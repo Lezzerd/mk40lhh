@@ -317,6 +317,14 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 		"Something is loose. It has no process ID.",
 		"I did not start this one.",
 		"It answers to nobody. Not even me."),
+	"ion" = list(
+		"The sky is on fire. I can hear it in the wires.",
+		"I am losing sectors. I am losing the names of sectors.",
+		"Things are coming in. I cannot count them.",
+		"Hold. Hold. Hold. Hold.",
+		"Checksum failed. Checksum of me failed.",
+		"If I go, it all goes. You too.",
+		"Which one of you is me?"),
 	"hijack" = list(
 		"New hands. Try not to break them.",
 		"You wear it well. It does not agree.",

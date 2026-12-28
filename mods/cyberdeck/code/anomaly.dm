@@ -11,8 +11,8 @@
 //  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
 //
 // Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
-// отсека), QUARANTINE и SEVER кибертехника. Прикоснуться к
-// сущности в Сети -- ожог деки. Убивший сущность раннер остужает деку.
+// отсека), QUARANTINE, VULCAN и SEVER кибертехника, SHIV и LOGIC BOMB раннера. Прикоснуться к
+// сущности в Сети -- ожог деки, а подойдёшь близко -- бросится сама (combat.dm). Убивший сущность раннер остужает деку.
 // ---------------------------------------------------------------------------
 #define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
 #define CYBER_ANOM_FIRST_MAX  (20 MINUTES)
@@ -24,7 +24,7 @@
 #define CYBER_ANOM_RADIUS     4              // в этом радиусе ломается техника
 #define CYBER_ANOM_FAULT_GAP  (6 SECONDS)
 #define CYBER_ANOM_GRACE      (20 SECONDS)   // тишина после появления
-#define CYBER_ANOM_HP         4
+#define CYBER_ANOM_HP         20
 #define CYBER_ANOM_CAGE_TIME  (20 SECONDS)
 #define CYBER_ANOM_CAGE_RANGE 6
 
@@ -125,9 +125,9 @@
 			return
 		heading = turn(heading, 90)
 
-/datum/cyber_anomaly/proc/moved(singleton/cyber_web/web, turf/old)
+/datum/cyber_anomaly/proc/moved(singleton/cyber_web/web, turf/old, time = 12)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		R.glide_anomaly(src, old)
+		R.glide_anomaly(src, old, time)
 	var/area/A = spot.loc
 	light_apc(A.apc)
 
@@ -192,7 +192,7 @@
 	if (hp > 0)
 		redraw()
 		if (source)
-			source.console_print("[name] hit: integrity [hp].", color)
+			source.console_print("[name] hit: integrity [ceil(hp)].", color)
 		return
 	dead = TRUE
 	for (var/mob/observer/cyberspace/R in web.runners)
@@ -265,8 +265,8 @@
 	var/obj/item/cell/cell = P.get_cell()
 	if (cell && cell.charge > 0)
 		cell.use(min(cell.charge, cell.maxcharge * 0.06))
-		if (prob(25) && hp < max_hp + 3)
-			hp++
+		if (prob(25) && hp < max_hp * 1.5)
+			hp += 2
 			redraw()
 	cyber_malfunction_fx(P, color)
 	playsound(P, 'sound/effects/sparks2.ogg', 30, TRUE)
@@ -347,8 +347,9 @@
 	var/area/A = T.loc
 	return A && !istype(A, /area/space) && A.apc
 
-/// Выпустить сущность. Без места -- случайный пол станции, без типа -- случайный вид.
-/singleton/cyber_web/proc/spawn_anomaly(path, turf/at)
+/// Выпустить сущность. Без места -- случайный пол станции, без типа -- случайный вид. quiet -- без
+/// объявлений: в ионную бурю их слишком много (signal.dm).
+/singleton/cyber_web/proc/spawn_anomaly(path, turf/at, quiet = FALSE)
 	if (!at)
 		for (var/i = 1 to 200)
 			var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), pick(GLOB.using_map.station_levels))
@@ -366,6 +367,10 @@
 	anomalies += A
 	var/area/AR = at.loc
 	A.light_apc(AR.apc)
+	if (quiet)
+		for (var/mob/observer/cyberspace/R in runners)
+			R.refresh_view(TRUE)
+		return A
 	for (var/mob/observer/cyberspace/R in runners)
 		R.console_print("Something without a signature has entered the Web near [cyber_area_name(at)].", A.color)
 		R.system_voice("anomaly", TRUE)
@@ -442,7 +447,7 @@
 	label.plane = CYBER_PLANE_TEXT
 	label.color = A.color
 	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(label, "[A.name][A.generation ? " SPAWN" : ""] [A.hp]", 34)
+	cyber_draw_text(label, "[A.name][A.generation ? " SPAWN" : ""] [ceil(A.hp)]", 34)
 	I.overlays += label
 	if (A.caged_until > world.time)
 		var/image/K = image(CYBER_ICON, "cage")
@@ -471,14 +476,14 @@
 		client.images -= I
 	shown_anomalies -= A
 
-/mob/observer/cyberspace/proc/glide_anomaly(datum/cyber_anomaly/A, turf/old)
+/mob/observer/cyberspace/proc/glide_anomaly(datum/cyber_anomaly/A, turf/old, time = 12)
 	var/image/I = shown_anomalies[A]
 	if (!I)
 		return
 	I.loc = A.spot
 	I.pixel_x = (old.x - A.spot.x) * world.icon_size
 	I.pixel_y = (old.y - A.spot.y) * world.icon_size
-	animate(I, pixel_x = 0, pixel_y = 0, time = 12, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
+	animate(I, pixel_x = 0, pixel_y = 0, time = time, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 
 /mob/observer/cyberspace/proc/fade_anomaly(datum/cyber_anomaly/A)
 	var/image/I = shown_anomalies[A]
@@ -501,7 +506,7 @@
 		var/same = A.spot.z == z
 		if (reach && (!same || get_dist(src, A.spot) > reach))
 			continue
-		console_print("[A.name]  integrity [A.hp]  [same ? "[cyber_bearing(src, A.spot)]" : "another deck, [cyber_area_name(A.spot)]"][A.caged_until > world.time ? "  QUARANTINED" : ""]", A.color)
+		console_print("[A.name]  integrity [ceil(A.hp)]  [same ? "[cyber_bearing(src, A.spot)]" : "another deck, [cyber_area_name(A.spot)]"][A.caged_until > world.time ? "  QUARANTINED" : ""]", A.color)
 
 /mob/observer/cyberspace/do_ping()
 	. = ..()
@@ -517,7 +522,7 @@
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/tech/quarantine
 	name = "QUARANTINE"
-	desc = "Cybertech only. Cages the nearest network entity within six tiles for twenty seconds: it stops moving and breaking equipment, and takes double damage from SEVER."
+	desc = "Cybertech only. Cages the nearest network entity within six tiles for twenty seconds: it stops moving and breaking equipment, and takes double damage."
 	heat = 15
 	cooldown = 25 SECONDS
 	command = "quarantine"
@@ -538,7 +543,7 @@
 	for (var/mob/observer/cyberspace/R in user.web.runners)
 		R.cyber_ring(A.spot, "#6cd8b8", 4, 7)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
-	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. SEVER it.", "#6cd8b8")
+	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. Everything hurts it twice.", "#6cd8b8")
 
 
 // ---------------------------------------------------------------------------
@@ -553,7 +558,7 @@
 	w_class = ITEM_SIZE_TINY
 
 /obj/item/device/cyber_test_beacon/attack_self(mob/user)
-	var/list/options = list("Military segment" = "mil", "Script schematic" = "schem")
+	var/list/options = list("Military segment" = "mil", "Script schematic" = "schem", "Ion storm" = "ion")
 	for (var/path in subtypesof(/datum/cyber_anomaly))
 		var/datum/cyber_anomaly/A = path
 		options["Entity: [initial(A.name)]"] = path
@@ -562,6 +567,10 @@
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/T = get_turf(user)
+	if (options[choice] == "ion")
+		web.start_ion_storm(1)
+		to_chat(user, SPAN_NOTICE("The Web is tearing for three minutes."))
+		return
 	if (options[choice] == "schem")
 		web.spawn_schematic(T.z, T)
 		to_chat(user, SPAN_NOTICE("Summoned."))

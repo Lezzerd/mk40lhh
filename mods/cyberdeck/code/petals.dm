@@ -263,7 +263,7 @@
 			return
 	var/list/options = list()
 	for (var/singleton/cyber_root_op/O in F.ops())
-		if (!sysop || (!O.sabotage && !O.hacker_only))
+		if (!core_key() || (!O.sabotage && !O.hacker_only))
 			options[O.id] = O.sabotage ? "petal_op_bad" : "petal_op"
 	open_petals(F.core, options, F.color, new Callback(src, PROC_REF(core_petal), F), TRUE)
 

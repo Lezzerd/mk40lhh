@@ -32,7 +32,7 @@
 #define CYBER_NEST_TICK       (5 SECONDS)
 #define CYBER_NEST_STARVE     7              // тактов без питания до гибели гнезда (затмение червя короче)
 #define CYBER_SPAWN_LIFE      (4 MINUTES)
-#define CYBER_SPAWN_HP        2
+#define CYBER_SPAWN_HP        8
 
 /atom/movable
 	/// гнездо сетевой сущности в этом устройстве или человеке
@@ -52,7 +52,7 @@
 	var/generation = 0
 	/// сколько гнёзд ещё может отложить
 	var/broods = 2
-	var/max_hp = 4
+	var/max_hp = 20
 
 /datum/cyber_anomaly/Destroy()
 	prey = null
@@ -245,8 +245,8 @@
 	else
 		H.adjust_nutrition(-25)
 	H.adjust_stamina(-40)
-	if (hp < max_hp + 3)
-		hp++
+	if (hp < max_hp * 1.5)
+		hp += 2
 		redraw()
 
 /// Крикун: кричит через импланты хозяина.

@@ -47,7 +47,7 @@
 	return ..()
 
 /datum/cyber_defense/proc/visible_to(mob/observer/cyberspace/C)
-	return !hidden || C.sysop || revealed_to["\ref[C]"]
+	return !hidden || C.core_key() || revealed_to["\ref[C]"]
 
 /datum/cyber_defense/proc/make_image(mob/observer/cyberspace/C)
 	return null
@@ -74,7 +74,8 @@
 	return I
 
 /datum/cyber_defense/mine/stepped(mob/observer/cyberspace/C)
-	if (C.sysop)
+	// ключ -- от своих крепостей, военные мины его не знают
+	if (C.core_key() && !istype(fortress, /datum/cyber_fortress/military))
 		return
 	detonate(C)
 
@@ -210,7 +211,7 @@
 /datum/cyber_fortress/alarm(mob/observer/cyberspace/runner)
 	var/fresh = !(alarmed["\ref[runner]"] > world.time)
 	. = ..()
-	if (fresh && runner && !runner.sysop)
+	if (fresh && runner && !runner.core_key())
 		runner.spawn_tracer(src)
 
 
@@ -231,7 +232,7 @@
 /// Задержка шага: оглушение миной и вязкая смола.
 /mob/observer/cyberspace/proc/step_delay()
 	var/datum/cyber_defense/D = web.defense_at(loc)
-	if (!sysop && istype(D, /datum/cyber_defense/tar))
+	if (!core_key() && istype(D, /datum/cyber_defense/tar))
 		return CYBER_MOVE_DELAY * CYBER_TAR_SLOW
 	return CYBER_MOVE_DELAY
 
@@ -286,7 +287,7 @@
 			if (F.core && F.core.z == z && get_dist(src, F.core) <= get_dist(src, T))
 				real = TRUE
 		if (!real)
-			if (sysop)
+			if (core_key())
 				console_print("That is a decoy core of your own network.", CYBER_COLOR_DEAD)
 			else
 				Y.trip(src)
@@ -322,13 +323,13 @@
 	var/datum/cyber_defense/mine/M
 	for (var/turf/T in range(1, src))
 		var/datum/cyber_defense/mine/D = web.defense_at(T)
-		if (istype(D) && (D.revealed_to[key] || sysop))
+		if (istype(D) && (D.revealed_to[key] || core_key()))
 			M = D
 			break
 	if (!M)
 		console_error("No exposed logic mine next to you.")
 		return
-	if (sysop)
+	if (core_key())
 		console_print("Mine disarmed.", CYBER_COLOR_LINKED)
 		qdel(M)
 		return

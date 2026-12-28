@@ -1,0 +1,70 @@
+<!-- Ботнет: программа NTOS "botctl" (mods/cyberdeck/code/botnet_ctl.dm) -->
+{{if !data.linked}}
+	<div class="item">
+		<span class="bad">No deck detected.</span>
+	</div>
+	<div class="item">
+		Connect a neuroport datajack to this computer.
+	</div>
+{{else}}
+	<div class="item">
+		<div class="itemLabel">Controller:</div>
+		<div class="itemContent">{{:data.deck}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Power:</div>
+		<div class="itemContent"><b>{{:data.power}} TFLOPS</b> (deck {{:data.own}}, nodes online {{:data.online}} / {{:data.nodes.length}})</div>
+	</div>
+
+	<h3>Build queue</h3>
+	{{if data.queue.length}}
+		{{if data.busy}}
+			<div class="item"><span class="average">PAUSED: the deck is compiling {{:data.busy}}.</span></div>
+		{{/if}}
+		<div class="item">
+			<b>{{:data.queue[0].name}}</b>: {{:data.progress}}%, {{:data.left}} left
+			{{:helper.displayBar(data.progress, 0, 100, data.busy ? 'average' : 'good')}}
+		</div>
+		<div class="item">
+			{{for data.queue}}
+				{{:helper.link(value.name, 'close', {'act' : 'cancel', 'index' : value.index})}}
+			{{/for}}
+		</div>
+	{{else}}
+		<div class="item"><i>idle</i></div>
+	{{/if}}
+
+	<h3>Single-use code</h3>
+	<table style="width: 100%">
+		<tr><th>Code</th><th>Copies</th><th>Time</th><th></th></tr>
+		{{for data.stock}}
+			<tr>
+				<td title="{{:value.desc}}">{{:value.name}}</td>
+				<td>{{:value.have}} / {{:value.max}}{{if value.coming}} <span class="good">+{{:value.coming}}</span>{{/if}}</td>
+				<td>{{:value.time}}</td>
+				<td style="white-space: nowrap; width: 170px">
+					{{:helper.link('Build', 'gear', {'act' : 'build', 'code' : value.type}, value.full ? 'disabled' : null)}}
+					{{:helper.link('Source', 'note', {'act' : 'source', 'code' : value.type})}}
+				</td>
+			</tr>
+		{{/for}}
+	</table>
+	<div class="item">
+		{{:helper.link('Build one of each', 'gear', {'act' : 'fill'})}}
+	</div>
+
+	<h3>Nodes</h3>
+	<table style="width: 100%">
+		{{for data.nodes}}
+			<tr>
+				<td>{{:value.id}}</td>
+				<td>{{:value.name}}</td>
+				<td>{{:value.area}}</td>
+				<td>{{if value.power}}{{:value.power}} TFLOPS{{else}}<span class="bad">OFFLINE</span>{{/if}}</td>
+				<td style="width: 90px">{{:helper.link('Release', 'close', {'act' : 'drop', 'node' : value.ref})}}</td>
+			</tr>
+		{{empty}}
+			<tr><td><i>no remote nodes: the deck works alone</i></td></tr>
+		{{/for}}
+	</table>
+{{/if}}

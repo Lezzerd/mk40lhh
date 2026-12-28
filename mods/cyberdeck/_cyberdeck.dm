@@ -44,6 +44,11 @@
  *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
  *   code/deckware.dm      дека за компьютером: гнёзда, дискеты, сборка; программа NTOS и кабель нейропорта
  *   code/targets.dm       выбор цели, если на тайле их несколько
+ *   code/signal.dm        плохой сигнал и ионная аномалия
+ *   code/combat.dm        бой с сущностями: их удары, SHIV и VULCAN
+ *   code/core_room.dm     ключ от ядер, убранство крепостей, блэкаут отдела
+ *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
+ *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
@@ -144,6 +149,9 @@
 // Состояния -- по имени глифа hand_* без приставки, цвет запечён
 #define CYBER_GLYPH_ICON        'mods/cyberdeck/icons/cyber_glyphs.dmi'
 #define CYBER_CAST_ICON         'mods/cyberdeck/icons/cyber_cast.dmi'
+// Убранство крепостей (core_room.dm) и выстрелы (combat.dm): белые, красит код. Нимб ядра -- 96x96
+#define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
+#define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)
 
 // Рыбий глаз и перегрузка восприятия (code/perception.dm)

@@ -66,6 +66,9 @@
 	if (sysop)
 		sysop_access()
 		return
+	if (core_key())
+		key_access()
+		return
 	. = ..()
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core && F.core.z == z && get_dist(src, F.core) <= CYBER_ACCESS_RANGE && F.contains(src))
@@ -129,8 +132,8 @@
 	if (!O)
 		console_error("[F.name] has no '[id]' operation.")
 		return
-	if ((O.sabotage || O.hacker_only) && sysop)
-		console_error("Sysop credentials cannot run that payload.")
+	if ((O.sabotage || O.hacker_only) && core_key())
+		console_error("Signed credentials cannot run that payload.")
 		return
 	if (F.op_ready[O.id] > world.time)
 		console_error("[uppertext(O.id)] is cooling down: [cyber_clock(F.op_ready[O.id] - world.time)].")
@@ -171,8 +174,8 @@
 // ---------------------------------------------------------------------------
 // ИНЖЕНЕРНЫЙ: обесточивание, метеоры, отключение связи
 // ---------------------------------------------------------------------------
-/singleton/cyber_root_op/blackout
-	id = "blackout"
+/singleton/cyber_root_op/gridfall
+	id = "gridfall"
 	dept = "ENG"
 	name = "grid collapse"
 	desc = "drop every APC and SMES on the ship for a few minutes"
@@ -180,7 +183,7 @@
 	heat = 45
 	cooldown = 15 MINUTES
 
-/singleton/cyber_root_op/blackout/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+/singleton/cyber_root_op/gridfall/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
 	cyber_launch_event(/datum/event/grid_check, EVENT_LEVEL_MODERATE, "Netrunner: Grid Check")
 	C.sabotage_fx(F, "GRID COLLAPSE", "ALL COMPARTMENTS // 0 kW")
 	C.console_print("Breaker network folded. The ship goes dark.", CYBER_COLOR_BREACHED)

@@ -231,7 +231,7 @@
 	if (leaving || !deck || !T)
 		return
 	// у этих двух заряд уже имеет свой смысл
-	if (charged && !istype(S, /singleton/cyber_script/breach) && !istype(S, /singleton/cyber_script/sysop_trap))
+	if (charged && !istype(S, /singleton/cyber_script/tech/vulcan) && !istype(S, /singleton/cyber_script/sysop_trap))
 		deck.heat = min(deck.max_heat, deck.heat + CYBER_CHARGE_HEAT)
 		var/singleton/cyber_quirk/Q = web.charge_quirk(S)
 		quirk_fx(T)

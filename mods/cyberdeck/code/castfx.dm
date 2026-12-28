@@ -81,7 +81,7 @@
 	var/list/spots = ready ? S.fx_spots(src, target, mode) : null
 	. = ..()
 	if (. && spots && !leaving && isturf(loc))
-		script_fx(S, spots, mode == "hard")
+		script_fx(S, spots)
 
 /// Глитч скрипта на каждой цели; дальние срабатывают чуть позже ближних.
 /mob/observer/cyberspace/proc/script_fx(singleton/cyber_script/S, list/spots, hard = FALSE)

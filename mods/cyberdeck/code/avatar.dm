@@ -764,9 +764,9 @@
 	if (next_connect > world.time)
 		lines += "SYNC  [round((next_connect - world.time) / 10, 0.1)]s"
 	if (deck)
-		for (var/singleton/cyber_script/S in deck.scripts)
+		for (var/singleton/cyber_script/S in deck.loaded())
 			var/ready = script_ready_at(S)
-			lines += "[uppertext(S.command)] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
+			lines += "[S.name][S.stock_max ? " x[deck.code[S]]" : ""] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
 	if (deck)
 		var/list/keys = deck.live_keys()
 		for (var/singleton/cyber_channel/C in keys)

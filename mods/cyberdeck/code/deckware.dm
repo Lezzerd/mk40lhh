@@ -223,6 +223,8 @@
 
 /datum/nano_module/program/cyber_deckware
 	name = "Neural Deck Configurator"
+	var/template = "mods-cyber_deckware.tmpl"
+	var/ui_height = 720
 
 /datum/nano_module/program/cyber_deckware/proc/get_host()
 	var/datum/extension/interactive/ntos/os = (program && program.computer) ? program.computer : get_extension(nano_host(), /datum/extension/interactive/ntos)
@@ -242,7 +244,7 @@
 
 	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
 	if (!ui)
-		ui = new(user, src, ui_key, "mods-cyber_deckware.tmpl", name, 620, 720, state = state)
+		ui = new(user, src, ui_key, template, name, 620, ui_height, state = state)
 		if (host.update_layout())
 			ui.auto_update_layout = 1
 		ui.set_initial_data(data)
@@ -328,8 +330,9 @@
 		return TOPIC_HANDLED
 	var/mob/living/carbon/human/H = usr
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_deck(H)
-	if (!deck)
-		return TOPIC_REFRESH
+	return deck ? deck_topic(href_list, deck, H) : TOPIC_REFRESH
+
+/datum/nano_module/program/cyber_deckware/proc/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	if (href_list["firmware"])
 		to_chat(H, cyber_listing("DECK.ROM", cyber_firmware(), CYBER_COLOR_NODE))
 		return TOPIC_HANDLED

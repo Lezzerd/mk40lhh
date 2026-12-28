@@ -24,6 +24,7 @@
 fast grip: wheel | 1..8 | 0
 tty: status, say, lift, clear, exit, emergency
 cord: home if home is under it. else: pull FAR, wait for the shake, let go
+code burns after use. "botctl" on any wired computer bakes more; the more machines think for you, the faster
 // rev.7: somebody keeps drawing on the floor. do not patch, it answers"}
 
 /singleton/cyber_script/ping
@@ -34,7 +35,8 @@ cord: home if home is under it. else: pull FAR, wait for the shake, let go
 // everyone hears the shout. everyone sees the echo"}
 
 /singleton/cyber_script/proxy
-	source = {"on "install proxy" NID or release(DEVICE):
+	source = {"// one copy, one relay
+on "install proxy" NID or release(DEVICE):
   assert firewall(DEVICE) == down
   grow roots; console: 5 tiles. power node: the whole room
   then "connect" NID, "open" NID, "stop"
@@ -42,9 +44,9 @@ cord: home if home is under it. else: pull FAR, wait for the shake, let go
 // three impatient handshakes in a row are a knock with a boot"}
 
 /singleton/cyber_script/breach
-	source = {"on "breach soft|hard" NID or release(DEVICE):
-  soft: pick the lock. quiet. may shrug you off
-  if held(DEVICE) until it shakes: hard. loud. everybody knows
+	source = {"on "breach" NID or release(DEVICE):
+  pick the lock. quiet. may shrug you off
+  no patience? there is code that hits instead
   things that walk have no wall: "hijack" NID, "shell", "speak"
   the ones with a cockpit answer only inside your roots
 // only consoles, handhelds and power nodes have a wall worth breaking"}

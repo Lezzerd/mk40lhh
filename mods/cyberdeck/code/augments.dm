@@ -14,7 +14,7 @@
 	/// Скрипты в слотах: null или /singleton/cyber_script.
 	var/list/scripts
 	/// Что стоит в слотах при создании деки.
-	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/proxy, /singleton/cyber_script/breach, /singleton/cyber_script/tapeworm, /singleton/cyber_script/hussar)
+	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/tapeworm, /singleton/cyber_script/hussar, /singleton/cyber_script/shiv)
 	var/heat = 0
 	var/max_heat = 100
 	/// Сколько в деке слотов под скрипты.
@@ -110,6 +110,9 @@
 
 /obj/item/cyber_script_chip/breach
 	script_type = /singleton/cyber_script/breach
+
+/obj/item/cyber_script_chip/shiv
+	script_type = /singleton/cyber_script/shiv
 
 /obj/item/cyber_script_chip/hussar
 	script_type = /singleton/cyber_script/hussar

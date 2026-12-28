@@ -27,9 +27,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
 	name = "sysop deck"
 	desc = "A console-grade deck built into a netrunner chair."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
 	max_heat = 150
-	script_bays = 8
+	script_bays = 9
 	sealed = TRUE
 
 /obj/structure/bed/chair/office/netrunner
@@ -216,9 +216,9 @@
 		return
 	return ..()
 
-/// Сисоп проходит сквозь чёрный лёд крепостей (это его лёд).
+/// Сисоп и дека-ключ проходят сквозь чёрный лёд крепостей (это их лёд).
 /mob/observer/cyberspace/cyber_step(direction)
-	if (sysop && !leaving && client)
+	if (core_key() && !leaving && client && world.time >= stun_until)
 		var/turf/dest = get_step(src, direction)
 		if (dest && web.guards[dest] == 3 && (dest.z in allowed_z))
 			set_dir(direction)

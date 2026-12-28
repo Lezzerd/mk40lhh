@@ -18,7 +18,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck/admin/Initialize()
 	default_scripts = list()
 	for (var/singleton/cyber_script/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_script))
-		if (S.command)               // без команды -- заготовка вроде /tech, а не скрипт
+		if (S.command && !S.stock_max)   // без команды -- заготовка вроде /tech; код лежит отдельно (payloads.dm)
 			default_scripts += S.type
 	script_bays = length(default_scripts)
 	return ..()

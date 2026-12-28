@@ -169,7 +169,7 @@
 
 	// сначала -- команды установленных скриптов
 	if (deck)
-		for (var/singleton/cyber_script/S in deck.scripts)
+		for (var/singleton/cyber_script/S in deck.loaded())
 			if (S.command == cmd && S.accepts(args_list))
 				S.console(src, args_list)
 				return
@@ -217,7 +217,7 @@
 			if (extra_command(cmd, args_list, raw))
 				return
 			if (is_script_command(cmd))
-				console_error("The [uppertext(cmd)] script is not loaded in your deck.")
+				console_error("The [uppertext(cmd)] script is not in your deck, or its last copy is spent.")
 			else
 				console_error("'[cmd]'?")
 
@@ -304,7 +304,7 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck/proc/get_script(path)
 	var/singleton/cyber_script/S = GET_SINGLETON(path)
-	return (S in scripts) ? S : null
+	return (S in loaded()) ? S : null
 
 /mob/observer/cyberspace/proc/script_ready_at(singleton/cyber_script/S)
 	return cooldowns["[S.type]"] || 0
@@ -313,8 +313,8 @@
 	if (web_suspended)
 		console_error("Stop the device session first.")
 		return FALSE
-	if (!deck || !(S in deck.scripts))
-		console_error("The [S.name] script is not loaded in your deck.")
+	if (!deck || !(S in deck.loaded()))
+		console_error(S.stock_max ? "[S.name]: no copies left." : "The [S.name] script is not loaded in your deck.")
 		return FALSE
 	var/ready = script_ready_at(S)
 	if (ready > world.time)

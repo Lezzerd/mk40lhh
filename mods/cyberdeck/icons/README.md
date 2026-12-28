@@ -22,6 +22,7 @@
 | Глитчи скриптов | `cyber_cast.dmi` (32x32, цвет запечён): `<глиф>_1..8` — короткий глитч на цели; `brute_0..3`, `upload_0..3` — помехи, пока идёт BREACH или PROXY |
 | Глифы скриптов | `hand_*` — один на скрипт, плюс `hand_hammer` (заряженный BREACH) и `hand_cord` (шнур); `thread` — нить, растягивается кодом |
 | Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
+| Крепости и выстрелы | `cyber_core.dmi` (32x32): `rack` `tower` `conduit` `plate`, голограммы `eng` `med` `sec` `cmd` `sci`, `shot`, `hit`; `cyber_halo.dmi` (96x96): `halo` `halo_in` |
 | Диск точной настройки | `tuning_disk` |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |

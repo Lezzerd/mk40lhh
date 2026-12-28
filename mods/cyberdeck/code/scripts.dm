@@ -65,7 +65,7 @@
 // PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения
 /singleton/cyber_script/proxy
 	name = "PROXY"
-	desc = "Installs a relay on a console or an APC whose firewall is down. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
+	desc = "One-shot code. Installs a relay on a console or an APC whose firewall is down. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
 	glyph = "btn_proxy"
 	chip_state = "chip_proxy"
 	heat = 25
@@ -111,19 +111,21 @@
 // BREACH: пробивает файрвол консоли или APC (без этого PROXY не встаёт)
 /singleton/cyber_script/breach
 	name = "BREACH"
-	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. SOFT is slow and quiet; HARD is instant and runs hot."
+	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. It is slow and quiet; the one-shot HARD BREACH code does the same at once."
 	glyph = "btn_script"
 	chip_state = "chip"
 	heat = 10
 	cooldown = 12 SECONDS
 	command = "breach"
-	usage = "breach soft|hard &lt;NID&gt;"
+	usage = "breach &lt;NID&gt;"
+
+/singleton/cyber_script/breach/accepts(list/args_list)
+	return !length(args_list) || lowertext(args_list[1]) != "hard"
 
 /singleton/cyber_script/breach/console(mob/observer/cyberspace/user, list/args_list)
 	var/mode = "soft"
 	var/index = 1
-	if (length(args_list) && (lowertext(args_list[1]) in list("soft", "hard")))
-		mode = lowertext(args_list[1])
+	if (length(args_list) && lowertext(args_list[1]) == "soft")
 		index = 2
 	var/obj/O = user.console_target(args_list, index)
 	if (O)

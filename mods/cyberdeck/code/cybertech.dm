@@ -11,8 +11,10 @@
 //             охрана получает сигнал по радио;
 //    SEVER -- жжёт деку чужого раннера рядом; перегретая дека выбрасывает его из Сети.
 //             Нет раннера -- рубит охотника или бьёт сетевую сущность;
+//    VULCAN (combat.dm) -- скорострельная очередь по сущностям, охотникам и раннерам;
 //    QUARANTINE (anomaly.dm) -- клетка для сущности;
 //    DECRYPT (milbase.dm) -- тихий проход в военном льду и цифры шифра.
+//  * дека -- ключ от ядер отделов (core_room.dm).
 // Слабее в нападении: взлом (BREACH, PROXY) идёт с меньшей мощностью.
 // ---------------------------------------------------------------------------
 #define CYBER_TECH_MEND_RANGE   6
@@ -26,9 +28,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/tech
 	name = "cybertech deck"
 	desc = "A hardened cranial deck issued to information technicians: built to guard the Web rather than to break it. In the Web its owner shows up as a shielded warden."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
 	max_heat = 120
-	script_bays = 7
+	script_bays = 8
 	hack_power = 0.8
 
 /obj/item/device/augment_implanter/cybertech
@@ -56,7 +58,7 @@
 		color = CYBER_TECH_COLOR
 		real_name = "[H.real_name] (cybertech)"
 		SetName(real_name)
-		addtimer(new Callback(src, PROC_REF(console_print), "CYBERTECH DECK. MEND -- regrow ICE; SCRUB -- wipe foreign proxies; TRACE -- locate an intruder; SEVER -- burn an intruder, a hunter or a network entity; QUARANTINE -- cage an entity; DECRYPT -- open military ICE and ciphers; NETSTAT -- who is in the Web.", CYBER_TECH_COLOR), CYBER_LOADING_TIME + 5)
+		addtimer(new Callback(src, PROC_REF(console_print), "CYBERTECH DECK. MEND -- regrow ICE; SCRUB -- wipe foreign proxies; TRACE -- locate an intruder; SEVER -- burn an intruder, a hunter or a network entity; VULCAN -- rapid fire; QUARANTINE -- cage an entity; DECRYPT -- open military ICE and ciphers; NETSTAT -- who is in the Web. The deck carries the CORE KEY: black ICE of the department fortresses lets you in.", CYBER_TECH_COLOR), CYBER_LOADING_TIME + 5)
 
 /mob/observer/cyberspace/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	. = ..()
@@ -204,7 +206,7 @@
 				return
 		var/datum/cyber_anomaly/A = user.web.nearest_anomaly(get_turf(user), CYBER_TECH_SEVER_RANGE)
 		if (A)
-			A.hurt(1, user)
+			A.hurt(6, user)
 			return
 		var/datum/cyber_nest/N = user.web.nearest_nest(get_turf(user), CYBER_TECH_SEVER_RANGE)
 		if (N)

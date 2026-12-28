@@ -8,7 +8,7 @@
 //  Отпустил кнопку -- орбита закрылась. Короткий щелчок её не показывает. В покое на экране нет ничего.
 //  БРОСОК. Потянуть глиф за пределы орбиты и отпустить над целью. Между аватаром и
 //  глифом тянется нить; замах видят ВСЕ раннеры рядом. Удержать глиф над одним местом
-//  -- он заряжается (charged): BREACH бьёт молотом, у остальных -- см. quirks.dm.
+//  -- он заряжается (charged): VULCAN бьёт длинной очередью, у остальных -- см. quirks.dm.
 //  РУКА. Отпустить ЛКМ над глифом орбиты, колесо мыши или цифры 1-9 кладут скрипт в ладонь,
 //  следующий щелчок по Вебу бросает его. 0, средняя кнопка или пустое деление колеса -- убрать.
 //  ШНУР. Отпустить над точкой входа -- чистый выход; оттянуть далеко, дождаться
@@ -108,7 +108,7 @@
 	return user.run_script(src, null, null)
 
 /singleton/cyber_script/breach/cast(mob/observer/cyberspace/user, turf/T, charged)
-	return user.cast_on_device(src, T, charged ? "hard" : "soft", charged)
+	return user.cast_on_device(src, T, "soft", charged)
 
 /singleton/cyber_script/tapeworm/cast(mob/observer/cyberspace/user, turf/T, charged)
 	return user.run_script(src, get_step(user, user.cast_dir))
@@ -186,7 +186,7 @@
 
 /mob/observer/cyberspace/proc/ring_entries()
 	. = list()
-	for (var/singleton/cyber_script/S in deck?.scripts)
+	for (var/singleton/cyber_script/S in deck?.loaded())
 		. += S
 	. += CYBER_CORD
 
@@ -226,7 +226,7 @@
 	if (entry == CYBER_CORD)
 		return "cord"
 	var/singleton/cyber_script/S = entry
-	return (charged && istype(S, /singleton/cyber_script/breach)) ? "hammer" : copytext(S.hand, 6)
+	return copytext(S.hand, 6)
 
 /// Состояние глифа: в покое, выбранный (active) или остывающий (stage 1..8). Скрипту без своего
 /// глифа достаётся безымянный.
@@ -313,6 +313,8 @@
 /mob/observer/cyberspace/proc/name_ring(entry)
 	var/singleton/cyber_script/S = entry
 	var/text = istype(S) ? S.name : (entry == CYBER_CORD ? "EXIT" : null)
+	if (istype(S) && S.stock_max)                // у кода виден остаток
+		text += " X[deck?.code[S]]"
 	if (!text)
 		if (ring_name)
 			drop_fx_image(ring_name)
@@ -623,7 +625,7 @@
 	if (web_suspended || grip)
 		return
 	var/list/order = list(null)
-	for (var/singleton/cyber_script/S in deck?.scripts)
+	for (var/singleton/cyber_script/S in deck?.loaded())
 		order += S
 	var/i = hand_entry ? order.Find(hand_entry) : 1
 	i = (i - 1 - step + length(order)) % length(order) + 1
@@ -680,7 +682,7 @@
 		throw_cord(T, charged)
 		return
 	var/singleton/cyber_script/S = entry
-	if (!istype(S) || !deck || !(S in deck.scripts))
+	if (!istype(S) || !deck || !(S in deck.loaded()))
 		return
 	var/direction = 0
 	if (max(abs(off[1]), abs(off[2])) > CYBER_SELF_RADIUS)
