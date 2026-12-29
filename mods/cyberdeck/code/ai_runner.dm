@@ -215,7 +215,7 @@
 /mob/observer/cyberspace/ai
 	name = "???"
 	icon = CYBER_AI_ICON
-	icon_state = "ai"
+	icon_state = "in_5"
 	color = "#ffffff"
 	pixel_x = -32
 	pixel_y = -24
@@ -248,6 +248,7 @@
 	A.cyber_avatar = src
 	web.register_runner(src)
 	ckey = A.ckey
+	addtimer(new Callback(src, PROC_REF(face_on)), CYBER_FACE_STEP)
 	if (!client)
 		web.unregister_runner(src)
 		A.cyber_avatar = null
@@ -370,7 +371,7 @@
 
 /mob/observer/cyberspace/ai/avatar_trail(turf/old)
 	for (var/mob/observer/cyberspace/R in onlookers(old))
-		var/image/I = image(CYBER_AI_ICON, old, "ai")
+		var/image/I = image(CYBER_AI_ICON, old, "face_[face]")
 		I.pixel_x = pixel_x
 		I.pixel_y = pixel_y
 		I.plane = CYBER_PLANE_WEB

@@ -55,6 +55,7 @@
  *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
  *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
  *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
+ *   code/ai_faces.dm      девять лиц ИИ и их смена
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
@@ -157,6 +158,7 @@
 #define CYBER_CAST_ICON         'mods/cyberdeck/icons/cyber_cast.dmi'
 // Убранство крепостей (core_room.dm) и выстрелы (combat.dm): белые, красит код. Нимб ядра -- 96x96
 #define CYBER_AI_ICON           'mods/cyberdeck/icons/cyber_ai.dmi'     // аватар ИИ, 96x96
+#define CYBER_FACE_STEP         6                                       // сколько длится сборка или распад лица ИИ
 #define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
 #define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)

@@ -60,4 +60,5 @@
 #include "code\chipset.dm"
 #include "code\ai_runner.dm"
 #include "code\ai_scripts.dm"
+#include "code\ai_faces.dm"
 #include "code\loadout.dm"

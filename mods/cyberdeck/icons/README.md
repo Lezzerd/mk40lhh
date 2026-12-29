@@ -26,7 +26,7 @@
 | Диск точной настройки | `tuning_disk` |
 | MUTEX на шлюзах | `gate` `gate_open`; половины двойного: `_l` `_r` (вдоль X), `_b` `_t` (вдоль Y) |
 | Чипы навыков | `neurochip` `neurochip_blank` |
-| Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): `ai` |
+| Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): для каждого лица 0..8 — `face_N` (цикл), `in_N` (сборка) и `out_N` (распад), по 6 кадров без повтора; номера лиц — в `code/ai_faces.dm` |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |
