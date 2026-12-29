@@ -69,7 +69,7 @@
 		for (var/mob/observer/cyberspace/R in runners)
 			R.ion_strike()
 	ion_until = max(ion_until, world.time + time)
-	log_and_message_admins("An ion storm has hit cyberspace for [round((ion_until - world.time) / 600, 0.1)] min: network entities will swarm.")
+	cyber_log("An ion storm has hit cyberspace for [round((ion_until - world.time) / 600, 0.1)] min: network entities will swarm.")
 
 /singleton/cyber_web/anomaly_tick()
 	. = ..()

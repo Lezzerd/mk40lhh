@@ -217,7 +217,7 @@
 	user.visible_message(
 		SPAN_WARNING("[user] slams the red antivirus button on \the [src]!"),
 		SPAN_WARNING("You slam the antivirus button on \the [src]. The whole compartment will be purged."))
-	log_and_message_admins("triggered an APC antivirus purge of [area.name].", user, get_turf(src))
+	cyber_log("triggered an APC antivirus purge of [area.name].", user, get_turf(src))
 	web.start_purge(src, get_area_turfs(area), "APC antivirus")
 
 
@@ -296,7 +296,7 @@
 		for (var/turf/X in range(CYBER_PROXY_RADIUS, T))
 			zone += X
 		web.start_purge(S, zone, "console antivirus")
-		log_and_message_admins("triggered a console antivirus purge.", usr, T)
+		cyber_log("triggered a console antivirus purge.", usr, T)
 		message = "Purge armed. Sweep radius: [CYBER_PROXY_RADIUS] m."
 		return TOPIC_REFRESH
 	return TOPIC_NOACTION

@@ -183,7 +183,7 @@
 	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"].", CYBER_COLOR_PURGE)
 	R.console_error("TRACE: a cybertech has locked onto your link. They know where your body is.")
 	sound_to(R, sound('sound/machines/warning-buzzer.ogg', volume = 25))
-	log_and_message_admins("traced a netrunner ([key_name(R)]) to [where] with a cybertech deck.", user)
+	cyber_log("traced a netrunner ([key_name(R)]) to [where] with a cybertech deck.", user)
 
 
 /singleton/cyber_script/tech/sever

@@ -389,7 +389,7 @@
 			. = deck.write_loot(index, drive)
 			if (!.)
 				playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
-				log_and_message_admins("wrote a stolen file ([what]) to \the [drive].", H)
+				cyber_log("wrote a stolen file ([what]) to \the [drive].", H)
 		if ("compile")
 			var/singleton/cyber_script/S = cyber_loot_script(deck.loot[index])
 			. = deck.compile_denial(S)

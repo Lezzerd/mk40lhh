@@ -331,7 +331,7 @@
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.cyber_ring(get_turf(host), color, 4, 8)
 		R.refresh_view(TRUE)
-	log_and_message_admins("A network entity ([name]) infected \the [host].", null, get_turf(host))
+	cyber_log("A network entity ([name]) infected \the [host].", null, get_turf(host))
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_NEST_TICK)
 
 /datum/cyber_nest/Destroy()

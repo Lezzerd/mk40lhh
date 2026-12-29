@@ -164,12 +164,16 @@
 	. = ..()
 	. += list(shown_puppets)
 
+/mob/observer/cyberspace
+	/// машины, которые раннер чует сам, без пинга (ИИ)
+	var/list/felt_puppets = list()
+
 /// Своя оболочка видна хозяину всегда.
 /mob/observer/cyberspace/proc/sees_puppet(mob/living/M)
 	if (QDELETED(M))
 		return FALSE
 	var/mob/living/silicon/robot/R = M
-	return web.puppets_seen[M] > world.time || hijack_target == M || (istype(R) && deck && R.cyber_owner == deck)
+	return web.puppets_seen[M] > world.time || felt_puppets[M] || hijack_target == M || (istype(R) && deck && R.cyber_owner == deck)
 
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
@@ -177,6 +181,7 @@
 		return
 	var/list/keep = list()
 	var/list/cands = web.puppets_seen.Copy()
+	cands |= felt_puppets
 	if (deck)
 		cands |= deck.shells
 	if (hijack_target)
@@ -416,7 +421,7 @@
 	M.cyber_session = src
 	puppet_hot = FALSE
 	puppet_net_warned = FALSE
-	log_and_message_admins("took remote control of \the [M] from cyberspace.", body, get_turf(M))
+	cyber_log("took remote control of \the [M] from cyberspace.", body, get_turf(M))
 	if (!istype(M, /mob/living/exosuit))   // взлом экзокостюма снаружи не виден
 		cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, TRUE)
 	playsound(get_turf(M), 'sound/machines/quiet_double_beep.ogg', 30, FALSE)

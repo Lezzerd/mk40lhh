@@ -558,13 +558,13 @@
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H ? H.cyber_data_disk() : null
 	if (drive && !istype(S, /singleton/cyber_script/ice_image) && cyber_write_file(drive, cyber_script_file(S)))
 		to_chat(H, SPAN_NOTICE("The script is written to \the [drive]. [burned] bot\s burned out."))
-		log_and_message_admins("compiled [S.name] (to \the [drive]).", H)
+		cyber_log("compiled [S.name] (to \the [drive]).", H)
 		return
 	var/obj/item/product = S.compiled(get_turf(H || src))
 	if (H)
 		H.put_in_hands(product)
 		to_chat(H, SPAN_NOTICE("Your deck ejects \a [product]. [burned] bot\s burned out."))
-		log_and_message_admins("compiled [S.name] (\the [product]).", H)
+		cyber_log("compiled [S.name] (\the [product]).", H)
 
 #undef CYBER_SCHEM_MAX
 #undef CYBER_SCHEM_LIFE

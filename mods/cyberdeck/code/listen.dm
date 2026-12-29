@@ -90,7 +90,6 @@
 		taps -= C
 	for (var/singleton/cyber_channel/C in want)
 		taps[C] = new /obj/item/device/radio/cyber_tap(src, C.freq)
-		console_print("CARRIER: [uppertext(C.name)] [format_frequency(C.freq)]. Listening while you stand on the line.", C.color)
 
 /mob/observer/cyberspace/refresh_view(force = FALSE)
 	. = ..()

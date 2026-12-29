@@ -83,6 +83,13 @@
 /obj/item/organ/internal/augment/active/cyberdeck/admin/spend_code(singleton/cyber_script/S)
 	return
 
+/obj/item/organ/internal/augment/active/cyberdeck
+	/// код не кончается: ни счёта копий, ни сборки
+	var/endless = FALSE
+
+/obj/item/organ/internal/augment/active/cyberdeck/admin
+	endless = TRUE
+
 /obj/item/organ/internal/augment/active/cyberdeck/proc/add_code(singleton/cyber_script/S, count = 1)
 	code[S] = min(S.stock_max, (code[S] || 0) + count)
 

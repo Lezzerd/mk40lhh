@@ -158,6 +158,12 @@
 	var/image/ring_name
 	var/ring_named
 	var/image/wind_image
+	/// аватар крупнее тайла: своя иконка со смещением, орбита шире
+	var/big_avatar = FALSE
+	/// внутри этого радиуса ЛКМ держит сам аватар
+	var/self_radius = CYBER_SELF_RADIUS
+	/// ближе этого к аватару глифы не встают
+	var/ring_min = CYBER_RING_RADIUS
 	var/image/thread_image
 	/// клиенты, которые видят замах
 	var/list/wind_viewers = list()
@@ -196,7 +202,7 @@
 	. = list()
 	var/n = length(entries)
 	var/twin = n > CYBER_RING_ONE
-	var/radius = max(CYBER_RING_RADIUS, round((twin ? n / 2 : n) * CYBER_RING_PITCH / 6.28))
+	var/radius = max(ring_min, round((twin ? n / 2 : n) * CYBER_RING_PITCH / 6.28))
 	for (var/i = 1 to n)
 		var/r = radius
 		if (twin && !(i % 2))
@@ -208,7 +214,7 @@
 
 /// До какого расстояния от аватара тянется орбита.
 /mob/observer/cyberspace/proc/ring_radius()
-	. = CYBER_RING_RADIUS
+	. = ring_min
 	var/list/spots = ring_layout(ring_entries())
 	for (var/entry in spots)
 		var/list/spot = spots[entry]
@@ -301,6 +307,7 @@
 			G.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
 			G.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
 			G.alpha = 0
+			center_on(G, src)
 			ring_glyphs[entry] = G
 			client.images += G
 			time = opening ? min(2 + i * 0.4, 5) : 4
@@ -313,7 +320,7 @@
 /mob/observer/cyberspace/proc/name_ring(entry)
 	var/singleton/cyber_script/S = entry
 	var/text = istype(S) ? S.name : (entry == CYBER_CORD ? "EXIT" : null)
-	if (istype(S) && S.stock_max)                // у кода виден остаток
+	if (istype(S) && S.stock_max && !deck?.endless)   // у кода виден остаток
 		text += " X[deck?.code[S]]"
 	if (!text)
 		if (ring_name)
@@ -325,6 +332,7 @@
 		return
 	if (!ring_name)
 		ring_name = image(loc = src)
+		center_on(ring_name, src)
 		ring_name.plane = CYBER_PLANE_TEXT
 		ring_name.layer = CYBER_LAYER_FX + 0.3
 		ring_name.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -370,6 +378,7 @@
 	wind_image.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
 	wind_image.pixel_x = px
 	wind_image.pixel_y = py
+	center_on(wind_image, src)
 	if (with_thread)
 		thread_image = image(CYBER_ICON, src, "thread")
 		thread_image.plane = CYBER_PLANE_WEB
@@ -379,6 +388,7 @@
 		thread_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		thread_image.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
 		thread_image.transform = thread_matrix(px, py)
+		center_on(thread_image, src)
 	share_windup()
 
 /mob/observer/cyberspace/proc/thread_matrix(px, py)
@@ -391,7 +401,7 @@
 /// Раннеры, у которых на экране этот тайл.
 /mob/observer/cyberspace/proc/onlookers(turf/T)
 	. = list()
-	for (var/mob/observer/cyberspace/R in web.runners)
+	for (var/mob/observer/cyberspace/R in web.runners + web.watchers)
 		if (R.client && !R.leaving && !R.web_suspended && T && R.z == T.z && get_dist(R, T) <= max(R.view_hx, R.view_hy))
 			. += R
 
@@ -422,6 +432,7 @@
 	// без animate: между двумя поворотами матрица сминается, и нить отрывается от аватара
 	wind_image.pixel_x = off[1]
 	wind_image.pixel_y = off[2]
+	center_on(wind_image, src)
 	if (thread_image)
 		thread_image.transform = thread_matrix(off[1], off[2])
 	var/turf/T = offset_turf(off)
@@ -494,7 +505,7 @@
 	grip_since = world.time
 	if (grip)                  // отпускание потерялось (кнопку отжали вне окна)
 		drop_grip()
-	if (d <= CYBER_SELF_RADIUS)
+	if (d <= self_radius)
 		grip = "press"
 		grip_entry = null
 		addtimer(new Callback(src, PROC_REF(open_ring), grip_since), CYBER_RING_DELAY)
@@ -526,7 +537,7 @@
 		move_windup(off)
 		return
 	var/d = sqrt(off[1] * off[1] + off[2] * off[2])
-	var/entry = d > CYBER_SELF_RADIUS ? ring_pick(off) : null
+	var/entry = d > self_radius ? ring_pick(off) : null
 	if (entry && d > ring_radius() + CYBER_RING_GRAB)
 		tear_off(entry, off)
 	else if (entry != grip_entry)
@@ -625,7 +636,7 @@
 	if (web_suspended || grip)
 		return
 	var/list/order = list(null)
-	for (var/singleton/cyber_script/S in deck?.loaded())
+	for (var/singleton/cyber_script/S in ring_entries())
 		order += S
 	var/i = hand_entry ? order.Find(hand_entry) : 1
 	i = (i - 1 - step + length(order)) % length(order) + 1
@@ -658,6 +669,7 @@
 	if (!client)
 		return
 	var/image/I = image(loc = src)
+	center_on(I, src)
 	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_FX
 	I.color = col
@@ -665,7 +677,7 @@
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	cyber_draw_text(I, text, 38, FALSE)
 	client.images += I
-	animate(I, pixel_y = 6, time = 6)
+	animate(I, pixel_y = I.pixel_y + 6, time = 6)
 	animate(alpha = 0, time = 5)
 	addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 12)
 

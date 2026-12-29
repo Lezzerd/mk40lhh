@@ -13,7 +13,7 @@
 	if (world.time < next_step)
 		return MOVEMENT_HANDLED
 	var/mob/observer/cyberspace/C = mover
-	if (istype(C))
+	if (istype(C) && (!(direction & (UP | DOWN)) || C.climbs))
 		C.cyber_step(direction)
 	next_step = world.time + (istype(C) ? C.step_delay() : CYBER_MOVE_DELAY)
 	return MOVEMENT_HANDLED
@@ -52,6 +52,10 @@
 	var/next_bump = 0
 	var/list/cooldowns = list()   // "тип скрипта" -> время готовности
 
+	/// ходит ли между палубами без лифта (наблюдатель из admin_panel.dm)
+	var/climbs = FALSE
+	/// устройство -> до какого времени раннер чует его сам, без пинга
+	var/list/sensed = list()
 	var/list/visible = list()     // turf -> TRUE (текущая линия зрения)
 	var/list/linked = list()      // obj -> время истечения соединения (личное)
 
@@ -368,6 +372,7 @@
 		I.plane = CYBER_PLANE_WEB
 		I.layer = layer_val
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		center_on(I, at)
 		store[key] = I
 		client.images += I
 	else if (I.loc != at)
@@ -421,6 +426,10 @@
 		store -= key
 
 
+/// Что видно отсюда.
+/mob/observer/cyberspace/proc/seen_turfs(turf/T)
+	return web.compute_visible(T, view_hx, view_hy)
+
 /mob/observer/cyberspace/proc/refresh_view(force = FALSE)
 	if (!client || leaving || web_suspended)
 		return
@@ -429,7 +438,7 @@
 		return
 	next_refresh = world.time + 2
 	update_view_extent()
-	visible = web.compute_visible(T, view_hx, view_hy)
+	visible = seen_turfs(T)
 	sync_tiles()
 	sync_fortresses()
 	sync_nodes()
@@ -594,6 +603,8 @@
 		cands[O] = TRUE
 	for (var/obj/O in linked)
 		cands[O] = TRUE
+	for (var/obj/O in sensed)
+		cands[O] = TRUE
 	for (var/datum/cyber_proxy/P in web.proxies)
 		if (!QDELETED(P.target))
 			cands[P.target] = TRUE
@@ -608,7 +619,8 @@
 		var/is_linked = (linked[O] > world.time)
 		var/is_proxy = web.proxy_on(O) ? TRUE : FALSE
 		var/shown_until = web.reveal_end(O)
-		if (!is_linked && !is_proxy && !shown_until)
+		var/felt = (sensed[O] > world.time)
+		if (!is_linked && !is_proxy && !shown_until && !felt)
 			continue
 		var/col = CYBER_COLOR_DETECTED
 		var/a = 255
@@ -627,7 +639,10 @@
 		// Соединённые узлы и хосты прокси -- иконка и NID (для консоли).
 		var/ping_only = !is_linked && !is_proxy
 		var/hovered = (hover_turf == AN.loc)
-		if (ping_only && !hovered)
+		if (ping_only && !hovered && felt && !shown_until)      // чутьё ИИ: тусклый знак без подписи
+			keep_icon[O] = TRUE
+			set_node_mode(cyber_follow(place(shown_nodes, O, AN, N.status_state(O), CYBER_LAYER_NODE, col, a), AN), O, "glyph", a)
+		else if (ping_only && !hovered)
 			keep_label[O] = TRUE
 			cyber_follow(place_label(O, AN, web.nid_of(O), col, a), AN)
 		else
@@ -709,10 +724,10 @@
 			continue
 		keep[O] = TRUE
 		var/image/OI = place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", O.big_avatar ? 255 : 210)   // у кибертехника свой аватар
-		if (O.big_avatar && OI.icon != O.icon)
+		if (O.big_avatar && OI.icon != O.icon)      // картинка висит на аватаре и берёт его смещение
 			OI.icon = O.icon
-			OI.pixel_x = O.pixel_x
-			OI.pixel_y = O.pixel_y
+			OI.pixel_x = 0
+			OI.pixel_y = 0
 	prune(shown_actors, keep)
 
 
@@ -768,9 +783,9 @@
 	if (next_connect > world.time)
 		lines += "SYNC  [round((next_connect - world.time) / 10, 0.1)]s"
 	if (deck)
-		for (var/singleton/cyber_script/S in deck.loaded())
+		for (var/singleton/cyber_script/S in ring_entries())
 			var/ready = script_ready_at(S)
-			lines += "[S.name][S.stock_max ? " x[deck.code[S]]" : ""] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
+			lines += "[S.name][S.stock_max && !deck.endless ? " x[deck.code[S]]" : ""] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
 	if (deck)
 		var/list/keys = deck.live_keys()
 		for (var/singleton/cyber_channel/C in keys)
@@ -1116,3 +1131,21 @@
 /// Жив ли физический канал связи (кабель в руке и в APC). Сисоп из кресла переопределяет.
 /mob/observer/cyberspace/proc/link_ok()
 	return !(QDELETED(jack) || jack.loc != body || !entry_apc || QDELETED(entry_apc) || !body.Adjacent(entry_apc))
+
+
+// ---------------------------------------------------------------------------
+// Большой аватар (ИИ) сам смещён, и всё, что на нём висит, уезжает следом. Возвращаем на середину тайла.
+// ---------------------------------------------------------------------------
+/proc/center_on(image/I, mob/observer/cyberspace/at)
+	if (istype(at) && at.big_avatar)
+		I.pixel_x -= at.pixel_x
+		I.pixel_y -= at.pixel_y
+
+/// Между палубами -- только лифты: ни «+»/«-», ни глаголы Move Upwards/Down в Сети не работают.
+/mob/observer/cyberspace/up()
+	set hidden = TRUE
+	return
+
+/mob/observer/cyberspace/down()
+	set hidden = TRUE
+	return

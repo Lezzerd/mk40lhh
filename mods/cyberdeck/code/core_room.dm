@@ -280,7 +280,7 @@
 		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_cut_power), P, F.color), wait + 1)
 	C.sabotage_fx(F, "[F.dept] BLACKOUT", "[length(areas)] COMPARTMENTS // 0 kW")
 	C.console_print("[length(areas)] breaker\s folded. The department goes dark, room by room.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("blacked out [F.dept] ([length(areas)] areas) via cyberdeck.", C)
+	cyber_log("blacked out [F.dept] ([length(areas)] areas) via cyberdeck.", C)
 	return TRUE
 
 /proc/cyber_cut_power(obj/machinery/power/apc/P, col)

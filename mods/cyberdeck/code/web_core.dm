@@ -31,6 +31,8 @@
 	var/list/proxied_areas = list()
 	/// Подключённые к Вебу аватары
 	var/list/runners = list()
+	/// админы, которые смотрят на Сеть из призрака (admin_panel.dm): видят всё, их не видит никто
+	var/list/watchers = list()
 	var/stream_loop = FALSE
 	/// typepath машины -> /singleton/cyber_node или FALSE
 	var/list/node_cache = list()
@@ -466,3 +468,11 @@
 			if (!length(idx))
 				stream_index -= T
 	qdel(S)
+
+
+// ---------------------------------------------------------------------------
+// Журнал: всё, что происходит в Сети, пишется в отладочный лог, а не в админский
+// ---------------------------------------------------------------------------
+/proc/cyber_log(text, mob/user, atom/where)
+	var/turf/T = get_turf(where || user)
+	log_debug("CYBERSPACE: [user ? key_name(user) : "EVENT"] [text][T ? " ([T.x],[T.y],[T.z])" : ""]")

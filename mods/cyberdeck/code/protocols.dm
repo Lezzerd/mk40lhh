@@ -65,7 +65,7 @@
 /singleton/cyber_script/protocol/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = get_turf(target)
 	var/area/A = T.loc
-	log_and_message_admins("ran the [name] protocol on \the [target] in [A.name].", user, T)
+	cyber_log("ran the [name] protocol on \the [target] in [A.name].", user, T)
 	user.cyber_title(name, title, hand_color, 26)
 	user.data_stream_fx(T, hand_color, 9)
 	user.cyber_shake(4, 8)

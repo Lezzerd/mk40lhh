@@ -187,7 +187,7 @@
 	cyber_launch_event(/datum/event/grid_check, EVENT_LEVEL_MODERATE, "Netrunner: Grid Check")
 	C.sabotage_fx(F, "GRID COLLAPSE", "ALL COMPARTMENTS // 0 kW")
 	C.console_print("Breaker network folded. The ship goes dark.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("collapsed the power grid via cyberdeck.", C)
+	cyber_log("collapsed the power grid via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/meteors
@@ -203,7 +203,7 @@
 	cyber_launch_event(/datum/event/meteor_wave, EVENT_LEVEL_MODERATE, "Netrunner: Meteor Wave")
 	C.sabotage_fx(F, "COLLISION COURSE", "IMPACT IN ~60 SECONDS")
 	C.console_print("Course correction denied. Debris field inbound in about a minute. Your body is on this ship too.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("called a meteor wave via cyberdeck.", C)
+	cyber_log("called a meteor wave via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/silence
@@ -219,7 +219,7 @@
 	cyber_launch_event(/datum/event/communications_blackout, EVENT_LEVEL_MODERATE, "Netrunner: Communications Blackout")
 	C.sabotage_fx(F, "SILENCE", "NO CARRIER // NO CARRIER // NO CARRIER")
 	C.console_print("Telecommunications overloaded. Nobody can call for help.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("blacked out telecommunications via cyberdeck.", C)
+	cyber_log("blacked out telecommunications via cyberdeck.", C)
 	return TRUE
 
 
@@ -288,7 +288,7 @@
 	cyber_launch_event(/datum/event/prison_break, EVENT_LEVEL_MODERATE, "Netrunner: Gr3yT1d3")
 	C.sabotage_fx(F, "Gr3yT1d3", "TH3 D00RS B3L0NG T0 US N0W")
 	C.console_print("Gr3yT1d3 seeded into the brig subroutines. Doors fold in about two minutes.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("released the Gr3yT1d3 virus into the brig via cyberdeck.", C)
+	cyber_log("released the Gr3yT1d3 virus into the brig via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/disarm
@@ -319,7 +319,7 @@
 		return FALSE
 	C.sabotage_fx(F, "WEAPONS LOCKED", "[n] FIREARMS // AUTHORIZATION REVOKED")
 	C.console_print("[n] secured weapon\s stripped of registration.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("deauthorized [n] secured weapons via cyberdeck.", C)
+	cyber_log("deauthorized [n] secured weapons via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/records/crime
@@ -354,7 +354,7 @@
 	C.sabotage_fx(F, "FLATLINE", "ALL LIFE SIGNS LOST")
 	sound_to(C, sound('sound/machines/flatline.ogg', volume = 25))
 	C.console_print("Life-sign telemetry scrambled.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("jammed suit sensors via cyberdeck.", C)
+	cyber_log("jammed suit sensors via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/outbreak
@@ -370,7 +370,7 @@
 	GLOB.using_map.level_x_biohazard_announcement(5)
 	C.sabotage_fx(F, "OUTBREAK", "BIOHAZARD LEVEL 5 // CONFIRMED BY NOBODY")
 	C.console_print("Level 5 biohazard announced. Let them hunt shadows.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("faked a level 5 biohazard announcement via cyberdeck.", C)
+	cyber_log("faked a level 5 biohazard announcement via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/records/medical
@@ -405,7 +405,7 @@
 	C.sabotage_fx(F, "THE CHOIR", "SIGNAL SIGNAL SIGNAL SIGNAL")
 	sound_to(C, sound('sound/hallucinations/wail.ogg', volume = 25))
 	C.console_print("The Foundation array reports a choir. There is no choir.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("faked a psionic signal announcement via cyberdeck.", C)
+	cyber_log("faked a psionic signal announcement via cyberdeck.", C)
 	return TRUE
 
 /singleton/cyber_root_op/meltdown
@@ -430,7 +430,7 @@
 		cyber_lathe_meltdown(P, CYBER_MELTDOWN_STEPS)
 	C.sabotage_fx(F, "MELTDOWN", "[length(lathes)] PROTOLATHE[length(lathes) == 1 ? "" : "S"] // CONTAINMENT RELEASED")
 	C.console_print("[length(lathes)] protolathe\s past the safety limit. Detonation in [CYBER_MELTDOWN_STEPS * 2] seconds.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("is detonating [length(lathes)] protolathe\s via cyberdeck.", C, get_turf(lathes[1]))
+	cyber_log("is detonating [length(lathes)] protolathe\s via cyberdeck.", C, get_turf(lathes[1]))
 	return TRUE
 
 /// Пролат воет и искрит всё чаще -- время убежать есть, -- затем взрывается.
@@ -478,7 +478,7 @@
 	priority_announcement.Announce("<span style='font-family: monospace'>[frame_a]<br><br><b>&gt; [text]</b><br><br>[frame_b]</span>", "▓▒░ К4НАЛ П3РЕХВ4ЧЕН ░▒▓", new_sound = sound('sound/misc/interference.ogg', volume = 55), msg_sanitized = 1)
 	C.sabotage_fx(F, "ON AIR", "EVERYONE IS LISTENING")
 	C.console_print("Broadcast hijacked. They all heard you.", CYBER_COLOR_BREACHED)
-	log_and_message_admins("hijacked the announcement channel via cyberdeck: [text]", C)
+	cyber_log("hijacked the announcement channel via cyberdeck: [text]", C)
 	return TRUE
 
 /singleton/cyber_root_op/records/leverage

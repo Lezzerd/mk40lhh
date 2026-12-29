@@ -366,7 +366,7 @@
 	milbase = M
 	for (var/mob/observer/cyberspace/R in runners)
 		R.milbase_reveal(M)
-	log_and_message_admins("A military data segment surfaced in cyberspace ([M.name]).", null, center)
+	cyber_log("A military data segment surfaced in cyberspace ([M.name]).", null, center)
 	return M
 
 /// Подходит ли место. list("inside", "ring") или null. force -- не придираться к тесноте.
@@ -629,7 +629,7 @@
 		R.refresh_view(TRUE)
 	system_voice("military_open", TRUE)
 	milbase_list(M)
-	log_and_message_admins("cracked a military data segment ([M.name]) in cyberspace.", src)
+	cyber_log("cracked a military data segment ([M.name]) in cyberspace.", src)
 
 /mob/observer/cyberspace/proc/console_take(index)
 	var/datum/cyber_fortress/military/M = at_milbase()
@@ -679,7 +679,7 @@
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
 	console_print("[F.name] is in your deck cache.", CYBER_COLOR_LINKED)
-	log_and_message_admins("stole the military blueprint '[F.name]' from cyberspace.", src)
+	cyber_log("stole the military blueprint '[F.name]' from cyberspace.", src)
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.refresh_view(TRUE)
 	if (!length(M.files))

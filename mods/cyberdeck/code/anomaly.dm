@@ -377,7 +377,7 @@
 		if (R.z == at.z)
 			sound_to(R, sound(A.cry, volume = 25))
 		R.refresh_view(TRUE)
-	log_and_message_admins("A network entity ([A.name]) appeared in cyberspace.", null, at)
+	cyber_log("A network entity ([A.name]) appeared in cyberspace.", null, at)
 	return A
 
 /singleton/cyber_web/proc/nearest_anomaly(turf/T, reach)

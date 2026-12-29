@@ -217,6 +217,7 @@
 	if (!client || !text)
 		return
 	danger_image = image(loc = src)
+	center_on(danger_image, src)
 	danger_image.plane = CYBER_PLANE_TEXT
 	danger_image.layer = CYBER_LAYER_PAD
 	danger_image.color = CYBER_COLOR_PURGE

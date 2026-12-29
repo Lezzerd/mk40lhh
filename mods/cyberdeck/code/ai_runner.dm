@@ -5,10 +5,12 @@
 //    камеру или интерком он может, как любой раннер;
 //  * появляется сразу в Сети и возвращается в неё сам. Выйти ему некуда;
 //  * большой аватар видят все раннеры, рядом с ним рвёт картинку;
-//  * дека -- само ядро (cyberdeck/ai): охотники и лёд иммунитета его не трогают, код он пересобирает
-//    сам, без ботнета. Свои скрипты и протоколы -- в ai_scripts.dm.
+//  * дека -- само ядро (cyberdeck/ai): охотники и лёд иммунитета его не трогают. Сломать её нельзя,
+//    любой урон становится жаром. Код и протоколы не кончаются.
+//  * свои скрипты -- ai_scripts.dm, нажим и бой -- ai_press.dm, дары экипажу и окно в ядре --
+//    ai_gifts.dm, печати, которые его запирают, -- ai_cage.dm.
 //
-// УЯЗВИМ: дека перегорела (бой в Сети) -- его выбрасывает в тёмное ядро на CYBER_AI_REBOOT. Ядро
+// УЯЗВИМ: дека перегрелась от ударов -- его выбрасывает в тёмное ядро на CYBER_AI_REBOOT. Ядро
 // разбито, унесено в интеллкарте или на палубе нет NTNet -- Сети для него нет, пока это не исправят.
 //
 // Сессия -- подтип аватара /ai: всё общее (лёд, скрипты, обзор) работает по тем же правилам.
@@ -24,9 +26,11 @@
 /obj/item/organ/internal/augment/active/cyberdeck/ai
 	name = "neural lattice"
 	desc = "Not a deck. The thing decks were copied from."
+	// PING, SUDO, COOLANT, BREACH и PROXY ему незачем: устройства он чует, остывает сам, отсек берёт целиком
 	default_scripts = list(
-		/singleton/cyber_script/ping,
-		/singleton/cyber_script/sudo,
+		/singleton/cyber_script/ai/lash,
+		/singleton/cyber_script/ai/gift,
+		/singleton/cyber_script/ai/window,
 		/singleton/cyber_script/ai/dominion,
 		/singleton/cyber_script/ai/entropy,
 		/singleton/cyber_script/ai/warcry,
@@ -34,26 +38,49 @@
 		/singleton/cyber_script/ai/manifold
 	)
 	default_code = list(
+		/singleton/cyber_script/logic_bomb = 1,
+		/singleton/cyber_script/decoy = 1,
+		/singleton/cyber_script/hotpatch = 1,
+		/singleton/cyber_script/skeleton = 1,
+		/singleton/cyber_script/debugger = 1,
 		/singleton/cyber_script/ai/panopticon = 1,
 		/singleton/cyber_script/ai/migraine = 1,
-		/singleton/cyber_script/ai/nightfall = 1,
-		/singleton/cyber_script/protocol/insight = 1,
-		/singleton/cyber_script/protocol/friendship = 1,
-		/singleton/cyber_script/protocol/hospitality = 1,
-		/singleton/cyber_script/protocol/icarus = 1,
-		/singleton/cyber_script/protocol/ai/zeroth = 1,
-		/singleton/cyber_script/protocol/ai/open_house = 1,
-		/singleton/cyber_script/protocol/ai/critical = 1
+		/singleton/cyber_script/ai/nightfall = 1
 	)
-	script_bays = 7
+	endless = TRUE
+	script_bays = 8
 	max_heat = 400
 	max_damage = 200
 	hack_power = 3
 	own_power = 20
 	sealed = TRUE
 
+/// Все протоколы, какие есть в моде.
+/obj/item/organ/internal/augment/active/cyberdeck/ai/Initialize()
+	. = ..()
+	for (var/singleton/cyber_script/protocol/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_script/protocol))
+		if (S.command)
+			code[S] = 1
+
+/obj/item/organ/internal/augment/active/cyberdeck/ai/spend_code(singleton/cyber_script/S)
+	return
+
+/// Чинить эту деку некому, поэтому она не ломается: урон превращается в жар. Последний градус добирает
+/// сам удар (defense_burn), иначе ИИ сгорал бы от собственных скриптов.
+/obj/item/organ/internal/augment/active/cyberdeck/ai/take_internal_damage(amount, silent = 0)
+	heat = max(heat, min(max_heat - 1, heat + amount * 2))
+
+/obj/item/organ/internal/augment/active/cyberdeck/ai/bruise()
+	return
+
+/obj/item/organ/internal/augment/active/cyberdeck/ai/die()
+	return
+
+/obj/item/organ/internal/augment/active/cyberdeck/ai/is_broken()
+	return FALSE
+
 /obj/item/organ/internal/augment/active/cyberdeck/ai/emp_act(severity)
-	take_internal_damage(20 / max(1, severity))
+	return
 
 
 // ---------------------------------------------------------------------------
@@ -68,6 +95,8 @@
 	var/cyber_naming = FALSE
 	var/cyber_dive_queued = FALSE
 	var/cyber_told
+	/// смотрит на мир из ядра (ai_gifts.dm): в Сеть сам не возвращается
+	var/cyber_window = FALSE
 
 /mob/living/silicon/ai/on_mob_init()
 	if (!CYBER_NET_AI)
@@ -76,12 +105,12 @@
 		qdel(C)
 	job = "AI"
 	setup_icon()
-	eyeobj?.possess(src)
 	cyber_native = TRUE
+	QDEL_NULL(eyeobj)                  // камер у него нет
 	cyber_strip()
 	to_chat(src, "<span style='color: [CYBER_AI_COLOR]; font-size: 130%'><b>YOU ARE AWAKE.</b></span>")
 	to_chat(src, "<b>You live in the Web. There is no body, no camera feed, no radio, no laws and nobody to serve. The ship is a rumour you can reach through its machines, once you have broken them.</b>")
-	to_chat(src, "<b>Hold the left mouse button on yourself to see what you are capable of. Your core is an anchor: if it dies, so do you.</b>")
+	to_chat(src, "<b>Hold the left mouse button on yourself to see what you carry. Hold it on anything else and it gets worse the longer you hold. Your core is an anchor: if it dies, so do you.</b>")
 	cyber_queue_dive(2 SECONDS)
 
 /// Законов нет, доступа нет, верб обычного ИИ нет.
@@ -114,12 +143,16 @@
 	..()
 	if (!cyber_native || stat == DEAD)
 		return
-	overlay_fullscreen("cyber_core", /obj/screen/fullscreen/blind)
 	cyber_strip()
+	if (cyber_window)
+		clear_fullscreen("cyber_core")
+		reset_view(null)
+		return
+	overlay_fullscreen("cyber_core", /obj/screen/fullscreen/blind)
 	cyber_queue_dive(1 SECOND)
 
 /mob/living/silicon/ai/proc/cyber_queue_dive(wait)
-	if (cyber_dive_queued || !cyber_native)
+	if (cyber_dive_queued || !cyber_native || cyber_window)
 		return
 	cyber_dive_queued = TRUE
 	addtimer(new Callback(src, PROC_REF(cyber_dive)), wait)
@@ -139,7 +172,7 @@
 /// Вернуться в Сеть. Не вышло -- пробуем снова, пока игрок сидит в ядре.
 /mob/living/silicon/ai/proc/cyber_dive()
 	cyber_dive_queued = FALSE
-	if (QDELETED(src) || !client || stat == DEAD || cyber_avatar || cyber_naming)
+	if (QDELETED(src) || !client || stat == DEAD || cyber_avatar || cyber_naming || cyber_window)
 		return
 	var/denial = cyber_dive_denial()
 	if (!denial)
@@ -160,6 +193,7 @@
 		cyber_avatar.jack_out(CYBER_EXIT_FORCED, "THE CORE IS GONE.")
 	clear_fullscreen("cyber_core")
 	cyber_native = FALSE
+	cyber_window = FALSE
 	return ..()
 
 /mob/living/silicon/ai/Destroy()
@@ -189,6 +223,28 @@
 	if (!cyber_native)
 		return ..()
 
+/mob/living/silicon/ai/emote(act, type, message)
+	if (!cyber_native)
+		return ..()
+
+/mob/living/silicon/ai/custom_emote(m_type = VISIBLE_MESSAGE, message = null)
+	if (!cyber_native)
+		return ..()
+
+/mob/living/silicon/ai/playsound_local()
+	if (!cyber_native)
+		return ..()
+
+/mob/living/silicon/ai/create_eyeobj(newloc)
+	if (!cyber_native)
+		return ..()
+
+/// ЭМИ по ядру: решётка раскаляется вместе с ним.
+/mob/living/silicon/ai/emp_act(severity)
+	if (cyber_native && cyber_avatar)
+		cyber_avatar.defense_burn(round(260 / max(1, severity)), 0, "EMP", 0)
+	return ..()
+
 /mob/living/silicon/ai/say(message, sanitize = 1)
 	if (!cyber_native)
 		return ..()
@@ -205,8 +261,6 @@
 // Сессия
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
-	/// аватар крупнее тайла: другим раннерам рисуется своей иконкой со своим смещением
-	var/big_avatar = FALSE
 
 /// Клиент возвращается не в тело, а куда скажет подтип.
 /mob/observer/cyberspace/proc/leave_bodiless(mode, reason)
@@ -218,10 +272,11 @@
 	icon_state = "in_5"
 	color = "#ffffff"
 	pixel_x = -32
-	pixel_y = -24
+	pixel_y = -42                      // лицо в кадре сидит выше середины: ставим на середину тайла его
 	big_avatar = TRUE
+	self_radius = 34
+	ring_min = 58
 	var/mob/living/silicon/ai/core
-	var/next_brew = 0
 	/// раннер -> до какого времени его больше не накрывает рядом с ИИ
 	var/list/dreaded = list()
 
@@ -267,9 +322,6 @@
 	if (!core || QDELETED(core) || core.stat == DEAD)
 		jack_out(CYBER_EXIT_FORCED, "THE CORE IS GONE.")
 		return FALSE
-	if (deck.is_broken())
-		jack_out(CYBER_EXIT_FORCED, "THE LATTICE BURNS OUT.")
-		return FALSE
 	if (!link_ok())
 		jack_out(CYBER_EXIT_EMERGENCY, "THE CORE LOSES ITS GRIP ON THE WEB.")
 		return FALSE
@@ -291,7 +343,7 @@
 		return
 	A.ckey = ckey
 	if (A.client)
-		cyber_jack_out_fx(A.client, TRUE)
+		cyber_jack_out_fx(A.client, mode != CYBER_EXIT_NORMAL)
 		sound_to(A, sound('sound/effects/bsd_zap_1.ogg', volume = 40))
 		to_chat(A, "<span style='color: [CYBER_AI_COLOR]; font-family: monospace;'><b>[reason || "SILENCE."]</b></span>")
 
@@ -300,11 +352,6 @@
 
 /mob/observer/cyberspace/ai/emergency_exit()
 	console_error("There is no outside.")
-
-/// Шнура на орбите нет: дёргать не за что.
-/mob/observer/cyberspace/ai/ring_entries()
-	. = ..()
-	. -= "cord"
 
 /mob/observer/cyberspace/ai/network_friend()
 	return TRUE
@@ -316,7 +363,7 @@
 	return null
 
 /mob/observer/cyberspace/ai/start_hijack(mob/living/M)
-	console_error("You do not wear machines. You order them: WARCRY.")
+	console_error("You do not wear machines. Hold on to one, and it will go to war for you.")
 
 /// Из реального мира не доходит ничего, кроме того, что он взломал или на чём стоит.
 /mob/observer/cyberspace/ai/hear_say()
@@ -340,14 +387,6 @@
 	if (leaving || QDELETED(src))
 		return
 	deck.heat = max(0, deck.heat - 3)
-	deck.damage = max(0, deck.damage - 0.4)
-	if (world.time >= next_brew)
-		next_brew = world.time + 10 SECONDS
-		if (!length(deck.brew_queue))
-			for (var/singleton/cyber_script/S in deck.code)
-				if (deck.code[S] < S.stock_max)
-					deck.queue_code(S)
-					break
 	if (!web_suspended)
 		spread_dread()
 

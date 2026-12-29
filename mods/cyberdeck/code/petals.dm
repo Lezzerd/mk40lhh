@@ -194,7 +194,7 @@
 	cyber_ring(get_turf(O), CYBER_COLOR_LINKED, 2, 5)
 	sound_to(src, sound('sound/machines/quiet_double_beep.ogg', volume = 25))
 	N.backdoor_act(O, action, src)
-	log_and_message_admins("used \the [O] from cyberspace: [action].", src, get_turf(O))
+	cyber_log("used \the [O] from cyberspace: [action].", src, get_turf(O))
 
 
 // ---------------------------------------------------------------------------

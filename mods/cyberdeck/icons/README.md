@@ -16,6 +16,7 @@
 | Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов); датаджек — в `datajack.dmi` |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (светящиеся огни) |
+| Маяк-печать | `seal_item`, `seal`, `seal_broken`, `seal_lights` (4 кадра, белые, красятся кодом) |
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |
 | Перехват машин | `puppet_bot` `puppet_shell` `puppet_mech` (узлы в Сети), `hijack` (знак над машиной в мире) |
 | Знаки скриптов | `cyber_glyphs.dmi` (32x32): имя глифа `hand_*` без приставки — в покое, `*_on` (выбран, 4 кадра), `*_1..8` (остывает, собирается снизу вверх); цвет запечён. Нет своего знака — берётся `script` |

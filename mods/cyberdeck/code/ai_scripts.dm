@@ -12,6 +12,7 @@
 //   PANOPTICON все устройства палубы и все раннеры;
 //   MIGRAINE   каждый, у кого есть импланты, платит за них;
 //   NIGHTFALL  свет гаснет волной от раннера.
+// Копии у ИИ не кончаются. Почти всё это он запускает нажимом (ai_press.dm), дары -- в ai_gifts.dm.
 //  ПРОТОКОЛЫ
 //   ZEROTH     турели отсека стреляют во всё живое;
 //   OPEN HOUSE все внутренние шлюзы палубы настежь;
@@ -108,7 +109,7 @@ for (;;) if (node = next(area)) node->owner = ME;"}
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
 		R.cyber_ring(T, hand_color, 9, 12)
 		R.cyber_shake(3, 6)
-	log_and_message_admins("(AI) took every device in [A.name].", user, T)
+	cyber_log("(AI) took every device in [A.name].", user, T)
 	user.refresh_view(TRUE)
 
 
@@ -197,7 +198,7 @@ broadcast(BOTS, "NOW");"}
 		user.web.puppets_seen[B] = world.time + CYBER_WAR_TIME
 	user.cyber_title("WARCRY", "[length(army)] UNITS ANSWER", hand_color, 24)
 	user.cyber_ring(T, hand_color, CYBER_WAR_RANGE * 2, 16)
-	log_and_message_admins("(AI) sent [length(army)] bots to war[prey ? " against [key_name(prey)]" : ""].", user, T)
+	cyber_log("(AI) sent [length(army)] bots to war[prey ? " against [key_name(prey)]" : ""].", user, T)
 
 /mob/living/bot
 	var/cyber_war_until = 0
@@ -414,9 +415,16 @@ for (n = 0; n < NODES; n++) look(n);"}
  */
 for_each_wired(b) b->nerves |= ALL;"}
 
+/singleton/cyber_script/ai/migraine/can_use(mob/observer/cyberspace/user, atom/target, mode)
+	. = ..()
+	var/mob/living/carbon/human/H = target
+	if (!. && mode == "one" && (!istype(H) || H.stat == DEAD || !length(H.cyber_hardware())))
+		return "MIGRAINE: nothing in there can hurt."
+
+/// mode "one" -- только тот, на кого давят.
 /singleton/cyber_script/ai/migraine/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/hit = 0
-	for (var/mob/living/carbon/human/H in GLOB.alive_mobs)
+	for (var/mob/living/carbon/human/H in (mode == "one" ? list(target) : GLOB.alive_mobs))
 		var/turf/T = get_turf(H)
 		if (!T || T.z != user.z || get_dist(user, T) > CYBER_MIGRAINE_RANGE || !length(H.cyber_hardware()))
 			continue
@@ -429,9 +437,9 @@ for_each_wired(b) b->nerves |= ALL;"}
 		H.eye_blurry = max(H.eye_blurry, 10)
 		H.Weaken(4)
 		cyber_sparks(H, 3)
-	user.cyber_title("MIGRAINE", "[hit] HEADS", hand_color, 24)
-	user.cyber_ring(user.loc, hand_color, CYBER_MIGRAINE_RANGE * 2, 14)
-	log_and_message_admins("(AI) ran MIGRAINE: [hit] people hit.", user)
+	user.cyber_title("MIGRAINE", "[hit] HEAD\s", hand_color, 24)
+	user.cyber_ring(get_turf(mode == "one" ? target : user), hand_color, mode == "one" ? 4 : CYBER_MIGRAINE_RANGE * 2, 14)
+	cyber_log("(AI) ran MIGRAINE: [hit] people hit.", user)
 
 /singleton/cyber_script/ai/nightfall
 	name = "NIGHTFALL"
@@ -465,7 +473,7 @@ for (r = 0; r < 26; r++) dark(r);"}
 		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_night), P), 1 + get_dist(user, P))
 	user.cyber_title("NIGHTFALL", "[count] COMPARTMENTS", hand_color, 28)
 	user.cyber_ring(user.loc, "#ffffff", CYBER_NIGHT_RANGE * 2, 26)
-	log_and_message_admins("(AI) blacked out [count] compartments.", user)
+	cyber_log("(AI) blacked out [count] compartments.", user)
 
 /proc/cyber_night(obj/machinery/power/apc/P)
 	if (QDELETED(P) || !P.operating)

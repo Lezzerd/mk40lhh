@@ -198,7 +198,7 @@
 		cyber_ring(T, "#ffffff", 3, 7)
 		sound_to(src, sound('sound/effects/Glassbr3.ogg', volume = 40))
 		console_print("[ice.name] IS DOWN for [round((H.cyber_ice_open_until - world.time) / 10)]s. Their hardware is yours.", CYBER_COLOR_LINKED)
-		log_and_message_admins("broke the implant ICE of [key_name(H)] from cyberspace.", src, T)
+		cyber_log("broke the implant ICE of [key_name(H)] from cyberspace.", src, T)
 	refresh_view(TRUE)
 
 
@@ -295,7 +295,7 @@
 	cyber_ring(get_turf(H), CYBER_COLOR_LINKED, 2, 5)
 	hack_fx(H, CYBER_COLOR_LINKED, 8)
 	A.act(src, H, O)
-	log_and_message_admins("used [A.name] on the [O.name] of [key_name(H)] from cyberspace.", src, get_turf(H))
+	cyber_log("used [A.name] on the [O.name] of [key_name(H)] from cyberspace.", src, get_turf(H))
 	refresh_view(TRUE)
 
 /// Действие над имплантом. Новое действие -- новый подтип, лепесток появится сам.

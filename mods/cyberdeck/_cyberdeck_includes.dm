@@ -61,4 +61,8 @@
 #include "code\ai_runner.dm"
 #include "code\ai_scripts.dm"
 #include "code\ai_faces.dm"
+#include "code\ai_press.dm"
+#include "code\ai_gifts.dm"
+#include "code\ai_cage.dm"
+#include "code\admin_panel.dm"
 #include "code\loadout.dm"

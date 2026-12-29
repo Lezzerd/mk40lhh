@@ -100,7 +100,7 @@
 /// Состояние себе и сразу всем, кто его видит: ждать их обновления нельзя, переход короче.
 /mob/observer/cyberspace/ai/proc/show_face(state)
 	icon_state = state
-	for (var/mob/observer/cyberspace/R in web.runners)
+	for (var/mob/observer/cyberspace/R in web.runners + web.watchers)
 		var/image/I = R.shown_actors[src]
 		if (I)
 			I.icon_state = state
