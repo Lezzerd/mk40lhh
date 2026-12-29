@@ -5,7 +5,7 @@
 //     нейропорта или сервисным, который лежит у стола.
 //  3. В окне: состояние имплантов и льда, запись льда с дискеты, перезапуск.
 //  4. Разгон открывается, только пока в столе стоит диск точной настройки (/obj/item/cyber_tuning_disk).
-//     В игре его нет, выдаёт администрация. Вернуть заводской режим можно и без него.
+//     В игре его нет, выдаёт администрация. Оверрайды, которые пишет ИИ, -- в overrides.dm. Вернуть заводской режим можно и без него.
 // Железо, которое нельзя разогнать, стол не показывает, пока оно не выключено (тогда его надо запустить).
 // Дискеты вставляются в стол (щелчок дискетой) и не расходуются.
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@
 	. = ..()
 	to_chat(user, SPAN_NOTICE("[length(disks)] of [CYBER_TABLE_DISKS] disk slots are taken. It is operated with a datajack."))
 	if (tuner)
-		to_chat(user, SPAN_WARNING("A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off."))
+		to_chat(user, SPAN_WARNING(tuner.service ? "A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off." : "A blackened disk glows red in the service slot."))
 
 /obj/machinery/optable/cyber_reconfig/use_tool(obj/item/tool, mob/living/user, list/click_params)
 	if (istype(tool, /obj/item/cyber_tuning_disk))
@@ -139,7 +139,10 @@
 	var/list/data = list()
 	data["jacked"] = jack_of(user) ? TRUE : FALSE
 	data["busy"] = busy
-	data["tuning"] = tuner ? TRUE : FALSE
+	data["tuning"] = tuner?.service ? TRUE : FALSE
+	var/singleton/cyber_override/written = tuner?.overwrite ? GET_SINGLETON(tuner.overwrite) : null
+	data["tuner"] = tuner ? tuner.name : null
+	data["override"] = written ? "[written.name]: [written.desc]" : null
 	var/list/slots = list()
 	for (var/i = 1 to length(disks))
 		var/obj/item/cyber_ice_disk/D = disks[i]
@@ -164,6 +167,10 @@
 			))
 		data["parts"] = rows
 		data["load"] = length(P.cyber_oc_parts)
+		var/list/taken = list()
+		for (var/singleton/cyber_override/S in P.cyber_overrides)
+			taken += list(list("id" = "[S.type]", "name" = S.name, "desc" = S.desc))
+		data["overrides"] = taken
 		data["ice"] = P.cyber_ice ? P.cyber_ice.name : null
 		data["ice_max"] = P.cyber_ice ? P.cyber_ice.layers : 0
 		data["ice_left"] = ceil(P.body_ice_left())
@@ -206,7 +213,7 @@
 			invoke_async(src, PROC_REF(service_ice), user, P, act == "write" ? disk_in(href_list["slot"]) : null, act == "wipe")
 		if ("overclock", "stock", "boot")
 			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
-			if (O && (tuner || act != "overclock"))
+			if (O && (tuner?.service || act != "overclock"))
 				invoke_async(src, PROC_REF(service_part), user, P, O, act)
 	return TOPIC_REFRESH
 
@@ -225,8 +232,8 @@
 /obj/machinery/optable/cyber_reconfig/proc/service_ice(mob/living/user, mob/living/carbon/human/P, obj/item/cyber_ice_disk/D, wipe)
 	if (!D && !wipe)
 		return
-	if (D && length(P.cyber_oc_parts))
-		to_chat(user, SPAN_WARNING("ICE will not hold on overclocked hardware. Restore the limiters first."))
+	if (D && (length(P.cyber_oc_parts) || length(P.cyber_overrides) || length(P.cyber_overrides)))
+		to_chat(user, SPAN_WARNING("ICE will not hold on hardware like this. Restore the limiters and strip the overrides first."))
 		return
 	if (!work(user, P, CYBER_TABLE_WRITE) || (D && (length(P.cyber_oc_parts) || !(D in disks))))
 		return
@@ -239,7 +246,7 @@
 /obj/machinery/optable/cyber_reconfig/proc/service_part(mob/living/user, mob/living/carbon/human/P, obj/item/organ/O, act)
 	if (!work(user, P, act == "boot" ? CYBER_TABLE_BOOT : CYBER_TABLE_TUNE) || QDELETED(O) || O.owner != P)
 		return
-	if (act == "overclock" && !tuner)
+	if (act == "overclock" && !tuner?.service)
 		to_chat(user, SPAN_WARNING("The table has dropped out of service mode."))
 		return
 	switch (act)

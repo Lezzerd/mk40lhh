@@ -284,54 +284,61 @@
 		return
 	open_dial(M)
 
-/// Четыре вращающиеся цифры (щелчок или колесо) и ключ, который их проверяет.
-/mob/observer/cyberspace/proc/open_dial(datum/cyber_fortress/military/M, list/digits)
-	if (!begin_petals(M.core))
+/// Вращающиеся цифры (щелчок или колесо) и ключ, который их проверяет. known -- уже известные (0 -- нет),
+/// absent -- цифры, которых в шифре нет, digits -- прошлая попытка: над диском загорятся огоньки ответа.
+/mob/observer/cyberspace/proc/draw_dial(turf/at, list/code, list/known, list/absent, list/digits, col, datum/callback/cb)
+	if (!begin_petals(at))
 		return
 	petals_until = world.time + 60 SECONDS
-	var/n = length(M.code)
+	var/n = length(code)
 	for (var/i = 1 to n)
-		var/value = M.known[i] || (digits ? digits[i] : 1)
-		var/obj/screen/cyber_petal/P = add_petal("[value]", M.known[i] ? CYBER_COLOR_LINKED : "#e6bc46", i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
+		var/value = known[i] || (digits ? digits[i] : 1)
+		var/obj/screen/cyber_petal/P = add_petal("[value]", known[i] ? CYBER_COLOR_LINKED : col, i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
 		P.icon = cyber_font_icon()
 		P.digit = value
-		P.skip = M.absent
-		if (value in M.absent)
+		P.skip = absent
+		if (value in absent)
 			P.spin(1)
-	add_petal("hand_key", "#ffffff", null, new Callback(src, PROC_REF(dial_try), M), 0, -30)
+	add_petal("hand_key", "#ffffff", null, cb, 0, -30)
 	if (digits)
-		// огоньки ответа: зелёные -- цифра на месте, жёлтые -- не на месте
-		var/list/score = mil_score(M, digits)
+		// зелёные -- цифра на месте, остальные -- не на месте
+		var/list/score = code_score(code, digits)
 		var/total = score[1] + score[2]
 		for (var/i = 1 to total)
 			var/image/P = image(CYBER_ICON, "mote")
-			P.color = (i <= score[1]) ? CYBER_COLOR_LINKED : "#e6bc46"
+			P.color = (i <= score[1]) ? CYBER_COLOR_LINKED : col
 			P.pixel_x = round((i - (total + 1) / 2) * 14)
 			P.pixel_y = 62
 			P.transform = matrix(2, 0, 0, 0, 2, 0)
 			petal_holder.overlays += P
 
+/mob/observer/cyberspace/proc/open_dial(datum/cyber_fortress/military/M, list/digits)
+	draw_dial(M.core, M.code, M.known, M.absent, digits, "#e6bc46", new Callback(src, PROC_REF(dial_try), M))
+
+/mob/observer/cyberspace/proc/dial_digits()
+	. = list()
+	for (var/obj/screen/cyber_petal/P in petals)
+		if (P.digit)
+			. += P.digit
+
 /// list(на месте, не на месте)
-/mob/observer/cyberspace/proc/mil_score(datum/cyber_fortress/military/M, list/digits)
+/proc/code_score(list/code, list/digits)
 	var/locked = 0
 	var/common = 0
-	for (var/i = 1 to length(M.code))
-		if (digits[i] == M.code[i])
+	for (var/i = 1 to length(code))
+		if (digits[i] == code[i])
 			locked++
 	for (var/n = 1 to CYBER_DIAL_MAX)
 		var/a = 0
 		var/b = 0
-		for (var/i = 1 to length(M.code))
+		for (var/i = 1 to length(code))
 			a += (digits[i] == n)
-			b += (M.code[i] == n)
+			b += (code[i] == n)
 		common += min(a, b)
 	return list(locked, common - locked)
 
 /mob/observer/cyberspace/proc/dial_try(datum/cyber_fortress/military/M)
-	var/list/digits = list()
-	for (var/obj/screen/cyber_petal/P in petals)
-		if (P.digit)
-			digits += P.digit
+	var/list/digits = dial_digits()
 	close_petals()
 	if (leaving || M != web.milbase || length(digits) != length(M.code))
 		return

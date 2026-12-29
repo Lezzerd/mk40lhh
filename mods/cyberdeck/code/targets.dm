@@ -68,6 +68,12 @@
 	for (var/mob/living/M in T)
 		if (cyber_puppet_kind(M) && sees_puppet(M))
 			. += list(list("puppet", M))
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R != src && !R.leaving && get_turf(R) == T && length(menu_scripts(R)))
+			. += list(list("runner", R))
+	for (var/datum/cyber_leash/L in web.leashes)
+		if (L.lock == T && !L.broken)
+			. += list(list("lock", L))
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core == T)
 			. += list(list("core", F))
@@ -90,10 +96,20 @@
 	var/datum/cyber_fortress/military/M = web.milbase
 	if (M && M.core && M.core.z == z && get_dist(T, M.core) <= 1)
 		return FALSE
-	var/list/found = tile_targets(T)
-	if (length(found) < 2)
-		return FALSE
 	var/list/mods = params2list(params)
+	var/list/found = tile_targets(T)
+	if (!length(found) || found[1][1] == "traffic" || found[1][1] == "lift")
+		if (!mods["shift"] && !mods["ctrl"] && !mods["alt"] && !web.defense_at(T))
+			for (var/singleton/cyber_script/S in menu_scripts(T))      // MUTEX, лёд, пустой пол
+				found += list(list("script", S))
+	if (!length(found))
+		return FALSE
+	if (length(found) == 1)
+		if (!(found[1][1] in list("runner", "contact", "lock", "script")))
+			return FALSE                 // дальше щелчок разберут обычные обработчики
+		if (found[1][1] != "script")
+			pick_target(T, mods, found[1])
+			return TRUE
 	if (T == picked_turf && world.time < picked_until && !QDELETED(picked_node) && !can_reach(picked_node))
 		pick_target(T, mods, list("node", picked_node))
 		return TRUE
@@ -119,6 +135,17 @@
 				text = (kind == "mech") ? "exosuit" : kind
 				state = "puppet_[kind]"
 				col = CYBER_COLOR_AUGMENTED
+			if ("runner", "contact")
+				var/mob/who = entry[2]
+				text = (entry[1] == "runner") ? "runner" : copytext(who.name, 1, 16)
+				state = "petal_chip"
+				col = CYBER_COLOR_AUGMENTED
+			if ("lock")
+				text = "shackle"
+				state = "act_lock"
+			if ("script")
+				var/singleton/cyber_script/S = entry[2]
+				text = S.name
 			if ("source")
 				state = "schematic"
 			if ("lift")
@@ -133,6 +160,9 @@
 	open_petals(T, options, CYBER_COLOR_DETECTED, new Callback(src, PROC_REF(target_choice), T, mods), TRUE)
 	for (var/obj/screen/cyber_petal/P in petals)
 		P.color = colors[P.payload]
+		var/list/entry = target_menu[P.payload]
+		if (entry[1] == "script")
+			dress_petal(P, entry[2])
 	return TRUE
 
 /mob/observer/cyberspace/proc/target_choice(turf/T, list/mods, label)
@@ -171,7 +201,15 @@
 			if (mods["shift"])
 				to_chat(src, SPAN_NOTICE(describe_puppet(M)))
 			else
-				start_hijack(M)
+				click_puppet(M)
+		if ("runner", "contact")
+			var/mob/who = entry[2]
+			if (!QDELETED(who) && !mods["shift"])
+				click_someone(who)
+		if ("lock")
+			click_lock(entry[2])
+		if ("script")
+			use_on(entry[2], T)
 		if ("core")
 			if (entry[2] in web.fortresses)
 				click_core(entry[2])

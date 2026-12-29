@@ -10,6 +10,7 @@
 //   2. deckware пишет образ из кэша на дискету (.SKI; образ, в отличие от скриптов, копируется);
 //   3. программа "chipburn" прошивает им пустой чип: дискета в компьютере или в руке, чип в другой руке;
 //   4. чип -- в гнездо чипсета.
+// Образ, который дарит ИИ (SKILL в ai_gifts.dm), поднимает навык до предела.
 // Новый навык: подтип /singleton/cyber_skill_image.
 // ---------------------------------------------------------------------------
 #define CYBER_CHIP_SLOTS   2
@@ -120,13 +121,19 @@
 	desc = "An empty skill chip. It needs a skill image, burned in with the chipburn program."
 	icon_state = "neurochip_blank"
 	var/singleton/cyber_skill_image/skill
+	/// до какого уровня поднимает; образ от ИИ -- до предела
+	var/teaches = SKILL_TRAINED
 
-/obj/item/cyber_chip/skill/proc/burn(singleton/cyber_skill_image/S)
+/obj/item/cyber_chip/skill/proc/burn(singleton/cyber_skill_image/S, new_level = SKILL_TRAINED)
 	skill = S
+	teaches = new_level
 	icon_state = "neurochip"
 	color = S.dept_color()
 	SetName("skill chip ([S.name])")
 	desc = "A burned skill chip: [S.name]. In a cranial chipset it brings that skill up to a trained level."
+	if (teaches > SKILL_TRAINED)
+		SetName("skill chip ([S.name], unbound)")
+		desc = "A burned skill chip: [S.name]. There is more on it than a person could learn in one life."
 
 /obj/item/cyber_chip/skill/on_insert(mob/living/carbon/human/H)
 	if (!istype(H))
@@ -135,14 +142,14 @@
 		to_chat(H, SPAN_WARNING("The chip is blank."))
 		return
 	var/obj/item/organ/internal/augment/active/chipset/set_in = loc
-	var/own = SKILL_TRAINED
+	var/own = teaches
 	if (istype(set_in))
 		set_in.quiet = TRUE
 		own = H.get_skill_value(skill.skill)
 		set_in.quiet = FALSE
 	H.skillset?.on_levels_change()
-	if (own < SKILL_TRAINED)
-		to_chat(H, SPAN_NOTICE("Someone else's habits settle into your hands. <b>[skill.name]</b>: trained."))
+	if (own < teaches)
+		to_chat(H, SPAN_NOTICE("Someone else's habits settle into your hands. <b>[skill.name]</b>: [teaches > SKILL_TRAINED ? "mastered" : "trained"]."))
 	else
 		to_chat(H, SPAN_NOTICE("The chip has nothing to teach you about [lowertext(skill.name)]."))
 
@@ -150,21 +157,22 @@
 	if (istype(H) && skill)
 		H.skillset?.on_levels_change()
 
+/// До какого уровня чипы поднимают навык; 0 -- не поднимают.
 /mob/living/carbon/human/proc/cyber_chip_teaches(skill_path)
 	var/obj/item/organ/internal/augment/active/chipset/C = locate() in internal_organs
 	if (!C || C.quiet || C.is_broken())
-		return FALSE
+		return 0
+	. = 0
 	for (var/obj/item/cyber_chip/skill/S in C.chips)
 		if (S.skill && S.skill.skill == skill_path)
-			return TRUE
-	return FALSE
+			. = max(., S.teaches)
 
 /datum/skillset/get_value(skill_path)
 	. = ..()
-	if (. < SKILL_TRAINED)
+	if (. < SKILL_MASTER)
 		var/mob/living/carbon/human/H = owner
-		if (istype(H) && H.cyber_chip_teaches(skill_path))
-			return SKILL_TRAINED
+		if (istype(H))
+			return max(., H.cyber_chip_teaches(skill_path))
 
 
 // ---------------------------------------------------------------------------
@@ -255,20 +263,23 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	read_only = TRUE
 	do_not_edit = TRUE
 	var/image_type
+	var/teaches = SKILL_TRAINED
 
 /datum/computer_file/data/cyber_skill_file/clone(rename = 0)
 	var/datum/computer_file/data/cyber_skill_file/F = ..()
 	F.image_type = image_type
+	F.teaches = teaches
 	return F
 
 /datum/computer_file/data/cyber_skill_file/calculate_size()
 	size = initial(size)
 
-/proc/cyber_skill_file(singleton/cyber_skill_image/S)
+/proc/cyber_skill_file(singleton/cyber_skill_image/S, master = FALSE)
 	var/datum/computer_file/data/cyber_skill_file/F = new
 	F.image_type = S.type
-	F.filename = "skill_[S.id]"
-	F.stored_data = "\[b\]SKILL IMAGE: [S.name]\[/b\]\[br\]Source: [S.dept] training base.\[br\]Burn it into a blank skill chip with chipburn."
+	F.teaches = master ? SKILL_MASTER : SKILL_TRAINED
+	F.filename = "[master ? "mind" : "skill"]_[S.id]"
+	F.stored_data = "\[b\]SKILL IMAGE: [S.name]\[/b\]\[br\]Source: [master ? "nobody wrote this" : "[S.dept] training base"].\[br\]Burn it into a blank skill chip with chipburn."
 	return F
 
 
@@ -324,11 +335,11 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	var/uid = text2num(href_list["uid"])
 	for (var/datum/computer_file/data/cyber_skill_file/F in drive.stored_files)
 		if (F.uid == uid)
-			burn_chip(C, GET_SINGLETON(F.image_type), H, host)
+			burn_chip(C, GET_SINGLETON(F.image_type), H, host, F.teaches)
 			break
 	return TOPIC_REFRESH
 
-/datum/nano_module/program/cyber_deckware/chipburn/proc/burn_chip(obj/item/cyber_chip/skill/C, singleton/cyber_skill_image/S, mob/living/carbon/human/H, atom/host)
+/datum/nano_module/program/cyber_deckware/chipburn/proc/burn_chip(obj/item/cyber_chip/skill/C, singleton/cyber_skill_image/S, mob/living/carbon/human/H, atom/host, level = SKILL_TRAINED)
 	set waitfor = FALSE
 	if (!S)
 		return
@@ -336,7 +347,7 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	H.visible_message(SPAN_NOTICE("[H] holds \the [C] to the reader of \the [host]."), SPAN_NOTICE("Writing <b>[S.name]</b>. Hold the chip still."))
 	playsound(host, 'sound/machines/twobeep.ogg', 25, TRUE)
 	if (do_after(H, CYBER_BURN_TIME, C) && !QDELETED(C) && !C.skill && C.loc == H && !QDELETED(host))
-		C.burn(S)
+		C.burn(S, level)
 		playsound(host, 'sound/machines/ping.ogg', 30, TRUE)
 		to_chat(H, SPAN_NOTICE("Chip burned: <b>[S.name]</b>."))
 	burning = FALSE

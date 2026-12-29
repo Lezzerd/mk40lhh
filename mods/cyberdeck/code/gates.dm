@@ -502,7 +502,6 @@ gate.unlock(8);"}
 				if (cyber_chair_spot_ok(T))
 					return T
 
-#undef CYBER_GATE_RANGE
 #undef CYBER_GATE_TRIES
 #undef CYBER_GATE_LOCKOUT
 #undef CYBER_GATE_UNSIGNED

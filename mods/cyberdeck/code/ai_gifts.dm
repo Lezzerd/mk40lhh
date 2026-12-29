@@ -5,7 +5,7 @@
 // техники. Половина даров не требует от того, кто их получает, ни деки, ни имплантов. Чем и за что
 // платят, игра не решает: это инструмент, а не задание.
 //
-// Глиф бросают на цель, лепестки показывают то, что ей подходит. Устройство должно быть уже его
+// Щелчок по цели, GIFT в её меню -- и лепестки показывают то, что ей подходит. Устройство должно быть уже его
 // (DOMINION); человека видно, только если в нём есть железо. Платит ИИ жаром.
 //   шлюз       FREE DOOR   пять минут открывается перед кем угодно;
 //   APC        POUR        батарея полна;
@@ -14,7 +14,10 @@
 //   воздух     BREATH      отсек снова полон чистого тёплого воздуха;
 //   консоль, КПК  LETTER   лист бумаги с тем, что ИИ хочет сказать;
 //              CENSUS      список: у кого есть железо в теле и в каком он отсеке;
-//              SKILL       образ навыка на диск, вставленный в компьютер (дальше -- chipburn);
+//              SKILL       образ навыка на диск, вставленный в компьютер (дальше -- chipburn). Чип с
+//                          таким образом поднимает навык до предела, а не до «тренированного»;
+//   стол реконфигурации  DIGITIZE  снять копию с человека на столе (digitize.dm);
+//              OVERRIDE    записать оверрайд на диск, который стоит в столе (overrides.dm);
 //   человек    PASS        пять минут перед ним открываются все шлюзы; повторно -- отобрать;
 //              MEND        импланты, протезы и лёд целы;
 //              PULSE       запустить вставшее сердце;
@@ -50,7 +53,7 @@
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/ai/gift
 	name = "GIFT"
-	desc = "Something only you can do, for somebody who may owe you for it. Throw it at a person, a runner or a device you already own and pick what to give."
+	desc = "Something only you can do, for somebody who may owe you for it. Click a person, a runner or a device you already own and pick what to give."
 	heat = 0
 	cooldown = 5
 	command = "gift"
@@ -59,11 +62,12 @@
 	usage = "gift"
 	ai_face = 0
 	source = {"/* GIFT - not written by anyone.
- *   throw it at a person, a runner or a device that is yours
+ *   click a person, a runner or a device that is yours
  *   gift          whatever stands on your tile
  * door   opens for anybody           console  letter, census, skill
  * APC    power, speed, free goods    air      a whole room of it
  * people passage, repairs, a pulse   runners  cold
+ * reconfiguration table              a second life, or an override
  * Name your price first. They forget afterwards.
  */
 give(them, what_they_want); wait(what_you_want);"}
@@ -74,7 +78,15 @@ give(them, what_they_want); wait(what_you_want);"}
 		return "GIFT: nobody and nothing here can take one. Devices must be yours first."
 
 /singleton/cyber_script/ai/gift/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.open_gifts(get_turf(target) || user.loc)
+	user.open_gifts(get_turf(target) || user.loc, isturf(target) ? null : target)
+
+/singleton/cyber_script/ai/gift/menu_fits(mob/observer/cyberspace/user, atom/A)
+	if (isobj(A) && !user.has_hacked(A))
+		return FALSE
+	for (var/singleton/cyber_gift/G in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_gift))
+		if (G.name && G.fits(user, A))
+			return TRUE
+	return FALSE
 
 /mob/observer/cyberspace
 	/// подпись лепестка -> list(дар, цель)
@@ -98,11 +110,13 @@ give(them, what_they_want); wait(what_you_want);"}
 			if (G.name && G.fits(src, A))
 				. += list(list(G, A))
 
-/mob/observer/cyberspace/proc/open_gifts(turf/T)
+/mob/observer/cyberspace/proc/open_gifts(turf/T, atom/only)
 	gift_menu = list()
 	var/list/options = list()
 	for (var/list/entry in gifts_at(T))
 		var/singleton/cyber_gift/G = entry[1]
+		if (only && entry[2] != only)
+			continue
 		var/label = G.name
 		var/n = 2
 		while (gift_menu[label])
@@ -137,7 +151,7 @@ give(them, what_they_want); wait(what_you_want);"}
 
 /// Пока выбирали или писали, цель могла уйти.
 /mob/observer/cyberspace/proc/gift_denied(singleton/cyber_gift/G, atom/A)
-	if (QDELETED(A) || leaving || get_z(A) != z || get_dist(src, get_turf(A)) > CYBER_NODE_VIEW || !G.fits(src, A) || (isobj(A) && !has_hacked(A)))
+	if (QDELETED(A) || leaving || get_z(A) != z || get_dist(src, get_turf(A)) > CYBER_NODE_VIEW || !covers(get_turf(A)) || !G.fits(src, A) || (isobj(A) && !has_hacked(A)))
 		console_error("[G.name]: too late.")
 		return TRUE
 	return FALSE
@@ -341,7 +355,7 @@ give(them, what_they_want); wait(what_you_want);"}
 	var/list/lines = list()
 	for (var/mob/living/carbon/human/H in SSmobs.mob_list)
 		var/turf/T = get_turf(H)
-		if (!T || !(T.z in zs) || !H.cyber_metal())
+		if (!T || !(T.z in zs) || !user.covers(T) || !H.cyber_metal())
 			continue
 		lines += "[H.real_name] - [cyber_area_name(T)][H.stat == DEAD ? ", dead" : ""]"
 	if (!length(lines))
@@ -372,7 +386,7 @@ give(them, what_they_want); wait(what_you_want);"}
 	var/picked = input(user, "Which skill goes on the disk?", "SKILL") as null|anything in names
 	if (!picked || QDELETED(user) || user.gift_denied(src, A))
 		return FALSE
-	if (!cyber_write_file(disk(A), cyber_skill_file(names[picked])))
+	if (!cyber_write_file(disk(A), cyber_skill_file(names[picked], TRUE)))
 		user.console_error("SKILL: the disk is full.")
 		return FALSE
 	A.audible_message("\The [A] writes something to its disk.", hearing_distance = 3)
@@ -469,6 +483,7 @@ give(them, what_they_want); wait(what_you_want);"}
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/ai/window
 	name = "WINDOW"
+	menu_only = FALSE
 	desc = "Look at the real world out of your own core. You see what stands around it. You do not hear it, and it does not hear you. Click the core to come back."
 	aim = "self"
 	heat = 0

@@ -232,7 +232,7 @@
 			if (mods["shift"])
 				to_chat(src, SPAN_NOTICE(describe_puppet(M)))
 			else
-				start_hijack(M)
+				click_puppet(M)
 			return
 	return ..()
 
@@ -361,7 +361,7 @@
 		console_error("The machine is out of range ([CYBER_HIJACK_RANGE] tiles).")
 		return
 	var/mob/living/exosuit/E = M
-	if (istype(E) && !web.proxy_covering(E))
+	if (istype(E) && !needs_no_proxy && !web.proxy_covering(E))
 		console_error("HIJACK refused: no proxy covers that exosuit. Lure it into one, or plant it closer.")
 		return
 	var/duration = CYBER_HIJACK_BOT
@@ -392,7 +392,7 @@
 		denial = "INTERRUPTED"
 	if (!denial && (M.z != z || get_dist(src, M) > CYBER_HIJACK_RANGE))
 		denial = "OUT OF RANGE"
-	if (!denial && istype(M, /mob/living/exosuit) && !web.proxy_covering(M))
+	if (!denial && istype(M, /mob/living/exosuit) && !needs_no_proxy && !web.proxy_covering(M))
 		denial = "OUT OF PROXY REACH"
 	if (denial)
 		hijack_target = null
@@ -413,7 +413,7 @@
 // Вселение и возврат
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/enter_puppet(mob/living/M)
-	if (leaving || puppet || !body || puppet_denial(M))
+	if (leaving || puppet || !puppet_mind() || puppet_denial(M))
 		return FALSE
 	abort_job()
 	stop_device_session(TRUE)
@@ -421,7 +421,7 @@
 	M.cyber_session = src
 	puppet_hot = FALSE
 	puppet_net_warned = FALSE
-	cyber_log("took remote control of \the [M] from cyberspace.", body, get_turf(M))
+	cyber_log("took remote control of \the [M] from cyberspace.", operator_mob() || src, get_turf(M))
 	if (!istype(M, /mob/living/exosuit))   // взлом экзокостюма снаружи не виден
 		cyber_malfunction_fx(M, CYBER_PUPPET_COLOR, TRUE)
 	playsound(get_turf(M), 'sound/machines/quiet_double_beep.ogg', 30, FALSE)
@@ -434,13 +434,26 @@
 			enter_mech(M)
 	return TRUE
 
+/mob/observer/cyberspace
+	/// экзокостюм берётся и без прокси (ИИ)
+	var/needs_no_proxy = FALSE
+
+/// Чьими руками ведётся машина: тело раннера, ядро ИИ.
+/mob/observer/cyberspace/proc/operator_mob()
+	return body
+
+/// Разум, который машина берёт взаймы. Тела у него может уже и не быть (digitize.dm).
+/mob/observer/cyberspace/proc/puppet_mind()
+	var/mob/living/who = operator_mob()
+	return who ? who.mind : null
+
 /// Пересадить клиента из аватара. Разум остаётся разумом тела: машина берёт его взаймы.
 /mob/observer/cyberspace/proc/possess(mob/living/T)
 	close_console_window()
 	teardown_view()
 	web_suspended = TRUE
 	remote = T
-	var/datum/mind/D = body.mind
+	var/datum/mind/D = puppet_mind()
 	puppet_mind_name = D ? D.name : null
 	T.mind = D
 	T.ckey = ckey
@@ -478,8 +491,8 @@
 		if (D)
 			if (puppet_mind_name)
 				D.name = puppet_mind_name   // борг переименовывает разум вместе с собой
-			if (body && D == body.mind)
-				D.current = body
+			if (D == puppet_mind())
+				D.current = operator_mob()
 				D.active = FALSE
 			else
 				SSticker.minds -= D
@@ -493,7 +506,7 @@
 		if (istype(T, /mob/living/cyber_pilot))
 			qdel(T)
 	if (reason)
-		var/mob/listener = to_body ? body : src
+		var/mob/listener = (to_body && body) || src
 		to_chat(listener, SPAN_DANGER("UPLINK LOST: [reason]."))
 		sound_to(listener, sound('sound/machines/sensors/contact_lost.ogg', volume = 35))
 	if (!leaving && !to_body)
@@ -770,7 +783,7 @@
 		R.cyber_bind(deck)
 	possess(R)
 	if (fresh)
-		to_chat(R, SPAN_NOTICE("<b>This shell is yours now.</b> No AI and no other deck can enter it. Type SHELL in the Web console to come back from anywhere under NTNet."))
+		to_chat(R, SPAN_NOTICE("<b>This shell is yours now.</b> Nobody else can enter it. Type SHELL in the Web console to come back from anywhere under NTNet."))
 	to_chat(R, SPAN_NOTICE("The laws in its memory were written for an AI. They do not bind you."))
 
 /mob/living/silicon/robot/proc/cyber_bind(obj/item/organ/internal/augment/active/cyberdeck/D)
@@ -889,8 +902,9 @@
 
 /mob/observer/cyberspace/proc/enter_mech(mob/living/exosuit/E)
 	var/mob/living/cyber_pilot/P = new (E)
-	P.operator = body
-	P.real_name = body.real_name
+	var/mob/living/who = operator_mob()
+	P.operator = ishuman(who) ? who : null
+	P.real_name = who ? who.real_name : real_name
 	P.name = "remote uplink"
 	E.cyber_link = P
 	if (E.power != MECH_POWER_ON)

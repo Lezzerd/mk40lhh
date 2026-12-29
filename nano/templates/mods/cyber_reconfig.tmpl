@@ -11,7 +11,7 @@
 					<td style="white-space: nowrap"><b>{{:value.name}}</b> ({{:value.layers}})</td>
 					<td>{{:value.desc}}</td>
 					<td style="white-space: nowrap; width: 110px">
-						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load) ? 'disabled' : null)}}
+						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load || (data.overrides && data.overrides.length)) ? 'disabled' : null)}}
 						{{:helper.link('', 'eject', {'act' : 'eject', 'slot' : value.slot}, data.busy ? 'disabled' : null)}}
 					</td>
 				</tr>
@@ -20,10 +20,16 @@
 	{{else}}
 		<div class="item"><i>no disks inserted</i></div>
 	{{/if}}
-	{{if data.tuning}}
+	{{if data.tuner}}
 		<div class="item">
-			<div class="itemLabel">Service mode:</div>
-			<div class="itemContent"><span class="average">UNLOCKED. Limiters can be removed.</span> {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
+			<div class="itemLabel">Service slot:</div>
+			<div class="itemContent">{{if data.tuning}}<span class="average">UNLOCKED. Limiters can be removed.</span>{{else}}{{:data.tuner}}{{/if}} {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
+		</div>
+	{{/if}}
+	{{if data.override}}
+		<div class="item">
+			<div class="itemLabel">Override on the disk:</div>
+			<div class="itemContent"><span class="bad">{{:data.override}}</span>. One use. {{:helper.link('Apply', 'alert', {'act' : 'override'}, (!data.patient || data.busy) ? 'disabled' : null)}}</div>
 		</div>
 	{{/if}}
 	{{if !data.patient}}
@@ -47,6 +53,14 @@
 				<div class="itemLabel">Overclocked:</div>
 				<div class="itemContent"><span class="bad">{{:data.load}}</span>. ICE cannot be written. The body is more fragile, hungrier and prone to glitches.</div>
 			</div>
+		{{/if}}
+		{{if data.overrides.length}}
+			{{for data.overrides}}
+				<div class="item">
+					<div class="itemLabel">Override:</div>
+					<div class="itemContent"><span class="bad">{{:value.name}}</span>: {{:value.desc}} {{:helper.link('Strip', 'trash', {'act' : 'strip', 'id' : value.id}, data.busy ? 'disabled' : null)}}</div>
+				</div>
+			{{/for}}
 		{{/if}}
 		{{if data.parts.length}}
 		<table style="width: 100%">

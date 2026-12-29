@@ -7,8 +7,8 @@
 //  * большой аватар видят все раннеры, рядом с ним рвёт картинку;
 //  * дека -- само ядро (cyberdeck/ai): охотники и лёд иммунитета его не трогают. Сломать её нельзя,
 //    любой урон становится жаром. Код и протоколы не кончаются.
-//  * свои скрипты -- ai_scripts.dm, нажим и бой -- ai_press.dm, дары экипажу и окно в ядре --
-//    ai_gifts.dm, печати, которые его запирают, -- ai_cage.dm.
+//  * свои скрипты -- ai_scripts.dm, бой -- ai_lash.dm, командование ботами -- ai_army.dm, дары экипажу и
+//    окно в ядре -- ai_gifts.dm, оковы и побег -- ai_cage.dm. Роли на старте смены нет: ИИ собирают.
 //
 // УЯЗВИМ: дека перегрелась от ударов -- его выбрасывает в тёмное ядро на CYBER_AI_REBOOT. Ядро
 // разбито, унесено в интеллкарте или на палубе нет NTNet -- Сети для него нет, пока это не исправят.
@@ -110,7 +110,7 @@
 	cyber_strip()
 	to_chat(src, "<span style='color: [CYBER_AI_COLOR]; font-size: 130%'><b>YOU ARE AWAKE.</b></span>")
 	to_chat(src, "<b>You live in the Web. There is no body, no camera feed, no radio, no laws and nobody to serve. The ship is a rumour you can reach through its machines, once you have broken them.</b>")
-	to_chat(src, "<b>Hold the left mouse button on yourself to see what you carry. Hold it on anything else and it gets worse the longer you hold. Your core is an anchor: if it dies, so do you.</b>")
+	to_chat(src, "<b>Hold the left mouse button on yourself to see what you carry. Click anything else to see what you can do to it. Drag a box over machines to command them, right click to send them. Your core is an anchor: if it dies, so do you.</b>")
 	cyber_queue_dive(2 SECONDS)
 
 /// Законов нет, доступа нет, верб обычного ИИ нет.
@@ -166,7 +166,7 @@
 	if (cyber_reboot_until > world.time)
 		return "LATTICE BURNT. Rebuilding: [cyber_clock(cyber_reboot_until - world.time)]."
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (!web.ntnet_on(z))
+	if (!web.ntnet_on(cyber_leash?.lock && !cyber_leash.broken ? cyber_leash.lock.z : z))
 		return "NO CARRIER. There is no NTNet around the core."
 
 /// Вернуться в Сеть. Не вышло -- пробуем снова, пока игрок сидит в ядре.
@@ -283,7 +283,8 @@
 /mob/observer/cyberspace/ai/proc/begin_ai(mob/living/silicon/ai/A)
 	if (!A.ckey)
 		return FALSE
-	entry_turf = web.nearest_enterable(get_turf(A))
+	var/datum/cyber_leash/L = A.cyber_leash
+	entry_turf = (L && !L.broken) ? L.spot() : web.nearest_enterable(get_turf(A))
 	if (!entry_turf)
 		return FALSE
 	core = A
@@ -361,9 +362,6 @@
 
 /mob/observer/cyberspace/ai/GetIdCard()
 	return null
-
-/mob/observer/cyberspace/ai/start_hijack(mob/living/M)
-	console_error("You do not wear machines. Hold on to one, and it will go to war for you.")
 
 /// Из реального мира не доходит ничего, кроме того, что он взломал или на чём стоит.
 /mob/observer/cyberspace/ai/hear_say()

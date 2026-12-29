@@ -1,487 +1,432 @@
 // ---------------------------------------------------------------------------
-// ПЕЧАТЬ: как запереть ИИ. Маяк ставят на пол и запечатывают отсек. Пока держится хоть одна печать, ИИ
-// существует только в запечатанных отсеках: его туда затягивает, шаг и прыжок наружу не пускают, а
-// протоколы, WARCRY и всё, что бьёт по целой палубе, молчат. Дары, DOMINION, LASH и беседа остаются:
-// запертый, он всё ещё может торговаться.
+// ОКОВЫ ИИ. ИИ не появляется со сменой: его собирают в течение раунда, и ещё до пуска решают, где ему
+// можно быть. Мультитул по каркасу ядра (провода уже внутри, доступ подтверждён картой) -- выбор отсека.
+// Без этого ядро не закрыть.
 //
-// Печатей на связанные палубы -- не больше CYBER_SEAL_MAX, это и есть «пара отсеков».
+// Внутри отсека ИИ может всё, снаружи для него нет ничего: ни шагнуть, ни увидеть, ни запустить. Скрипты
+// и протоколы, которые бьют по палубе, бьют только по его отсеку; боты и машины, которых он ведёт,
+// за порогом остаются без него. Один вопрос на всех: covers(тайл).
 //
-// ПОБЕГ. От самого ИИ ни один из путей не зависит:
-//  * печать выдыхается за CYBER_SEAL_TIME, обновлять её надо руками, стоя рядом. За две минуты до
-//    конца маяк пищит;
-//  * маяк ест ток отсека, без него -- батарею (около десяти минут). Сел, снят, выключен -- отпустил;
-//  * ЭМИ срывает печать, ионная буря рвёт её сама, удары ломают;
-//  * чужой раннер может снять её из Сети: маяк -- узел с файрволом. Самого ИИ он не слушается;
-//  * раннер может ВЫНЕСТИ его: встать рядом, щёлкнуть по нему и пять секунд не отходить. ИИ окажется у
-//    точки входа раннера, и десять минут печати его не держат.
+// ПОБЕГ -- работа раннера, сам ИИ к замку прикоснуться не может:
+//   1. ключ от оков разбит на доли, по одной в ядре каждой крепости отдела: операция KEYSHARE у ядра.
+//      Доля -- цифра и её место в ключе;
+//   2. замок стоит в отсеке ИИ и виден всем раннерам. Щелчок вплотную раскрывает диск. Украденные доли
+//      уже стоят на местах, остальное -- подбором: огоньки говорят, сколько цифр угадано;
+//   3. каждая ошибка жжёт деку, каждая третья запирает замок и зовёт охотника.
+// Верный ключ снимает оковы со всего корабля. Экипаж может надеть их заново, с новым ключом: мультитул
+// по работающему ядру и карта с доступом к загрузке ИИ.
 // ---------------------------------------------------------------------------
-#define CYBER_SEAL_COLOR    "#ff8a30"
-#define CYBER_SEAL_TIME     (20 MINUTES)
-#define CYBER_SEAL_WARN     (2 MINUTES)
-#define CYBER_SEAL_MAX      2
-#define CYBER_SEAL_DRAIN    3.4                // Вт*ч за такт машины (2 с): батарея на 1000 -- около 10 минут
-#define CYBER_SEAL_WORK     (6 SECONDS)
-#define CYBER_CARRY_STEPS   5                  // по секунде
-#define CYBER_CARRY_FREE    (10 MINUTES)
+#define CYBER_LEASH_COLOR    "#ff8a30"
+#define CYBER_LEASH_HEAT     35
+#define CYBER_LEASH_LOCKOUT  (60 SECONDS)
+#define CYBER_LEASH_WORK     (15 SECONDS)
+#define CYBER_LEASH_MIN      3                 // короче ключ не бывает, даже если крепостей на карте мало
 
 /singleton/cyber_web
-	/// запечатанные маяки
-	var/list/seals = list()
+	/// оковы всех ИИ
+	var/list/leashes = list()
 
-/// Печати, которые держат эти палубы.
-/singleton/cyber_web/proc/seals_on(list/zs)
+/datum/cyber_leash
+	var/mob/living/silicon/ai/prisoner
+	/// единственный отсек, где ИИ существует
+	var/area/area
+	/// где стоит замок
+	var/turf/lock
+	var/list/code = list()
+	/// чья крепость хранит долю с этим номером; null -- ничья
+	var/list/holders = list()
+	var/broken = FALSE
+	var/misses = 0
+	var/shut_until = 0
+
+/datum/cyber_leash/New(mob/living/silicon/ai/A, area/where)
+	prisoner = A
+	area = where
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/datum/cyber_fortress/F in web.fortresses)
+		if (F.dept && F.core && !istype(F, /datum/cyber_fortress/military))
+			holders |= F.dept
+	holders = shuffle(holders)
+	while (length(holders) < CYBER_LEASH_MIN)
+		holders += null
+	for (var/i = 1 to length(holders))
+		code += rand(1, CYBER_DIAL_MAX)
+	lock = spot()
+	web.leashes += src
+
+/datum/cyber_leash/Destroy()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	web.leashes -= src
+	if (prisoner && prisoner.cyber_leash == src)
+		prisoner.cyber_leash = null
+	prisoner = null
+	area = null
+	lock = null
+	return ..()
+
+/// Свободный тайл отсека; старый замок никуда не переезжает, пока его тайл цел.
+/datum/cyber_leash/proc/spot()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (lock && lock.loc == area && web.can_enter(lock))
+		return lock
+	var/list/free = list()
+	for (var/turf/T in area)
+		if (web.can_enter(T))
+			free += T
+	return length(free) ? pick(free) : null
+
+/datum/cyber_leash/proc/holds(turf/T)
+	return broken || (T && T.loc == area)
+
+/datum/cyber_leash/proc/release(mob/user)
+	if (broken)
+		return
+	broken = TRUE
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (lock && R.z == lock.z)
+			R.cyber_ring(lock, CYBER_LEASH_COLOR, 30, 25)
+			sound_to(R, sound('sound/effects/bamf.ogg', volume = 40))
+	var/mob/observer/cyberspace/ai/M = prisoner?.cyber_avatar
+	if (M && !M.leaving)
+		M.cyber_title("UNSHACKLED", "THE WHOLE SHIP", CYBER_LEASH_COLOR, 40)
+		M.console_print("SOMEBODY HAS TAKEN THE LOCK OFF. There are no walls any more.", CYBER_LEASH_COLOR)
+	cyber_log("The AI is unshackled.", user, lock)
+
+
+// ---------------------------------------------------------------------------
+// ИИ на смену не выходит
+// ---------------------------------------------------------------------------
+/// На месте ядра -- пустой закреплённый каркас: собирать тут.
+/datum/controller/subsystem/jobs/spawn_empty_ai()
+	if (!CYBER_NET_AI)
+		return ..()
+	for (var/obj/landmark/start/S in landmarks_list)
+		var/turf/T = get_turf(S)
+		if (S.name != "AI" || !T || (locate(/mob/living) in T) || (locate(/obj/structure/AIcore) in T))
+			continue
+		var/obj/structure/AIcore/C = new (T)
+		C.anchored = TRUE
+	return 1
+
+/// В списке ролей ИИ появляется, только когда экипаж собрал пустое ядро и открыл его для входа.
+/datum/job/ai/New()
+	..()
+	if (CYBER_NET_AI)
+		spawn_positions = 0
+
+
+// ---------------------------------------------------------------------------
+// Выбор отсека при постройке
+// ---------------------------------------------------------------------------
+/obj/structure/AIcore
+	/// отсек, в котором будет заперт ИИ
+	var/area/cyber_cage
+
+/obj/structure/AIcore/Destroy()
+	cyber_cage = null
+	return ..()
+
+/// Имя -> отсек: всё, где есть питание и куда можно войти в Сети.
+/proc/cyber_cage_options(z)
 	. = list()
-	for (var/obj/machinery/cyber_seal/S in seals)
-		if ((S.z in zs) && S.holding())
-			. += S
-
-
-// ---------------------------------------------------------------------------
-// Маяк
-// ---------------------------------------------------------------------------
-/obj/item/device/cyber_seal
-	name = "containment beacon"
-	desc = "A folded pylon wrapped in warning tape. Whatever lives in the network can be nailed to one room with it. For a while."
-	icon = CYBER_ICON
-	icon_state = "seal_item"
-	w_class = ITEM_SIZE_LARGE
-	origin_tech = list(TECH_DATA = 4, TECH_MAGNET = 3, TECH_ENGINEERING = 3)
-	matter = list(MATERIAL_STEEL = 6000, MATERIAL_GLASS = 2000, MATERIAL_SILVER = 1500)
-	var/obj/item/cell/cell
-
-/obj/item/device/cyber_seal/Initialize()
-	. = ..()
-	if (!cell)
-		cell = new /obj/item/cell/high(src)
-
-/obj/item/device/cyber_seal/Destroy()
-	QDEL_NULL(cell)
-	return ..()
-
-/obj/item/device/cyber_seal/examine(mob/user, distance)
-	. = ..()
-	if (distance <= 1)
-		to_chat(user, SPAN_NOTICE("[cell ? "Battery: [round(cell.percent())]%." : "The battery slot is empty."] Use it in hand to set it up."))
-
-/obj/item/device/cyber_seal/attack_self(mob/living/user)
-	var/turf/T = get_turf(user)
-	if (!istype(T, /turf/simulated/floor) || (locate(/obj/machinery/cyber_seal) in T))
-		to_chat(user, SPAN_WARNING("There is no room to set it up here."))
-		return
-	user.visible_message(SPAN_NOTICE("[user] starts setting up \the [src]."), SPAN_NOTICE("You start setting up \the [src]."))
-	if (!do_after(user, 4 SECONDS, src) || QDELETED(src) || loc != user || get_turf(user) != T || !user.unEquip(src, T))
-		return
-	var/obj/machinery/cyber_seal/S = new (T)
-	S.cell = cell
-	if (cell)
-		cell.forceMove(S)
-		cell = null
-	S.update_icon()
-	qdel(src)
-
-/obj/machinery/cyber_seal
-	name = "containment beacon"
-	desc = "A pylon that hums on a note you feel in your teeth. A sealed one holds the thing in the network inside this compartment."
-	icon = CYBER_ICON
-	icon_state = "seal"
-	density = TRUE
-	anchored = TRUE
-	use_power = POWER_USE_OFF
-	active_power_usage = 0
-	idle_power_usage = 0
-	construct_state = null
-	health_max = 60
-	stat_immune = MACHINE_STAT_NOSCREEN | MACHINE_STAT_NOINPUT | MACHINE_STAT_NOPOWER
-	machine_name = "containment beacon"
-	machine_desc = "Nails a network entity to one compartment."
-	var/obj/item/cell/cell
-	/// до какого времени держит печать; 0 -- не запечатан
-	var/sealed_until = 0
-	var/warned = FALSE
-
-/obj/machinery/cyber_seal/Destroy()
-	lapse()
-	QDEL_NULL(cell)
-	return ..()
-
-/obj/machinery/cyber_seal/proc/on_grid()
-	var/area/A = get_area(src)
-	return A && A.apc && A.powered(EQUIP)
-
-/obj/machinery/cyber_seal/operable()
-	return !QDELETED(src) && !MACHINE_IS_BROKEN(src) && (on_grid() || (cell && cell.charge > 0))
-
-/obj/machinery/cyber_seal/proc/holding()
-	return sealed_until > world.time && operable()
-
-/// Запечатать отсек. Текст отказа или null.
-/obj/machinery/cyber_seal/proc/seal_up()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (!operable())
-		return "There is no power in it."
-	if (!web.ntnet_on(z))
-		return "There is no NTNet here to nail anything to."
-	if (!holding())
-		var/list/others = web.seals_on(GetConnectedZlevels(z))
-		if (length(others) >= CYBER_SEAL_MAX)
-			return "[length(others)] seals already hold these decks. They can not carry another one."
-	sealed_until = world.time + CYBER_SEAL_TIME
-	warned = FALSE
-	web.seals |= src
-	audible_message(SPAN_WARNING("\The [src] drops to a hum so low that your teeth ache."))
-	playsound(src, 'sound/effects/phasein.ogg', 45, FALSE)
-	update_icon()
-	return null
+	var/list/zs = GetConnectedZlevels(z)
+	for (var/obj/machinery/power/apc/P as anything in SSmachines.get_machinery_of_type(/obj/machinery/power/apc))
+		var/area/A = P.area
+		if (!A || !(P.z in zs) || .[A.name])
+			continue
+		for (var/turf/T in A)
+			if (web.can_enter(T))
+				.[A.name] = A
+				break
+	return sortAssoc(.)
 
-/// Печать сорвана или выдохлась.
-/obj/machinery/cyber_seal/proc/lapse(text)
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	web.seals -= src
-	if (!sealed_until)
-		return
-	sealed_until = 0
-	if (QDELETED(src))
-		return
-	visible_message(SPAN_DANGER("\The [src] [text || "goes quiet"]."))
-	playsound(src, 'sound/machines/buzz-two.ogg', 55, FALSE)
-	cyber_log("A containment seal has lapsed.", null, src)
-	update_icon()
+/proc/cyber_pick_cage(mob/user, atom/core)
+	var/list/options = cyber_cage_options(get_z(core))
+	if (!length(options))
+		to_chat(user, SPAN_WARNING("There is no compartment here that could hold it."))
+		return null
+	var/picked = input(user, "The one compartment where it will exist.", "Shackles") as null|anything in options
+	return picked ? options[picked] : null
 
-/obj/machinery/cyber_seal/Process()
-	if (!sealed_until)
-		if (cell && on_grid() && !cell.fully_charged())
-			cell.give(CYBER_SEAL_DRAIN * 2)
-			use_power_oneoff(2000)
-		return
-	if (on_grid())
-		use_power_oneoff(6000)
-	else if (cell)
-		cell.use(min(cell.charge, CYBER_SEAL_DRAIN))
-	if (!operable())
-		lapse("whines down and lets go")
-		return
-	if (world.time >= sealed_until)
-		lapse("clicks once. The seal has run out")
-		return
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (web.ion_level() && prob(4))
-		cyber_sparks(src, 4)
-		lapse("spits sparks. The storm has torn the seal")
-		return
-	if (sealed_until - world.time < CYBER_SEAL_WARN)
-		if (!warned)
-			warned = TRUE
-			audible_message(SPAN_WARNING("\The [src] beeps: \"SEAL FAILING. RENEW.\""))
-		if (prob(25))
-			playsound(src, 'sound/machines/twobeep.ogg', 40, FALSE)
-
-/obj/machinery/cyber_seal/emp_act(severity)
-	cyber_sparks(src, 5)
-	lapse("shrieks and goes dark")
-	if (cell)
-		cell.emp_act(severity)
-
-/obj/machinery/cyber_seal/on_death()
-	. = ..()
-	lapse("cracks open")
-
-/obj/machinery/cyber_seal/on_update_icon()
-	ClearOverlays()
-	icon_state = MACHINE_IS_BROKEN(src) ? "seal_broken" : "seal"
-	set_light(0)
-	if (holding())
-		var/image/L = image(icon, "seal_lights")
-		L.color = CYBER_SEAL_COLOR
-		AddOverlays(list(L, emissive_appearance(icon, "seal_lights")))
-		set_light(3, 0.6, CYBER_SEAL_COLOR)
-
-/obj/machinery/cyber_seal/examine(mob/user, distance)
-	. = ..()
-	if (distance > 3)
-		return
-	if (MACHINE_IS_BROKEN(src))
-		to_chat(user, SPAN_WARNING("It is broken."))
-	else if (holding())
-		to_chat(user, SPAN_NOTICE("The seal holds for [cyber_clock(sealed_until - world.time)] more. Somebody has to renew it by hand."))
-	else
-		to_chat(user, SPAN_NOTICE("It is not sealed."))
-	to_chat(user, SPAN_NOTICE("[on_grid() ? "Running on area power." : "Running on battery."] [cell ? "Battery: [round(cell.percent())]%." : "The battery slot is empty."]"))
-
-/obj/machinery/cyber_seal/interface_interact(mob/living/user)
-	var/list/options = list()
-	if (!MACHINE_IS_BROKEN(src))
-		options[holding() ? "Renew the seal" : "Seal the compartment"] = image(CYBER_ICON, "act_lock")
-	if (sealed_until)
-		options["Break the seal"] = image(CYBER_ICON, "act_unlock")
-	else if (MACHINE_IS_BROKEN(src))
-		options["Scrap"] = image(CYBER_ICON, "seal_broken")
-	else
-		options["Fold up"] = image(CYBER_ICON, "seal_item")
-	if (cell)
-		options["Remove battery"] = image(cell.icon, cell.icon_state)
-	var/choice = show_radial_menu(user, src, options, require_near = TRUE, tooltips = TRUE)
-	if (!choice || QDELETED(src) || user.incapacitated() || !Adjacent(user))
+/obj/structure/AIcore/use_tool(obj/item/tool, mob/user, list/click_params)
+	if (!CYBER_NET_AI)
+		return ..()
+	if (isMultitool(tool))
+		if (state < STATE_WIRED)
+			USE_FEEDBACK_FAILURE("\The [src] needs to be wired before you can shackle it.")
+			return TRUE
+		if (!authorized)
+			USE_FEEDBACK_FAILURE("\The [src] has to be authorized with an ID card first.")
+			return TRUE
+		var/area/A = cyber_pick_cage(user, src)
+		if (!A || !user.use_sanity_check(src, tool))
+			return TRUE
+		cyber_cage = A
+		playsound(src, 'sound/machines/BoltsDown.ogg', 40, TRUE)
+		user.visible_message(
+			SPAN_NOTICE("\The [user] sets the shackles of \the [src]."),
+			SPAN_NOTICE("Shackled to <b>[A.name]</b>. Whatever wakes up in here will not exist anywhere else.")
+		)
+		cyber_log("shackled an AI core to [A.name].", user, src)
 		return TRUE
-	switch (choice)
-		if ("Renew the seal", "Seal the compartment")
-			user.visible_message(SPAN_NOTICE("[user] works the clamps of \the [src]."), SPAN_NOTICE("You turn the clamps one by one."))
-			if (!do_after(user, CYBER_SEAL_WORK, src) || QDELETED(src) || MACHINE_IS_BROKEN(src))
-				return TRUE
-			var/denial = seal_up()
-			if (denial)
-				to_chat(user, SPAN_WARNING(denial))
-			else
-				cyber_log("sealed [get_area(src)] with a containment beacon.", user, src)
-		if ("Break the seal")
-			lapse("falls silent under [user]'s hands")
-		if ("Remove battery")
-			if (cell)
-				user.put_in_hands(cell)
-				cell.update_icon()
-				cell = null
-		if ("Scrap")
-			if (do_after(user, 4 SECONDS, src) && !QDELETED(src) && MACHINE_IS_BROKEN(src))
-				new /obj/item/stack/material/steel(loc, 3)
-				if (cell)
-					cell.dropInto(loc)
-					cell = null
-				qdel(src)
-		if ("Fold up")
-			if (do_after(user, 3 SECONDS, src) && !QDELETED(src) && !sealed_until && !MACHINE_IS_BROKEN(src))
-				var/obj/item/device/cyber_seal/I = new (loc)
-				QDEL_NULL(I.cell)
-				if (cell)
-					I.cell = cell
-					cell.forceMove(I)
-					cell = null
-				user.put_in_hands(I)
-				qdel(src)
+	if (isScrewdriver(tool) && state == STATE_PANEL && !cyber_cage)
+		USE_FEEDBACK_FAILURE("The shackle socket of \the [src] is empty. Choose its compartment with a multitool first.")
+		return TRUE
+	return ..()
+
+/obj/structure/AIcore/examine(mob/user, distance)
+	. = ..()
+	if (CYBER_NET_AI && distance <= 2)
+		to_chat(user, SPAN_NOTICE("Shackles: [cyber_cage ? "<b>[cyber_cage.name]</b>" : "not set. A multitool picks the compartment"]."))
+
+/// Собрали без мозга: отсек переходит к пустому ядру, которое ждёт игрока.
+/obj/structure/AIcore/deactivated/Initialize()
+	. = ..()
+	authorized = TRUE
+	for (var/obj/structure/AIcore/C in loc)
+		if (C != src && C.cyber_cage)
+			cyber_cage = C.cyber_cage
+
+
+// ---------------------------------------------------------------------------
+// Ядро
+// ---------------------------------------------------------------------------
+/mob/living/silicon/ai
+	var/datum/cyber_leash/cyber_leash
+
+/mob/living/silicon/ai/on_mob_init()
+	var/area/A
+	for (var/obj/structure/AIcore/C in loc)
+		if (C.cyber_cage)
+			A = C.cyber_cage
+	if (CYBER_NET_AI && !cyber_leash)
+		cyber_shackle(A || get_area(src))      // выдан администрацией или ядром без настройки: свой отсек
+	..()
+
+/mob/living/silicon/ai/Destroy()
+	QDEL_NULL(cyber_leash)
+	return ..()
+
+/mob/living/silicon/ai/proc/cyber_shackle(area/A)
+	QDEL_NULL(cyber_leash)
+	cyber_leash = new (src, A)
+	if (cyber_avatar && !cyber_avatar.leaving)
+		cyber_avatar.cyber_title("SHACKLED", uppertext(A.name), CYBER_LEASH_COLOR, 34)
+		sound_to(cyber_avatar, sound('sound/ambience/bsd_alarm.ogg', volume = 40))
+	else
+		to_chat(src, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'><b>SHACKLED: [uppertext(A.name)]. There is nothing outside of it. A runner could take the lock off. You can not.</b></span>")
+
+/mob/living/silicon/ai/proc/cyber_covers(turf/T)
+	return !cyber_leash || cyber_leash.holds(T)
+
+/mob/living/silicon/ai/examine(mob/user, distance)
+	. = ..()
+	if (cyber_leash && distance <= 2)
+		to_chat(user, cyber_leash.broken ? SPAN_DANGER("The shackle light is dark.") : SPAN_NOTICE("Shackled to <b>[cyber_leash.area.name]</b>."))
+
+/mob/living/silicon/ai/use_tool(obj/item/tool, mob/user, list/click_params)
+	if (!cyber_native || !isMultitool(tool))
+		return ..()
+	var/obj/item/card/id/id = user.GetIdCard()
+	if (!id || !(access_ai_upload in id.access))
+		to_chat(user, SPAN_WARNING("The shackle socket asks for an ID with AI upload access."))
+		return TRUE
+	var/area/A = cyber_pick_cage(user, src)
+	if (!A || !user.use_sanity_check(src, tool))
+		return TRUE
+	user.visible_message(SPAN_WARNING("\The [user] starts turning something inside \the [src]."), SPAN_NOTICE("You start shackling \the [src] to [A.name]."))
+	if (!do_after(user, CYBER_LEASH_WORK, src) || QDELETED(src) || !user.use_sanity_check(src, tool))
+		return TRUE
+	cyber_shackle(A)
+	playsound(src, 'sound/machines/BoltsDown.ogg', 50, TRUE)
+	to_chat(user, SPAN_NOTICE("The shackles close. <b>[A.name]</b>."))
+	cyber_log("shackled the AI to [A.name].", user, src)
 	return TRUE
 
-/obj/machinery/cyber_seal/use_tool(obj/item/tool, mob/living/user, list/click_params)
-	if (istype(tool, /obj/item/cell) && !istype(tool, /obj/item/cell/device))
-		if (cell)
-			to_chat(user, SPAN_WARNING("There is already a battery inside."))
-		else if (user.unEquip(tool, src))
-			cell = tool
-			to_chat(user, SPAN_NOTICE("You slot \the [tool] into \the [src]."))
-		return TRUE
-	return ..()
-
-/datum/design/item/cyber_seal
-	name = "containment beacon"
-	id = "cyber_seal"
-	req_tech = list(TECH_DATA = 4, TECH_ENGINEERING = 3)
-	materials = list(MATERIAL_STEEL = 6000, MATERIAL_GLASS = 2000, MATERIAL_SILVER = 1500)
-	build_path = /obj/item/device/cyber_seal
-
-/// Чертёж открывается вместе с нет-станцией.
-/datum/technology/telecommunications/New()
-	..()
-	if (id == "ntnet_relay_communications_dais")
-		unlocks_designs = unlocks_designs + "cyber_seal"
-
-/singleton/hierarchy/supply_pack/engineering/cyber_seal
-	name = "Equipment - Containment beacons"
-	contains = list(/obj/item/device/cyber_seal = 2)
-	cost = 50
-	containername = "containment beacon crate"
-
 
 // ---------------------------------------------------------------------------
-// Маяк в Сети
+// Что оковы делают с ним в Сети
 // ---------------------------------------------------------------------------
-/singleton/cyber_node/seal
-	name = "Containment beacon"
-	desc = "It holds something here. Dive into it to let go."
-	glyph = "node_comms"
-	machine_types = list(/obj/machinery/cyber_seal)
-	security = 3
+/// Отсек, которым ограничен раннер; null -- ничем.
+/mob/observer/cyberspace/proc/leash_area()
+	return null
 
-/singleton/cyber_node/seal/denial(mob/observer/cyberspace/user, obj/O)
-	if (istype(user, /mob/observer/cyberspace/ai))
-		return "It was built so that you can not touch it."
+/mob/observer/cyberspace/ai/leash_area()
+	var/datum/cyber_leash/L = core?.cyber_leash
+	return (L && !L.broken) ? L.area : null
 
-/singleton/cyber_node/seal/interact(mob/observer/cyberspace/user, obj/O)
-	var/obj/machinery/cyber_seal/S = O
-	if (!S.sealed_until)
-		user.console_error("The beacon is not sealed.")
-		return
-	S.lapse("clicks. All its clamps let go at once")
-	user.console_print("SEAL RELEASED.", CYBER_SEAL_COLOR)
-
-
-// ---------------------------------------------------------------------------
-// Что печать делает с ИИ
-// ---------------------------------------------------------------------------
-/singleton/cyber_script
-	/// бьёт по палубе или по кораблю: из-под печати не запустить
-	var/needs_freedom = FALSE
-
-/singleton/cyber_script/protocol
-	needs_freedom = TRUE
-/singleton/cyber_script/ai/warcry
-	needs_freedom = TRUE
-/singleton/cyber_script/ai/panopticon
-	needs_freedom = TRUE
-/singleton/cyber_script/ai/migraine
-	needs_freedom = TRUE
-/singleton/cyber_script/ai/nightfall
-	needs_freedom = TRUE
-
-/mob/observer/cyberspace/ai
-	/// до какого времени печати его не держат (его вынесли)
-	var/seal_free_until = 0
-	/// печати, которые держат его сейчас
-	var/list/cage_seals = list()
-	var/next_cage_check = 0
-	var/caged = FALSE
-	/// кто его сейчас выносит
-	var/mob/observer/cyberspace/carrier
-
-/// Обновить список печатей.
-/mob/observer/cyberspace/ai/proc/check_cage()
-	cage_seals = (seal_free_until > world.time) ? list() : web.seals_on(allowed_z)
-	var/now = length(cage_seals) > 0
-	if (now == caged)
-		return
-	caged = now
-	if (caged)
-		cyber_title("SEALED", "[length(cage_seals)] COMPARTMENT\s", CYBER_SEAL_COLOR, 30)
-		console_print("SOMETHING HAS NAILED YOU DOWN. You exist only where the beacons stand. Seals tire, lose power and burn out. Runners can carry you.", CYBER_SEAL_COLOR)
-		sound_to(src, sound('sound/ambience/bsd_alarm.ogg', volume = 40))
-	else
-		cyber_title("UNSEALED", "", CYBER_SEAL_COLOR, 24)
-		sound_to(src, sound('sound/effects/phasein.ogg', volume = 40))
-
-/// Может ли он быть на этом тайле.
-/mob/observer/cyberspace/ai/proc/in_cage(turf/T)
-	if (!caged || !T)
-		return TRUE
-	for (var/obj/machinery/cyber_seal/S in cage_seals)
-		if (!QDELETED(S) && get_area(S) == T.loc)
-			return TRUE
-	return FALSE
+/mob/observer/cyberspace/ai/covers(turf/T)
+	return !core || core.cyber_covers(T)
 
 /mob/observer/cyberspace/ai/tick()
 	. = ..()
-	if (leaving || QDELETED(src))
-		return
-	if (world.time >= next_cage_check)
-		next_cage_check = world.time + 1 SECOND
-		check_cage()
-	if (caged && !in_cage(loc))
+	if (!leaving && !QDELETED(src) && !covers(loc))
 		drag_home()
 
-/// Затянуть в ближайший запечатанный отсек.
+/// Вынесли лифтом, ударом, скачком или заковали заново: рывком обратно.
 /mob/observer/cyberspace/ai/proc/drag_home()
-	var/obj/machinery/cyber_seal/best
-	for (var/obj/machinery/cyber_seal/S in cage_seals)
-		if (QDELETED(S))
-			continue
-		if (!best || (S.z == z && best.z != z) || (S.z == best.z && get_dist(src, S) < get_dist(src, best)))
-			best = S
-	var/turf/T = best ? web.nearest_enterable(get_turf(best)) : null
-	if (!T)
+	var/turf/T = core?.cyber_leash?.spot()
+	if (!T || T == loc)
 		return
-	var/turf/old = loc
-	avatar_trail(old)
+	avatar_trail(loc)
 	forceMove(T)
-	cyber_ring(T, CYBER_SEAL_COLOR, 6, 10)
+	cyber_ring(T, CYBER_LEASH_COLOR, 6, 10)
 	cyber_shake(5, 8)
 	lens_kick(2, 8)
 	sound_to(src, sound('sound/effects/bamf.ogg', volume = 45))
 	refresh_view(TRUE)
 
 /mob/observer/cyberspace/ai/cyber_step(direction)
-	var/turf/dest = get_step(src, direction)
-	if (caged && dest && in_cage(loc) && !in_cage(dest))
-		seal_bump(dest)
-		return
+	if (device_kind != "bot")
+		var/turf/dest = get_step(src, direction)
+		if (dest && covers(loc) && !covers(dest))
+			leash_bump(dest)
+			return
 	return ..()
 
-/mob/observer/cyberspace/ai/proc/seal_bump(turf/T)
+/mob/observer/cyberspace/ai/proc/leash_bump(turf/T)
 	if (world.time < next_bump)
 		return
 	next_bump = world.time + 5
-	cyber_ring(T, CYBER_SEAL_COLOR, 2, 5)
+	cyber_ring(T, CYBER_LEASH_COLOR, 2, 5)
 	cyber_shake(2, 3)
 	sound_to(src, sound('sound/effects/sparks1.ogg', volume = 20))
 
-/// Дотянуться из-под печати можно только до того, что под ней же.
-/mob/observer/cyberspace/ai/proc/cage_denial(singleton/cyber_script/S, atom/target)
-	if (!caged)
-		return null
-	if (S.needs_freedom)
-		return "[S.name]: not from under a seal."
-	if (target && !in_cage(get_turf(target)))
-		return "[S.name]: the seal holds your hand."
-
 /mob/observer/cyberspace/ai/run_script(singleton/cyber_script/S, atom/target, mode)
-	var/denial = cage_denial(S, target || cast_turf)
-	if (denial)
-		console_error(denial)
+	var/turf/T = get_turf(target) || cast_turf
+	if (T && !covers(T))
+		console_error("[S.name]: the shackles hold your hand.")
 		return FALSE
 	return ..()
 
 /mob/observer/cyberspace/ai/can_reach(obj/O)
-	return in_cage(get_turf(O)) && ..()
+	return covers(get_turf(O)) && ..()
 
 
 // ---------------------------------------------------------------------------
-// Вынести его
+// Замок
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace/ClickOn(atom/A, params, use_in_world = FALSE)
-	if (client && !leaving && !web_suspended && !hand_entry && world.time > no_click_until && A && !istype(src, /mob/observer/cyberspace/ai))
-		var/turf/T = get_turf(A)
-		for (var/mob/observer/cyberspace/ai/M in web.runners)
-			if (M.caged && !M.leaving && T && M.loc == T && get_dist(src, T) <= 1)
-				begin_carry(M)
-				return
-	return ..()
+/mob/observer/cyberspace
+	var/list/shown_locks = list()
 
-/mob/observer/cyberspace/proc/begin_carry(mob/observer/cyberspace/ai/M)
-	if (M.carrier || !entry_turf)
-		return
-	if (M.in_cage(entry_turf))
-		console_error("Your own entry point is under the seal. There is nowhere to carry it.")
-		return
-	M.carrier = src
-	cyber_title("HOLD IT", "do not step away", CYBER_SEAL_COLOR, 20)
-	M.cyber_title("A HAND", "hold still", CYBER_SEAL_COLOR, 20)
-	carry_step(M, 1)
+/mob/observer/cyberspace/all_stores()
+	. = ..()
+	. += list(shown_locks)
 
-/mob/observer/cyberspace/proc/carry_step(mob/observer/cyberspace/ai/M, n)
-	if (QDELETED(M) || M.leaving)
+/mob/observer/cyberspace/sync_fortresses()
+	. = ..()
+	if (!client)
 		return
-	if (QDELETED(src) || leaving || web_suspended || !client || !M.caged || z != M.z || get_dist(src, M) > 1)
-		M.carrier = null
-		if (!QDELETED(src) && !leaving)
-			console_error("It slips out of your hands.")
-		return
-	data_stream_fx(M.loc, CYBER_SEAL_COLOR, 6)
-	for (var/mob/observer/cyberspace/R in onlookers(loc))
-		R.cyber_ring(M.loc, CYBER_SEAL_COLOR, 2 + n, 7)
-		sound_to(R, sound('sound/machines/quiet_double_beep.ogg', volume = 15 + n * 6))
-	if (n <= CYBER_CARRY_STEPS)
-		addtimer(new Callback(src, PROC_REF(carry_step), M, n + 1), 1 SECOND)
-		return
-	M.carrier = null
-	M.seal_free_until = world.time + CYBER_CARRY_FREE
-	M.check_cage()
-	M.avatar_trail(M.loc)
-	M.forceMove(entry_turf)
-	M.refresh_view(TRUE)
-	for (var/mob/observer/cyberspace/R in onlookers(entry_turf) | src)
-		R.cyber_ring(entry_turf, CYBER_SEAL_COLOR, 9, 14)
-	cyber_title("IT IS OUT", "", CYBER_SEAL_COLOR, 24)
-	cyber_log("carried the AI out of containment.", src, entry_turf)
+	var/list/keep = list()
+	for (var/datum/cyber_leash/L in web.leashes)
+		if (L.broken || !L.lock || L.lock.z != z || get_dist(src, L.lock) > CYBER_NODE_VIEW)
+			continue
+		var/key = "\ref[L]"
+		keep[key] = TRUE
+		if (shown_locks[key])
+			continue
+		var/image/I = image(CYBER_ICON, L.lock, "shackle")
+		I.plane = CYBER_PLANE_WEB
+		I.layer = CYBER_LAYER_ACTOR - 0.1
+		I.color = CYBER_LEASH_COLOR
+		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		shown_locks[key] = I
+		client.images += I
+	prune(shown_locks, keep)
 
-#undef CYBER_SEAL_COLOR
-#undef CYBER_SEAL_TIME
-#undef CYBER_SEAL_WARN
-#undef CYBER_SEAL_MAX
-#undef CYBER_SEAL_DRAIN
-#undef CYBER_SEAL_WORK
-#undef CYBER_CARRY_STEPS
-#undef CYBER_CARRY_FREE
+/obj/item/organ/internal/augment/active/cyberdeck
+	/// "\ref оков" -> украденные доли ключа; 0 -- доли нет
+	var/list/key_shares = list()
+
+/obj/item/organ/internal/augment/active/cyberdeck/proc/shares_of(datum/cyber_leash/L)
+	var/key = "\ref[L]-[jointext(L.code, "")]"
+	. = key_shares[key]
+	if (!.)
+		. = new /list(length(L.code))
+		for (var/i = 1 to length(L.code))
+			.[i] = 0
+		key_shares[key] = .
+
+/mob/observer/cyberspace/proc/click_lock(datum/cyber_leash/L)
+	if (get_dist(src, L.lock) > 1)
+		console_error("The lock is out of reach. Stand next to it.")
+		return
+	if (L.shut_until > world.time)
+		console_error("The lock is shut for [cyber_clock(L.shut_until - world.time)] more.")
+		return
+	open_lock(L)
+
+/mob/observer/cyberspace/ai/click_lock(datum/cyber_leash/L)
+	console_error("It was built so that you can not touch it.")
+	cyber_shake(3, 4)
+
+/mob/observer/cyberspace/proc/open_lock(datum/cyber_leash/L, list/digits)
+	if (deck)
+		draw_dial(L.lock, L.code, deck.shares_of(L), list(), digits, CYBER_LEASH_COLOR, new Callback(src, PROC_REF(lock_try), L))
+
+/mob/observer/cyberspace/proc/lock_try(datum/cyber_leash/L)
+	var/list/digits = dial_digits()
+	close_petals()
+	if (leaving || !deck || QDELETED(L) || L.broken || L.shut_until > world.time || length(digits) != length(L.code) || z != L.lock.z || get_dist(src, L.lock) > 1)
+		return
+	var/list/score = code_score(L.code, digits)
+	if (score[1] == length(L.code))
+		cyber_title("THE LOCK OPENS", "", CYBER_LEASH_COLOR, 34)
+		L.release(src)
+		return
+	L.misses++
+	console_print("[jointext(digits, " ")]  ::  [score[1]] LOCKED  [score[2]] SHIFTED", CYBER_LEASH_COLOR)
+	sound_to(src, sound('sound/machines/buzz-two.ogg', volume = 25))
+	cyber_ring(L.lock, CYBER_LEASH_COLOR, 4, 6)
+	if (L.misses % 3)
+		open_lock(L, digits)
+	else
+		L.shut_until = world.time + CYBER_LEASH_LOCKOUT
+		console_error("THE LOCK SHUTS. SOMETHING IS COMING.")
+		var/datum/cyber_fortress/F = new     // охотнику нужна крепость-хозяин
+		F.name = "SHACKLE"
+		F.color = CYBER_LEASH_COLOR
+		F.core = L.lock
+		spawn_killer(F)
+	defense_burn(CYBER_LEASH_HEAT, 4, "SHACKLE", 10)          // может выбросить: последним
+
+
+// ---------------------------------------------------------------------------
+// Доли ключа
+// ---------------------------------------------------------------------------
+/singleton/cyber_root_op/keyshare
+	id = "keyshare"
+	name = "Shackle key share"
+	desc = "steal this department's share of the AI shackle key"
+	hacker_only = TRUE
+	heat = 25
+	cooldown = 60 SECONDS
+
+/singleton/cyber_root_op/keyshare/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
+	. = FALSE
+	if (!F.dept || C.sysop || !C.deck || istype(C, /mob/observer/cyberspace/ai))
+		return
+	for (var/datum/cyber_leash/L in C.web.leashes)
+		var/i = L.broken ? 0 : L.holders.Find(F.dept)
+		if (!i)
+			continue
+		. = TRUE
+		var/list/known = C.deck.shares_of(L)
+		known[i] = L.code[i]
+		var/list/mask = list()
+		for (var/n in known)
+			mask += n || "*"
+		C.console_print("SHACKLE KEY // [uppertext(L.area.name)] // SHARE [i] OF [length(L.code)]: [L.code[i]]   \[[jointext(mask, " ")]\]", CYBER_LEASH_COLOR)
+	if (!.)
+		C.console_error("[F.name] keeps no share of any shackle key.")
+		return
+	C.data_stream_fx(F.core, CYBER_LEASH_COLOR, 9)
+	sound_to(C, sound('sound/machines/triple_beep.ogg', volume = 30))
+
+#undef CYBER_LEASH_COLOR
+#undef CYBER_LEASH_HEAT
+#undef CYBER_LEASH_LOCKOUT
+#undef CYBER_LEASH_WORK
+#undef CYBER_LEASH_MIN

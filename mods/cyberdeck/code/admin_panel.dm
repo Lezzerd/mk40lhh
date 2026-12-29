@@ -81,12 +81,12 @@
 			out += ", heat [round(R.deck.heat)]/[R.deck.max_heat], deck [R.deck.integrity_percent()]%"
 		out += ", notice [round(R.notice)], hunters [length(R.sentries)], link [cyber_clock(R.session_end - world.time)]"
 		if (is_ai)
-			out += mind_core.caged ? ", SEALED" : ""
+			out += mind_core.leash_area() ? ", shackled to [html_encode(mind_core.leash_area())]" : ", UNSHACKLED"
 		out += "<br>[act_link("Go to", "goto", R)] [act_link("Bring", "bring", R)] [act_link("Message", "message", R)] [act_link("Clean exit", "exit", R)] [act_link("Rip out", "rip", R)] [act_link("Liquidate", "fry", R)]"
 		out += "<br>[act_link("Cool", "cool", R)] [act_link("Heat +50", "heat", R)] [act_link("Repair deck", "repair", R)] [act_link("Break deck", "break", R)] [act_link("Clear notice", "calm", R)] [act_link("Max notice", "expose", R)] [act_link("Stun 5s", "stun", R)] [act_link("+10 min", "time", R)]"
 		out += "<br>[act_link("Sentry", "sentry", R)] [act_link("Tracer", "tracer", R)] [act_link("Daemon", "daemon", R)] [act_link("Killer", "killer", R)] [act_link("Hussar", "hussar", R)] [act_link("Remove hunters", "nohunters", R)]"
 		if (is_ai)
-			out += " [act_link("Free from seals 10 min", "unseal", R)]"
+			out += " [act_link("Unshackle", "unshackle", R)] [act_link("Shackle to its area", "shackle", R)]"
 	var/datum/browser/popup = new(M, "cyberpanel", "Cyberspace Panel", 620, 720)
 	popup.set_content(jointext(out, ""))
 	popup.open()
@@ -219,10 +219,14 @@
 		if ("nohunters")
 			for (var/datum/cyber_entity/sentry/S in R.sentries.Copy())
 				S.fade()
-		if ("unseal")
+		if ("unshackle")
 			var/mob/observer/cyberspace/ai/A = R
-			if (istype(A))
-				A.seal_free_until = world.time + 10 MINUTES
+			if (istype(A) && A.core?.cyber_leash)
+				A.core.cyber_leash.release(owner.mob)
+		if ("shackle")
+			var/mob/observer/cyberspace/ai/A = R
+			if (istype(A) && A.core)
+				A.core.cyber_shackle(get_area(A))
 
 
 /// Стражи рождаются у ядра крепости: берём ближайшее и ставим охотника поблизости от раннера.

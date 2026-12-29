@@ -6,7 +6,7 @@
 | Фон/пол | `void` (тайлится на экран), `floor`, `floor_alt`, `floor_2` … `floor_11` (обрывки дампа, вариант выбирается по координатам) |
 | ICE | `ice` `ice_2` `ice_3` (обычный), `ice_hard` (усиленный), `ice_black` (крепости), `ice_mil` (военный) — анимированные |
 | Защита | `sentry` (страж, демон), `killer` (военный охотник), `tracer` (трассировщик), `mine` |
-| Узлы | `node_generic` `node_door` `node_door_open` `node_power` `node_camera` `node_turret` `node_console` `node_alarm` `node_comms` `node_switch` `node_intercom` `node_proxy` |
+| Узлы | `node_generic` `node_door` `node_door_open` `node_power` `node_camera` `node_turret` `node_console` `node_alarm` `node_comms` `node_switch` `node_intercom` `node_proxy` `node_medical` |
 | Актёры | `avatar`, `entry` (точка входа) |
 | Лифты | `elevator_u` `elevator_d` `elevator_ud` |
 | Линии трафика | `line_1` … `line_15` — маска соединений: N=1, S=2, E=4, W=8 |
@@ -16,7 +16,8 @@
 | Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов); датаджек — в `datajack.dmi` |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (светящиеся огни) |
-| Маяк-печать | `seal_item`, `seal`, `seal_broken`, `seal_lights` (4 кадра, белые, красятся кодом) |
+| Оковы ИИ | `shackle` (замок, 2 кадра) |
+| Отряд ИИ | `unit` (служит), `unit_on` (выбран), `order_move` `order_attack` (метка приказа), `contact` (живой, которого видят боты) |
 | Меню бэкдора | `act_open` `act_close` `act_lock` `act_unlock` `act_power` `act_light` `act_blind` |
 | Перехват машин | `puppet_bot` `puppet_shell` `puppet_mech` (узлы в Сети), `hijack` (знак над машиной в мире) |
 | Знаки скриптов | `cyber_glyphs.dmi` (32x32): имя глифа `hand_*` без приставки — в покое, `*_on` (выбран, 4 кадра), `*_1..8` (остывает, собирается снизу вверх); цвет запечён. Нет своего знака — берётся `script` |
