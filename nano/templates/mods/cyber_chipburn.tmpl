@@ -1,0 +1,25 @@
+<!-- Прошивка чипов навыков: программа NTOS "chipburn" (mods/cyberdeck/code/chipset.dm) -->
+<div class="item">
+	<div class="itemLabel">Data disk:</div>
+	<div class="itemContent">{{if data.disk}}{{:data.disk}}{{else}}<span class="bad">none</span>{{/if}}</div>
+</div>
+<div class="item">
+	<div class="itemLabel">Blank chip:</div>
+	<div class="itemContent">{{if data.chip}}<span class="good">at the reader</span>{{else}}<span class="average">hold one in your hand</span>{{/if}}</div>
+</div>
+{{if data.burning}}
+	<div class="item"><span class="average">WRITING. Do not move the chip.</span></div>
+{{/if}}
+<h3>Skill images</h3>
+<table style="width: 100%">
+	{{for data.images}}
+		<tr>
+			<td>{{:value.name}}</td>
+			<td>{{:value.dept}}</td>
+			<td>{{:value.file}}</td>
+			<td style="width: 90px">{{:helper.link('Burn', 'gear', {'act' : 'burn', 'uid' : value.uid}, (data.chip && !data.burning) ? null : 'disabled')}}</td>
+		</tr>
+	{{empty}}
+		<tr><td><i>no images on the disk</i></td></tr>
+	{{/for}}
+</table>

@@ -136,7 +136,7 @@
 			return FALSE
 		var/blocked = block_cache[T]
 		if (isnull(blocked))
-			blocked = ice_level(T) ? TRUE : FALSE
+			blocked = (ice_level(T) || gate_shut(T)) ? TRUE : FALSE
 			block_cache[T] = blocked
 		if (blocked)
 			return FALSE

@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	name = "cyberdeck"
-	desc = "A cranial cyberdeck: a neural processor with six script bays that lets its owner dive into the Web."
+	desc = "A cranial cyberdeck: a neural processor with seven script bays that lets its owner dive into the Web."
 	action_button_name = null
 	icon_state = "cranial_aug"
 	augment_slots = AUGMENT_HEAD
@@ -14,7 +14,7 @@
 	/// Скрипты в слотах: null или /singleton/cyber_script.
 	var/list/scripts
 	/// Что стоит в слотах при создании деки.
-	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/tapeworm, /singleton/cyber_script/hussar, /singleton/cyber_script/shiv)
+	var/list/default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/tapeworm, /singleton/cyber_script/hussar, /singleton/cyber_script/shiv, /singleton/cyber_script/sudo)
 	var/heat = 0
 	var/max_heat = 100
 	/// Сколько в деке слотов под скрипты.

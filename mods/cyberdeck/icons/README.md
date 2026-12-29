@@ -24,6 +24,9 @@
 | Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
 | Крепости и выстрелы | `cyber_core.dmi` (32x32): `rack` `tower` `conduit` `plate`, голограммы `eng` `med` `sec` `cmd` `sci`, `shot`, `hit`; `cyber_halo.dmi` (96x96): `halo` `halo_in` |
 | Диск точной настройки | `tuning_disk` |
+| MUTEX на шлюзах | `gate` `gate_open`; половины двойного: `_l` `_r` (вдоль X), `_b` `_t` (вдоль Y) |
+| Чипы навыков | `neurochip` `neurochip_blank` |
+| Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): `ai` |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |

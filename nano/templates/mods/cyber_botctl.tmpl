@@ -53,6 +53,22 @@
 		{{:helper.link('Build one of each', 'gear', {'act' : 'fill'})}}
 	</div>
 
+	<h3>Protocols</h3>
+	<table style="width: 100%">
+		<tr><th>Protocol</th><th>Copies</th><th>Time</th><th></th></tr>
+		{{for data.protocols}}
+			<tr>
+				<td title="{{:value.desc}}">{{:value.name}}</td>
+				<td>{{:value.have}} / {{:value.max}}{{if value.coming}} <span class="good">+{{:value.coming}}</span>{{/if}}</td>
+				<td>{{:value.time}}</td>
+				<td style="white-space: nowrap; width: 170px">
+					{{:helper.link('Build', 'gear', {'act' : 'build', 'code' : value.type}, value.full ? 'disabled' : null)}}
+					{{:helper.link('Source', 'note', {'act' : 'source', 'code' : value.type})}}
+				</td>
+			</tr>
+		{{/for}}
+	</table>
+
 	<h3>Nodes</h3>
 	<table style="width: 100%">
 		{{for data.nodes}}

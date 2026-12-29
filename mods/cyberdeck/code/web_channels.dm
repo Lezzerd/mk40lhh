@@ -102,6 +102,8 @@
 /// Интерком, вскрытый ключом: какие частоты добавлены нами и до какого времени.
 /obj/item/device/radio/intercom
 	var/list/cyber_unlocked
+	/// на чём интерком стоял до вскрытия: туда он вернётся, когда ключ истечёт
+	var/cyber_home_freq
 
 /obj/item/device/radio/intercom/proc/cyber_unlock(singleton/cyber_channel/C, expire)
 	var/key = num2text(C.freq)
@@ -115,6 +117,8 @@
 		cyber_unlocked[key] = max(cyber_unlocked[key], expire)
 	else
 		return FALSE   // канал и так был на интеркоме
+	if (isnull(cyber_home_freq))
+		cyber_home_freq = frequency
 	addtimer(new Callback(src, PROC_REF(cyber_relock), key), expire - world.time + 1)
 	return TRUE
 
@@ -124,7 +128,15 @@
 	cyber_unlocked -= key
 	internal_channels -= key
 	if (num2text(frequency) == key)
-		set_frequency(PUB_FREQ)
+		set_frequency(cyber_home_freq || PUB_FREQ)
+	if (!length(cyber_unlocked))
+		cyber_home_freq = null
+
+/// Переключить интерком на канал: приём включён, эфир слышен сразу.
+/obj/item/device/radio/intercom/proc/cyber_tune(singleton/cyber_channel/C)
+	set_frequency(C.freq)
+	listening = TRUE
+	SSnano.update_uis(src)
 
 
 /// Датаджек в интерком: выбрать ключ и открыть канал.
@@ -161,8 +173,10 @@
 		to_chat(H, SPAN_WARNING("The key has expired."))
 		return
 	if (!I.cyber_unlock(C, expire))
-		to_chat(H, SPAN_NOTICE("\The [I] already carries the [C.name] channel."))
+		I.cyber_tune(C)
+		to_chat(H, SPAN_NOTICE("\The [I] already carries the [C.name] channel: tuned to it. The key stays in the deck."))
 		return
+	I.cyber_tune(C)
 	D.channel_keys -= C
 	playsound(I, 'sound/machines/twobeep.ogg', 40, TRUE)
-	to_chat(H, SPAN_NOTICE("<b>[C.name] channel unlocked</b> on \the [I] for [round((expire - world.time) / (1 MINUTE), 0.1)] min. Pick it in the intercom's channel list."))
+	to_chat(H, SPAN_NOTICE("<b>[C.name] channel unlocked</b> on \the [I] for [round((expire - world.time) / (1 MINUTE), 0.1)] min. The intercom is tuned to it."))

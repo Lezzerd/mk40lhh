@@ -28,9 +28,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/tech
 	name = "cybertech deck"
 	desc = "A hardened cranial deck issued to information technicians: built to guard the Web rather than to break it. In the Web its owner shows up as a shielded warden."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt, /singleton/cyber_script/sudo)
 	max_heat = 120
-	script_bays = 8
+	script_bays = 9
 	hack_power = 0.8
 
 /obj/item/device/augment_implanter/cybertech

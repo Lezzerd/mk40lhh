@@ -27,9 +27,9 @@
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
 	name = "sysop deck"
 	desc = "A console-grade deck built into a netrunner chair."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt, /singleton/cyber_script/sudo)
 	max_heat = 150
-	script_bays = 9
+	script_bays = 10
 	sealed = TRUE
 
 /obj/structure/bed/chair/office/netrunner

@@ -225,6 +225,8 @@
 	name = "Neural Deck Configurator"
 	var/template = "mods-cyber_deckware.tmpl"
 	var/ui_height = 720
+	/// FALSE -- программа работает и без деки: fill_deck() и deck_topic() получают null
+	var/needs_deck = TRUE
 
 /datum/nano_module/program/cyber_deckware/proc/get_host()
 	var/datum/extension/interactive/ntos/os = (program && program.computer) ? program.computer : get_extension(nano_host(), /datum/extension/interactive/ntos)
@@ -239,7 +241,7 @@
 	var/list/data = host.initial_data(program)
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_deck(user)
 	data["linked"] = deck ? TRUE : FALSE
-	if (deck)
+	if (deck || !needs_deck)
 		fill_deck(data, deck, user)
 
 	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
@@ -330,7 +332,7 @@
 		return TOPIC_HANDLED
 	var/mob/living/carbon/human/H = usr
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck = get_deck(H)
-	return deck ? deck_topic(href_list, deck, H) : TOPIC_REFRESH
+	return (deck || !needs_deck) ? deck_topic(href_list, deck, H) : TOPIC_REFRESH
 
 /datum/nano_module/program/cyber_deckware/proc/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	if (href_list["firmware"])

@@ -58,14 +58,14 @@
 
 /obj/item/organ/internal/augment/active/cyberdeck/admin/Initialize()
 	. = ..()
-	for (var/singleton/cyber_script/S in cyber_code_list())
+	for (var/singleton/cyber_script/S in cyber_code_list(TRUE))
 		code[S] = S.stock_max
 
-/// Весь код мода, в порядке реестра.
-/proc/cyber_code_list()
+/// Весь код мода, в порядке реестра. with_ai -- вместе с кодом ИИ, который людям не собрать.
+/proc/cyber_code_list(with_ai = FALSE)
 	. = list()
 	for (var/singleton/cyber_script/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_script))
-		if (S.stock_max)
+		if (S.stock_max && S.command && (with_ai || !S.ai_only))   // без команды -- заготовка вроде /protocol
 			. += S
 
 /// Всё, что дека может запустить сейчас: скрипты в гнёздах, затем код, который ещё есть.

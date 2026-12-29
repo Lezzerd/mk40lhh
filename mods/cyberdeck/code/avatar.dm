@@ -708,7 +708,11 @@
 		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > max(view_hx, view_hy) || !visible[O.loc])
 			continue
 		keep[O] = TRUE
-		place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", 210)   // у кибертехника свой аватар
+		var/image/OI = place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", O.big_avatar ? 255 : 210)   // у кибертехника свой аватар
+		if (O.big_avatar && OI.icon != O.icon)
+			OI.icon = O.icon
+			OI.pixel_x = O.pixel_x
+			OI.pixel_y = O.pixel_y
 	prune(shown_actors, keep)
 
 
@@ -990,24 +994,30 @@
 // ---------------------------------------------------------------------------
 // Сессия и выходы
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/tick()
-	if (leaving || QDELETED(src))
-		return
+/// Держит ли сессию тело (у ИИ -- ядро). FALSE -- раннера уже выбросило.
+/mob/observer/cyberspace/proc/body_holds()
 	if (!body || QDELETED(body) || body.stat == DEAD)
 		jack_out(CYBER_EXIT_FORCED, "Your body has flatlined.")
-		return
+		return FALSE
 	deck = body.get_cyberdeck()
 	var/damage = body.getBruteLoss() + body.getFireLoss()
 	if (!deck)
 		jack_out(CYBER_EXIT_FORCED, "Your cyberdeck is gone.")
-		return
+		return FALSE
 	if (!link_ok())
 		jack_out(CYBER_EXIT_FORCED, "The datajack link was severed!")
-		return
+		return FALSE
 	if (damage > last_damage + 0.5)
 		jack_out(CYBER_EXIT_FORCED, "Your body is under attack - the link tears loose!")
-		return
+		return FALSE
 	last_damage = damage
+	return TRUE
+
+/mob/observer/cyberspace/proc/tick()
+	if (leaving || QDELETED(src))
+		return
+	if (!body_holds())
+		return
 	var/left = session_end - world.time
 	if (left <= 0)
 		jack_out(CYBER_EXIT_FORCED, "The session timed out and the link collapses.")
@@ -1095,6 +1105,8 @@
 				to_chat(H, SPAN_DANGER("A needle of white static drives through your skull."))
 			if (forced)
 				H.Weaken(3)
+	else if (!H)
+		leave_bodiless(mode, reason)
 	if (jack)
 		jack.session = null
 		jack = null

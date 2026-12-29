@@ -45,10 +45,11 @@
 	for (var/singleton/cyber_script/S in deck.brew_queue)
 		queued["[S.type]"] = (queued["[S.type]"] || 0) + 1
 	var/list/stock = list()
+	var/list/protocols = list()
 	for (var/singleton/cyber_script/S in cyber_code_list())
 		var/have = deck.code[S] || 0
 		var/coming = queued["[S.type]"] || 0
-		stock += list(list(
+		var/list/row = list(list(
 			"type" = "[S.type]",
 			"name" = S.name,
 			"desc" = S.desc,
@@ -58,7 +59,12 @@
 			"time" = cyber_clock(S.build_work / max(1, power) * 10),
 			"full" = (have + coming >= S.stock_max)
 		))
+		if (istype(S, /singleton/cyber_script/protocol))
+			protocols += row
+		else
+			stock += row
 	data["stock"] = stock
+	data["protocols"] = protocols
 
 	var/list/queue = list()
 	for (var/i = 1 to length(deck.brew_queue))
@@ -75,12 +81,13 @@
 		if ("build")
 			var/path = text2path(href_list["code"])
 			var/singleton/cyber_script/S = ispath(path, /singleton/cyber_script) ? GET_SINGLETON(path) : null
-			var/denial = deck.queue_code(S)
+			var/denial = (S && S.ai_only) ? "Unknown code." : deck.queue_code(S)
 			if (denial)
 				to_chat(H, SPAN_WARNING(denial))
 		if ("fill")
 			for (var/singleton/cyber_script/S in cyber_code_list())
-				deck.queue_code(S)
+				if (!istype(S, /singleton/cyber_script/protocol))
+					deck.queue_code(S)
 		if ("cancel")
 			deck.unqueue_code(text2num(href_list["index"]))
 		if ("source")

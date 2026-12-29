@@ -49,6 +49,12 @@
  *   code/core_room.dm     ключ от ядер, убранство крепостей, блэкаут отдела
  *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
  *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
+ *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, SUDO, коды отделов и программа "sudoc"
+ *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
+ *   code/protocols.dm     протоколы: сильный одноразовый код для взломанных устройств
+ *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
+ *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
+ *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
@@ -107,7 +113,7 @@
 #define CYBER_BRUTE_CLICKS      3    // сколько быстрых кликов запускают брутфорс
 #define CYBER_KEY_TIME          (10 MINUTES)    // срок ключа канала, вскрытого на магистрали
 #define CYBER_HACK_COOLDOWN     30
-#define CYBER_SCRIPT_SLOTS      6
+#define CYBER_SCRIPT_SLOTS      7
 #define CYBER_DIAL_MAX          6    // цифры военного шифра: 1..6
 #define CYBER_LOOT_MAX          3    // файлов в кэше деки: чертежи и схематики вместе
 
@@ -150,6 +156,7 @@
 #define CYBER_GLYPH_ICON        'mods/cyberdeck/icons/cyber_glyphs.dmi'
 #define CYBER_CAST_ICON         'mods/cyberdeck/icons/cyber_cast.dmi'
 // Убранство крепостей (core_room.dm) и выстрелы (combat.dm): белые, красит код. Нимб ядра -- 96x96
+#define CYBER_AI_ICON           'mods/cyberdeck/icons/cyber_ai.dmi'     // аватар ИИ, 96x96
 #define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
 #define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
 #define CYBER_LOADING_TIME      (7 SECONDS)

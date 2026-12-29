@@ -343,6 +343,9 @@
 	var/singleton/cyber_mil_file/M = L
 	if (istype(M))
 		return M.name
+	var/singleton/cyber_skill_image/I = L
+	if (istype(I))
+		return "[I.name] skill image"
 	var/singleton/cyber_script/S = L
 	return istype(S) ? "[S.name] schematic" : "unknown file"
 
@@ -352,6 +355,8 @@
 	if (istype(M) && !M.source)
 		var/datum/design/D = M.get_design()
 		return D.file.clone()
+	if (istype(L, /singleton/cyber_skill_image))
+		return cyber_skill_file(L)
 	var/singleton/cyber_script/S = istype(M) ? GET_SINGLETON(M.source) : L
 	if (!istype(S))
 		return null
