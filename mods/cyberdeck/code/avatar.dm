@@ -874,16 +874,16 @@
 		return FALSE
 	if (!can_reach(O))
 		if (!quiet)
-			to_chat(src, SPAN_WARNING("No live link to the [N.name]."))
+			web_tell(SPAN_WARNING("No live link to the [N.name]."))
 		return FALSE
 	if (N.is_dead(O))
 		if (!quiet)
-			to_chat(src, SPAN_WARNING("The [N.name] is dark: no signal."))
+			web_tell(SPAN_WARNING("The [N.name] is dark: no signal."))
 		return FALSE
 	var/denial = N.denial(src, O)
 	if (denial)
 		if (!quiet)
-			to_chat(src, SPAN_WARNING(denial))
+			web_tell(SPAN_WARNING(denial))
 		return FALSE
 	return TRUE
 

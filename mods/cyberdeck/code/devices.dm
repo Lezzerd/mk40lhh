@@ -32,7 +32,7 @@
 		return
 	var/mob/living/L = M
 	var/voice = istype(L) ? L.GetVoice() : M.name
-	to_chat(owner, "<span class='radio'>\[INTERCOM\] <b>[voice]</b> [verb], \"[msg]\"</span>")
+	owner.web_tell("<span class='radio'>\[INTERCOM\] <b>[voice]</b> [verb], \"[msg]\"</span>")
 
 
 /mob/observer/cyberspace/proc/start_device_session(obj/O)
@@ -44,23 +44,23 @@
 	if (istype(O, /obj/machinery/camera))
 		var/obj/machinery/camera/cam = O
 		if (!cam.can_use())
-			to_chat(src, SPAN_WARNING("The camera is offline."))
+			web_tell(SPAN_WARNING("The camera is offline."))
 			return
 		device_kind = "camera"
 		device_target = cam
 		suspend_web()
 		client.perspective = EYE_PERSPECTIVE
 		client.eye = cam
-		to_chat(src, SPAN_NOTICE("You are looking through [cam.c_tag ? cam.c_tag : cam.name]. "))
+		web_tell(SPAN_NOTICE("You are looking through [cam.c_tag ? cam.c_tag : cam.name]. "))
 	else if (istype(O, /obj/item/device/radio/intercom))
 		var/obj/item/device/radio/intercom/I = O
 		if (!I.on)
-			to_chat(src, SPAN_WARNING("The intercom is dead."))
+			web_tell(SPAN_WARNING("The intercom is dead."))
 			return
 		device_kind = "intercom"
 		device_target = I
 		ear = new (get_turf(I), src, max(I.canhear_range, 2))
-		to_chat(src, SPAN_NOTICE("You tap into \the [I]."))
+		web_tell(SPAN_NOTICE("You tap into \the [I]."))
 	else
 		return
 	update_hud()
@@ -79,7 +79,7 @@
 		if (!leaving)
 			resume_web()
 	if (!silent)
-		to_chat(src, SPAN_NOTICE("You end the [kind] session."))
+		web_tell(SPAN_NOTICE("You end the [kind] session."))
 	update_hud()
 
 
@@ -101,12 +101,12 @@
 	if (device_kind == "camera")
 		var/obj/machinery/camera/cam = O
 		if (!cam.can_use())
-			to_chat(src, SPAN_WARNING("The camera went dark."))
+			web_tell(SPAN_WARNING("The camera went dark."))
 			stop_device_session()
 	else
 		var/obj/item/device/radio/intercom/I = O
 		if (!I.on)
-			to_chat(src, SPAN_WARNING("The intercom went dead."))
+			web_tell(SPAN_WARNING("The intercom went dead."))
 			stop_device_session()
 
 
@@ -150,19 +150,19 @@
 /mob/observer/cyberspace/say(message)
 	var/obj/item/device/radio/intercom/I = device_target
 	if (device_kind != "intercom" || QDELETED(I))
-		to_chat(src, SPAN_WARNING("The Web is silent. Link to an intercom to speak through it."))
+		web_tell(SPAN_WARNING("The Web is silent. Link to an intercom to speak through it."))
 		return
 	message = sanitize(message)
 	if (!message)
 		return
 	if (world.time < next_speech)
-		to_chat(src, SPAN_WARNING("Your line is still busy."))
+		web_tell(SPAN_WARNING("Your line is still busy."))
 		return
 	if (!I.on)
-		to_chat(src, SPAN_WARNING("The intercom is dead."))
+		web_tell(SPAN_WARNING("The intercom is dead."))
 		stop_device_session()
 		return
 	next_speech = world.time + 10
 	log_say("[ckey]/[real_name] (via web, [I] at [get_area(I)]): [message]", src)
 	I.audible_message("<b>\The [I]</b> crackles, \"[message]\"", hearing_distance = 7)
-	to_chat(src, SPAN_NOTICE("You say through \the [I]: \"[message]\""))
+	web_tell(SPAN_NOTICE("You say through \the [I]: \"[message]\""))

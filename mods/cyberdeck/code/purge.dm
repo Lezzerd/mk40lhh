@@ -122,7 +122,7 @@
 	for (var/datum/cyber_proxy/X in proxies.Copy())
 		if (P.has_turf(X.target))
 			if (X.owner)
-				to_chat(X.owner, SPAN_WARNING("Your proxy on \the [X.target] was wiped by an antivirus purge."))
+				X.owner.web_tell(SPAN_WARNING("Your proxy on \the [X.target] was wiped by an antivirus purge."))
 			remove_proxy(X)
 	// соединения раннеров с устройствами в зоне
 	for (var/mob/observer/cyberspace/C in runners)

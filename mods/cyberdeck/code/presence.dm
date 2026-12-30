@@ -104,7 +104,7 @@
 	if (!client)
 		return
 	var/list/keep = list()
-	for (var/mob/observer/cyberspace/R in web.runners)
+	for (var/mob/observer/cyberspace/R in web.runners + web.desks)
 		if (!R.job_target)
 			continue
 		// чем ближе к концу, тем гуще помехи

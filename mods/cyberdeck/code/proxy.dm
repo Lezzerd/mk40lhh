@@ -33,7 +33,7 @@
 	else
 		var/obj/machinery/computer/C = T
 		if (istype(C))
-			LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - relay service installed by a remote session, user: [who.ckey]")
+			LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - relay service installed by a remote session, user: [who.ckey || who.body?.ckey]")
 
 /datum/cyber_proxy/Destroy()
 	var/obj/machinery/power/apc/A = target
@@ -121,11 +121,11 @@
 	if (prob(chance))
 		web.add_proxy(new /datum/cyber_proxy(O, src))
 		cyber_sparks_hud_flash()
-		to_chat(src, SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
+		web_tell(SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
 	else
 		cyber_sparks(O, 4)
-		to_chat(src, SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
+		web_tell(SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
 		system_voice("denied", TRUE)
 		defense_burn(10, rand(3, 8), "FIREWALL", 5)
 
@@ -204,10 +204,10 @@
 	if (!N)
 		return
 	if (!web.proxy_covering(O))
-		to_chat(src, SPAN_WARNING("No proxy covers that device."))
+		web_tell(SPAN_WARNING("No proxy covers that device."))
 		return
 	if (N.is_dead(O))
-		to_chat(src, SPAN_WARNING("The [N.name] is dark: no signal."))
+		web_tell(SPAN_WARNING("The [N.name] is dark: no signal."))
 		return
 	if (world.time >= next_connect)
 		establish_link(O, N)
@@ -220,7 +220,7 @@
 	if (connect_spam >= CYBER_BRUTE_CLICKS)
 		brute_force(O, N)
 	else
-		to_chat(src, SPAN_WARNING("The handshake is still cooling down ([round((next_connect - world.time) / 10, 0.1)]s). It rattles."))
+		web_tell(SPAN_WARNING("The handshake is still cooling down ([round((next_connect - world.time) / 10, 0.1)]s). It rattles."))
 
 /mob/observer/cyberspace/proc/establish_link(obj/O, singleton/cyber_node/N)
 	linked[O] = world.time + CYBER_LINK_TIME
@@ -228,19 +228,19 @@
 	connect_spam = 0
 	deck.heat = min(deck.max_heat, deck.heat + 2)
 	var/id = N.label(O)
-	to_chat(src, SPAN_NOTICE("Link established with the [N.name][id ? " [id]" : ""]."))
+	web_tell(SPAN_NOTICE("Link established with the [N.name][id ? " [id]" : ""]."))
 	refresh_view(TRUE)
 
 /mob/observer/cyberspace/proc/brute_force(obj/O, singleton/cyber_node/N)
 	connect_spam = 0
 	if (deck.heat + 8 > deck.max_heat)
-		to_chat(src, SPAN_WARNING("The deck is too hot to brute-force anything."))
+		web_tell(SPAN_WARNING("The deck is too hot to brute-force anything."))
 		return
 	deck.heat += 8
 	cyber_sparks(O, 3)
 	cyber_sparks_hud_flash()
 	establish_link(O, N)
-	to_chat(src, SPAN_DANGER("<b>BRUTE FORCE:</b> the handshake is forced."))
+	web_tell(SPAN_DANGER("<b>BRUTE FORCE:</b> the handshake is forced."))
 	system_voice("brute")
 
 /// Снять истёкшие или потерявшие прокси соединения.
@@ -251,4 +251,4 @@
 				stop_device_session()
 			linked -= O
 			if (!QDELETED(O))
-				to_chat(src, SPAN_WARNING("The link to \the [O] has dropped."))
+				web_tell(SPAN_WARNING("The link to \the [O] has dropped."))

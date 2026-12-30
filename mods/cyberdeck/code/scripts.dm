@@ -186,7 +186,7 @@
 		found++
 	for (var/mob/observer/cyberspace/C in web.runners)
 		C.show_ping_fx(T)
-	to_chat(src, SPAN_NOTICE("PING: [found] device\s answered."))
+	web_tell(SPAN_NOTICE("PING: [found] device\s answered."))
 	sound_to(src, sound(CYBER_PING_SOUND, volume = 25))
 	if (prob(25))
 		system_voice("ping")

@@ -78,4 +78,5 @@
 #include "code\netwizard.dm"
 #include "code\ai_orders.dm"
 #include "code\admin_panel.dm"
+#include "code\desk.dm"
 #include "code\loadout.dm"
