@@ -335,6 +335,7 @@
 	if (!O.set_tuning(T))
 		return
 	if (on)
+		O.cyber_tuner = A.core                   // за настройку ещё спросят (ai_rig.dm)
 		A.deck.heat = min(A.deck.max_heat - 1, A.deck.heat + CYBER_TUNE_HEAT)
 		cyber_sparks(src, 2)
 		to_chat(P, SPAN_NOTICE("Your [O.name] stops, thinks, and starts again as if it had always been yours. <b>[T.name]</b>: [T.desc]."))

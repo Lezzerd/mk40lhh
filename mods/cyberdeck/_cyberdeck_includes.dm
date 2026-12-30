@@ -73,6 +73,7 @@
 #include "code\engram.dm"
 #include "code\ai_tuning.dm"
 #include "code\ai_trojan.dm"
+#include "code\ai_rig.dm"
 #include "code\wards.dm"
 #include "code\netwizard.dm"
 #include "code\ai_orders.dm"
