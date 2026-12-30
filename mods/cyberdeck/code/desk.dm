@@ -1,69 +1,58 @@
 // ---------------------------------------------------------------------------
-// ВЗЛОМ С ТЕРМИНАЛА. Тот же язык команд, что в консоли раннера, но без погружения: человек сидит за модульным
-// компьютером, датаджек из нейропорта воткнут в него (или сисоп сидит в кресле рядом), и в терминале NTOS
-// набирает "deck". Дальше терминал принадлежит деке, пока не набрать "exit".
+// ВЗЛОМ С ТЕРМИНАЛА. Ни деки, ни нейропорта, ни погружения: любой человек, который умеет обращаться с компьютером,
+// открывает терминал NTOS и набирает "rsh". Дальше терминал -- сырая оболочка сети, пока не набрать "exit".
 //
-// Внутри это аватар без клиента (/desk): скрипты, код и протоколы работают через него как есть, поэтому новый
-// скрипт получает терминал одной строкой desk = TRUE. Стоит он на самом компьютере; в web.runners его нет --
-// в Сети его не видно и поймать его там некому.
+//   ping                     отозваться всей технике отсека; с двери слышно обе стороны;
+//   scan                     список того, что отозвалось;
+//   breach <NID>             подобрать пароль к APC, консоли или КПК; удачно -- его зона твоя (APC: отсек, консоль: радиус);
+//   use <NID> [действие]     управлять устройством в своей зоне; без действия -- список;
+//   jump <NID> | home        говорить с сетью от имени устройства, которое уже держишь;
+//   say, stop                речь через интерком, конец просмотра камеры или прослушки;
+//   status, clear, exit.
 //
-// ПРОТИВ ПРОГУЛКИ ПО СЕТИ: тело не беспомощно, лёд не мешает. Зато нет глаз -- только список "scan", ходить можно
-// лишь скачками (jump) по устройствам, которые уже держишь, и на каждый новый отсек уходит копия PROXY.
-// Двери отделов (MUTEX) держат и здесь: сперва sudo <NID>.
+// Кода, протоколов, бэкдоров, имплантов и всего, что живёт в Сети, здесь нет и не будет: это дело раннера.
+// Подбор долгий и ненадёжный, и то и другое решает навык компьютеров. Двери отделов (MUTEX) с терминала не открыть:
+// чужой отдел ломают с компьютера, который стоит внутри него.
 //
-//   scan, ping, breach, install, connect, протоколы, scrub, trace, botnet, netstat, status, say, stop -- как у раннера;
-//   jump <NID> | home          стать на устройство; с двери ping слышит отсеки по обе стороны;
-//   use <NID> [действие]       без действия -- список;
-//   sudo <NID>, bomb <NID>, aim <NID> (дуга FRIENDSHIP);
-//   strike <SIG>, use <SIG> [имплант] [действие]   люди с железом: подпись даёт scan после ping;
-//   wake [номер] [действие]    сработать своим бэкдором издалека, бэкдор сгорает;
-//   code, build <название>     запас кода и заказ сборки.
+// С раннером это складывается: файрвол и прокси общие, один пробил -- другой пользуется.
 //
-// НЕ РАБОТАЕТ (нужно быть в Сети): крепости и их ядра, военный сегмент, бой, лёд, лифты, перехват машин, LIMELIGHT.
+// ОТВЕТ СЕТИ. Шум копит заметность. На 60 компьютер искрит, пищит и попадает в журнал IDS, на 100 его выключают, а адрес
+// закрывают на CYBER_RSH_BAN. Антивирус в отсеке с компьютером делает то же. TRACE и NETSTAT показывают, где он стоит,
+// в журналах взломанных консолей остаётся его адрес.
 //
-// ОТВЕТ СЕТИ. Заметность та же. На 60 компьютер начинает искрить и попадает в журнал IDS, на 100 деку выжигает.
-// Антивирус в отсеке с компьютером рвёт сеанс, TRACE и NETSTAT показывают, где этот компьютер стоит.
-// Отойти, вынуть кабель, закрыть окно -- чистый выход, но прокси сеанса гаснут вместе с ним.
+// Внутри это аватар без клиента и без деки (deck == null), который стоит на самом компьютере. В web.runners его нет.
 // ---------------------------------------------------------------------------
-#define CYBER_DESK_BETRAY   60
-#define CYBER_DESK_GAP      (10 SECONDS)
-#define CYBER_DESK_LINES    120
-#define CYBER_DESK_TRACE    14
-#define CYBER_DESK_REACH    CYBER_PROXY_RANGE
+#define CYBER_RSH_BETRAY    60
+#define CYBER_RSH_GAP       (10 SECONDS)
+#define CYBER_RSH_BAN       (5 MINUTES)
+#define CYBER_RSH_LINES     120
+#define CYBER_RSH_TRACE     14
+#define CYBER_RSH_LINK      (2 MINUTES)
+#define CYBER_RSH_PING      (8 SECONDS)
+#define CYBER_RSH_ACT       (2 SECONDS)      // пауза между действиями
 
 /singleton/cyber_web
 	var/list/desks = list()
-
-/singleton/cyber_script
-	/// работает ли скрипт с терминала
-	var/desk = FALSE
-
-/singleton/cyber_script/ping
-	desk = TRUE
-/singleton/cyber_script/proxy
-	desk = TRUE
-/singleton/cyber_script/breach
-	desk = TRUE
-/singleton/cyber_script/hard_breach
-	desk = TRUE
-/singleton/cyber_script/backdoor
-	desk = TRUE
-/singleton/cyber_script/sudo
-	desk = TRUE
-/singleton/cyber_script/logic_bomb
-	desk = TRUE
-/singleton/cyber_script/protocol
-	desk = TRUE
-/singleton/cyber_script/protocol/limelight
-	desk = FALSE
-/singleton/cyber_script/tech/scrub
-	desk = TRUE
-/singleton/cyber_script/tech/trace
-	desk = TRUE
+	/// "\ref компьютера" -> до какого времени его адрес закрыт
+	var/list/banned = list()
 
 /mob/living/carbon/human
-	/// сеанс деки в терминале
+	/// открытая оболочка сети
 	var/mob/observer/cyberspace/desk/cyber_desk
+
+/// Своё место: зона вокруг компьютера, за которым сидят. В лимит прокси не входит и не истекает.
+/datum/cyber_proxy
+	var/pinned = FALSE
+
+/datum/cyber_proxy/local
+	pinned = TRUE
+
+/// Что останется в журнале взломанной консоли.
+/mob/observer/cyberspace/proc/proxy_log_line()
+	return "relay service installed by a remote session, user: [ckey]"
+
+/mob/observer/cyberspace/desk/proxy_log_line()
+	return "raw shell opened, source: [web.nid_of(host())], [cyber_area_name(host())]"
 
 
 // ---------------------------------------------------------------------------
@@ -74,37 +63,30 @@
 	/// идёт разбор команды: окно перерисует сам терминал
 	var/cyber_busy = FALSE
 
-/datum/terminal_command/deck
-	name = "deck"
+/datum/terminal_command/rsh
+	name = "rsh"
 	man_entry = list(
-		"Format: deck",
-		"Hands this terminal over to a coprocessor on the datajack line."
+		"Format: rsh",
+		"Opens a raw shell on the local network segment.",
+		"Verbs: ping, scan, breach, use, jump, say, stop, status, clear, exit.",
+		"NOTICE: Unsigned sessions are a violation of network policy."
 	)
-	pattern = "^deck$"
+	pattern = "^rsh$"
 
-/datum/terminal_command/deck/proper_input_entered(text, mob/living/carbon/human/user, datum/terminal/terminal)
+/datum/terminal_command/rsh/proper_input_entered(text, mob/living/carbon/human/user, datum/terminal/terminal)
 	if (!istype(user))
-		return "[name]: Error; no coprocessor."
+		return "[name]: Error; no operator."
 	if (user.cyber_desk)
-		return "[name]: Error; the coprocessor is busy."
-	var/obj/item/organ/internal/augment/active/cyberdeck/D = user.deck_plugged_into(terminal.cyber_cable_host())
-	if (!D || D.is_broken())
-		return "[name]: Error; no coprocessor on the datajack line."
-	if (!terminal.computer.get_ntnet_status())
+		return "[name]: Error; another shell is open."
+	var/obj/host = terminal.computer.get_physical_host()
+	if (!terminal.computer.get_ntnet_status() || !istype(host) || !get_turf(host))
 		return network_error()
-	var/atom/host = terminal.computer.get_physical_host()
-	if (!get_turf(host))
-		return network_error()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (web.banned["\ref[host]"] > world.time)
+		return "[name]: Error; this address is quarantined."
 	var/mob/observer/cyberspace/desk/S = new (get_turf(host))
-	S.begin_desk(user, terminal, D)
+	S.begin_desk(user, terminal)
 	return list()
-
-/// Куда воткнут кабель: у удалённого терминала (ssh) это компьютер, за которым сидят.
-/datum/terminal/proc/cyber_cable_host()
-	return computer?.get_physical_host()
-
-/datum/terminal/remote/cyber_cable_host()
-	return origin_computer?.get_physical_host()
 
 /datum/terminal/Destroy()
 	var/mob/observer/cyberspace/desk/S = cyber_desk
@@ -124,18 +106,18 @@
 	cyber_busy = FALSE
 	return list()
 
-/// Пока терминал у деки, строки приходят и сами: их дописывает скрипт, не трогая набранное.
+/// Пока открыта оболочка, строки приходят и сами: их дописывает скрипт, не трогая набранное.
 /datum/terminal/update_content()
 	if (!cyber_desk)
 		return ..()
-	panel.set_content({"<div id='deck'>[jointext(history, "<br>")]</div>
+	panel.set_content({"<div id='shell'>[jointext(history, "<br>")]</div>
 <form action='byond://'><input type='hidden' name='src' value='\ref[src]'>
-<span style='color: [CYBER_COLOR_LINKED]'>DECK&gt;</span> <input type='text' size='60' name='input' autocomplete='off' autofocus><input type='submit' value='Enter'></form>
+# <input type='text' size='60' name='input' autocomplete='off' autofocus><input type='submit' value='Enter'></form>
 <script>
-function deckLine(t) {
+function shellLine(t) {
 	var d = document.createElement('div');
 	d.innerHTML = t;
-	document.getElementById('deck').appendChild(d);
+	document.getElementById('shell').appendChild(d);
 	window.scrollTo(0, document.body.scrollHeight);
 }
 window.scrollTo(0, document.body.scrollHeight);
@@ -143,10 +125,10 @@ window.scrollTo(0, document.body.scrollHeight);
 
 /datum/terminal/proc/cyber_line(text)
 	history += text
-	if (length(history) > CYBER_DESK_LINES)
-		history.Cut(1, length(history) - CYBER_DESK_LINES + 1)
+	if (length(history) > CYBER_RSH_LINES)
+		history.Cut(1, length(history) - CYBER_RSH_LINES + 1)
 	if (panel && !cyber_busy)
-		send_output(panel.user, list2params(list(text)), "[panel.window_id].browser:deckLine")
+		send_output(panel.user, list2params(list(text)), "[panel.window_id].browser:shellLine")
 
 /datum/terminal/proc/cyber_redraw()
 	if (panel && !cyber_busy && !QDELETED(src))
@@ -167,26 +149,27 @@ window.scrollTo(0, document.body.scrollHeight);
 	var/obj/perch
 	var/betrayed = FALSE
 	var/next_betray = 0
+	var/next_ping = 0
+	var/next_act = 0
 
-/mob/observer/cyberspace/desk/proc/begin_desk(mob/living/carbon/human/H, datum/terminal/term, obj/item/organ/internal/augment/active/cyberdeck/D)
+/mob/observer/cyberspace/desk/proc/begin_desk(mob/living/carbon/human/H, datum/terminal/term)
 	body = H
 	terminal = term
-	deck = D
-	sysop = istype(D, /obj/item/organ/internal/augment/active/cyberdeck/sysop)
 	real_name = "[H.real_name]/[H.ckey] (terminal)"
 	SetName(real_name)
 	entry_turf = loc
 	allowed_z = GetConnectedZlevels(z)
-	term.history_max_length = CYBER_DESK_LINES
+	term.history_max_length = CYBER_RSH_LINES
 	term.cyber_desk = src
 	H.cyber_desk = src
 	web.desks += src
-	cyber_log("opened a deck session on \the [host()].", src, loc)
 	var/obj/O = host()
-	var/singleton/cyber_node/N = web.node_for(O)
-	console_print("[uppertext(deck.name)] :: [N ? web.nid_of(O) : "LOCAL"] :: [uppertext(cyber_area_name(O))]", CYBER_COLOR_LINKED)
-	if (N?.proxy_host)                       // этот компьютер и так у тебя под руками
-		web.set_breached(O, max(web.breached["\ref[O]"], world.time + CYBER_BREACH_TIME))
+	cyber_log("opened a raw shell on \the [O].", src, loc)
+	console_print("[web.nid_of(O)] :: [uppertext(cyber_area_name(O))]", CYBER_COLOR_LINKED)
+	if (!web.proxy_on(O))
+		var/datum/cyber_proxy/local/P = new (O, src)
+		P.expire = INFINITY
+		web.add_proxy(P)
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 
 /mob/observer/cyberspace/desk/proc/host()
@@ -205,7 +188,7 @@ window.scrollTo(0, document.body.scrollHeight);
 	leaving = TRUE
 	abort_job()
 	web.desks -= src
-	web.unregister_runner(src)               // его прокси
+	web.unregister_runner(src)               // всё, что было взломано, отпускает
 	if (body?.cyber_desk == src)
 		body.cyber_desk = null
 	var/datum/terminal/T = terminal
@@ -218,18 +201,16 @@ window.scrollTo(0, document.body.scrollHeight);
 /mob/observer/cyberspace/desk/jack_out(mode = CYBER_EXIT_NORMAL, reason)
 	if (leaving)
 		return
-	console_print(reason || "SESSION CLOSED.", mode == CYBER_EXIT_FORCED ? CYBER_COLOR_BREACHED : CYBER_COLOR_DEAD)
-	var/mob/living/carbon/human/H = body
-	var/atom/O = host()
+	console_print(reason || "SHELL CLOSED.", mode == CYBER_EXIT_FORCED ? CYBER_COLOR_BREACHED : CYBER_COLOR_DEAD)
+	var/datum/extension/interactive/ntos/os = terminal?.computer
+	var/obj/O = host()
 	leave()
-	if (mode == CYBER_EXIT_FORCED && !QDELETED(H))
-		if (!QDELETED(deck))
-			deck.take_internal_damage(rand(20, 35))
-		cyber_sparks(O || H, 5)
-		to_chat(H, SPAN_DANGER("The terminal spits white light, and the cord carries it straight into your skull."))
-		if (prob(CYBER_FORCED_BRAIN_CHANCE))
-			H.adjustBrainLoss(rand(8, 18))
-		H.Weaken(3)
+	if (mode == CYBER_EXIT_FORCED && O)
+		web.banned["\ref[O]"] = world.time + CYBER_RSH_BAN
+		cyber_sparks(O, 5)
+		O.visible_message(SPAN_DANGER("\The [O] spits sparks, and its screen goes black!"))
+		if (os?.on)
+			os.system_shutdown()
 	qdel(src)
 
 /mob/observer/cyberspace/desk/request_exit()
@@ -249,33 +230,31 @@ window.scrollTo(0, document.body.scrollHeight);
 		return
 	var/obj/O = host()
 	var/turf/home = get_turf(O)
-	if (QDELETED(body) || !body.client || !home)      // ушёл в Сеть или отключился
+	if (QDELETED(body) || !body.client || !home)
 		jack_out()
-		return
-	deck = body.deck_plugged_into(terminal.cyber_cable_host())
-	if (!deck || deck.is_broken())
-		jack_out(CYBER_EXIT_NORMAL, "DATAJACK LINE LOST.")
 		return
 	if (!terminal.computer.get_ntnet_status())
 		jack_out(CYBER_EXIT_NORMAL, "NO CARRIER.")
 		return
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 	session_end = world.time + CYBER_SESSION_LIMIT
-	deck.heat = max(0, deck.heat - 1)
-	if (deck.heat > deck.max_heat * 0.85 && prob(10))
-		deck.take_internal_damage(1)
-	if (web.node_for(O))
-		remember_device(O)
+	remember_device(O)
+	for (var/datum/cyber_proxy/P in web.proxies.Copy())      // Сеть сама их чистит, только пока в ней есть раннеры
+		if (P.owner != src || (P.expire >= world.time && !QDELETED(P.target)))
+			continue
+		if (!QDELETED(P.target))
+			console_print("[web.nid_of(P.target)]: the password has been rotated.", CYBER_COLOR_DEAD)
+		web.remove_proxy(P)
 	if (perch)
 		if (QDELETED(perch) || get_z(perch) != z || !holds(perch))
-			console_error("The ground under you is gone.")
+			console_error("The relay is gone. HOME.")
 			perch = null
 		else
 			remember_device(perch)
 			if (can_reach(perch))
 				linked[perch] = max(linked[perch], world.time + 150)
 	var/turf/spot = perch ? get_turf(perch) : home
-	if (loc != spot)                         // компьютер носят с собой, КПК с прокси -- тоже
+	if (loc != spot)                         // компьютер носят с собой, взломанный КПК -- тоже
 		forceMove(spot)
 	entry_turf = home
 	expire_links()
@@ -284,29 +263,38 @@ window.scrollTo(0, document.body.scrollHeight);
 	forget_stale_devices()
 	watchdog()
 
-/// Дека греет сеть вокруг одного и того же адреса: прятаться ему негде.
+/// Прятаться сеансу негде: весь его шум идёт с одного адреса.
 /mob/observer/cyberspace/desk/proc/watchdog()
 	if (leaving)
 		return
 	notice = max(0, notice - 0.25)
 	if (notice >= 100)
-		jack_out(CYBER_EXIT_FORCED, "WATCHDOG: PROCESS KILLED AT SOURCE.")
+		jack_out(CYBER_EXIT_FORCED, "WATCHDOG: ADDRESS QUARANTINED.")
 		return
-	if (notice < CYBER_DESK_BETRAY)
+	if (notice < CYBER_RSH_BETRAY)
 		return
 	if (!betrayed)
 		betrayed = TRUE
 		console_error("WATCHDOG: SOURCE ADDRESS RESOLVED.")
-		ntnet_global.add_log_with_ids_check("Hostile process traced to this address, [cyber_area_name(host())].", terminal.computer.get_component(PART_NETWORK))
+		ntnet_global.add_log_with_ids_check("Unsigned shell traced to this address, [cyber_area_name(host())].", terminal.computer.get_component(PART_NETWORK))
 	if (world.time >= next_betray)
-		next_betray = world.time + CYBER_DESK_GAP
+		next_betray = world.time + CYBER_RSH_GAP
 		cyber_sparks(host(), 2)
 		playsound(get_turf(host()), 'sound/machines/triple_beep.ogg', 45, TRUE)
 
-/// Устройство в руках: свой прокси на нём или живая линия.
+/// Устройство в руках: взломано отсюда или на живой линии.
 /mob/observer/cyberspace/desk/proc/holds(obj/O)
 	var/datum/cyber_proxy/P = web.proxy_on(O)
 	return (P && P.owner == src) || can_reach(O)
+
+/// Линии открывает сама команда use, поэтому и гаснут они молча.
+/mob/observer/cyberspace/desk/expire_links()
+	for (var/obj/O in linked.Copy())
+		if (!QDELETED(O) && linked[O] >= world.time && web.proxy_covering(O))
+			continue
+		if (device_target == O)
+			stop_device_session()
+		linked -= O
 
 
 // ---------------------------------------------------------------------------
@@ -320,8 +308,6 @@ window.scrollTo(0, document.body.scrollHeight);
 	terminal?.cyber_line(text)
 
 /mob/observer/cyberspace/desk/console_print(text, col = "#a0dce4", kind)
-	if (kind == "cmd")                       // набранное терминал уже показал
-		return
 	terminal?.cyber_line("<span style='color: [col]; font-family: monospace'>[text]</span>")
 
 /mob/observer/cyberspace/desk/console_error(text)
@@ -336,11 +322,15 @@ window.scrollTo(0, document.body.scrollHeight);
 	return
 
 /mob/observer/cyberspace/desk/status_lines()
-	. = ..()
-	for (var/line in .)
-		if (findtext(line, "LINK") == 1)     // срока у сеанса нет
-			. -= line
-	. = list("AT    [perch ? web.nid_of(perch) : "HOME"]  [cyber_area_name(src)]") + .
+	. = list("AT     [perch ? web.nid_of(perch) : "HOME"]  [cyber_area_name(src)]")
+	for (var/datum/cyber_proxy/P in web.proxies)
+		if (P.owner == src && !P.pinned)
+			. += "ROOT   [web.nid_of(P.target)]  [cyber_clock(P.expire - world.time)]"
+	if (job_target)
+		. += "BREACH [cyber_bar(job_steps, job_total())]"
+	if (device_kind)
+		. += "[uppertext(device_kind)] SESSION"
+	. += "SEEN   [cyber_bar(notice, 100)]"
 
 
 // ---------------------------------------------------------------------------
@@ -356,69 +346,43 @@ window.scrollTo(0, document.body.scrollHeight);
 	var/cmd = lowertext(words[1])
 	var/list/args_list = words.Copy(2)
 	switch (cmd)
-		if ("clear", "cls")
-			terminal.history = list()
-			return
-		if ("jump")
-			console_jump(args_list)
-			return
+		if ("ping")
+			do_ping()
+		if ("scan", "ls")
+			console_scan()
+		if ("breach")
+			console_breach(args_list)
 		if ("use", "open")
 			console_use(args_list)
-			return
-		if ("strike")
-			console_strike(args_list)
-			return
-		if ("sudo")
-			console_sudo(args_list)
-			return
-		if ("bomb")
-			console_bomb(args_list)
-			return
-		if ("aim")
-			console_aim(args_list)
-			return
-		if ("wake")
-			console_wake(args_list)
-			return
-		if ("code")
-			console_code()
-			return
-		if ("build")
-			console_build(args_list)
-			return
-		if ("access", "root", "run", "lift", "grab", "take", "crack", "defuse", "hijack", "shell", "shells", "speak")
-			no_presence(cmd)
-			return
-	for (var/singleton/cyber_script/S in deck.loaded())
-		if (S.command == cmd && S.accepts(args_list) && !S.desk)
-			no_presence(cmd)
-			return
-	return ..()
+		if ("jump")
+			console_jump(args_list)
+		if ("home")
+			console_jump()
+		if ("say")
+			if (device_kind == "intercom")
+				say(jointext(args_list, " "))
+			else
+				console_error("No intercom on the line.")
+		if ("stop")
+			if (job_target)
+				abort_job("Aborted.")
+			stop_device_session()
+		if ("status")
+			for (var/line in status_lines())
+				console_print(line)
+		if ("clear", "cls")
+			terminal.history = list()
+		if ("exit", "logout", "quit")
+			request_exit()
+		else
+			console_error("[html_encode(cmd)]: not found.")
 
-/mob/observer/cyberspace/desk/proc/no_presence(cmd)
-	console_error("[uppertext(html_encode(cmd))]: you are not in there.")
-
-/mob/observer/cyberspace/desk/run_script(singleton/cyber_script/S, atom/target, mode)
-	if (S && !S.desk)
-		no_presence(S.name)
-		return FALSE
-	return ..()
-
-/// Подпись человека вместо NID: так BREACH берёт и железо под кожей.
-/mob/observer/cyberspace/desk/console_target(list/args_list, index)
-	var/id = length(args_list) >= index ? uppertext(args_list[index]) : null
-	if (!id || findtext(id, "SIG-") != 1)
-		return ..()
-	for (var/mob/living/carbon/human/H in GLOB.human_mobs)
-		if (H.z == z && body_visible(H) && signature(H) == id)
-			return H
-	console_error("Unknown signature '[html_encode(id)]'.")
-
-/mob/observer/cyberspace/desk/proc/signature(mob/living/carbon/human/H)
-	return "SIG-[uppertext(copytext(md5("\ref[H]"), 1, 5))]"
-
-/// Глаз нет, поэтому ping сразу запоминает всё, что отозвалось. С двери слышно обе стороны.
+/// Весь отсек разом; глаз нет, поэтому отозвавшееся сразу попадает в список. С двери слышно обе стороны.
 /mob/observer/cyberspace/desk/do_ping()
+	if (world.time < next_ping)
+		console_error("The last echo is still coming back.")
+		return
+	next_ping = world.time + CYBER_RSH_PING
 	var/turf/at = loc
 	var/list/spots = list(at)
 	if (istype(perch, /obj/machinery/door))
@@ -431,23 +395,43 @@ window.scrollTo(0, document.body.scrollHeight);
 				continue
 			rooms[A] = TRUE
 			spots += T
+	var/list/found = list()
 	for (var/turf/T in spots)
 		forceMove(T)
-		..()
-		for (var/obj/O in ping_objects())
-			remember_device(O)
+		found |= ping_objects()
 		for (var/obj/item/modular_computer/C in GLOB.cyber_handhelds)
 			if (!isturf(C.loc) && ping_covers(get_turf(C)))
-				remember_device(C)
+				found |= C
 	forceMove(at)
+	for (var/obj/O in found)
+		remember_device(O)
+		web.reveal(O, world.time, world.time + CYBER_DETECT_TIME)
+	for (var/mob/observer/cyberspace/C in web.runners)       // раннеры видят и чужую волну
+		C.show_ping_fx(at)
+	console_print("PING: [length(found)] device\s answered.")
+	expose(6)
 
 /mob/observer/cyberspace/desk/console_scan()
-	. = ..()
-	for (var/mob/living/carbon/human/H in web.bodies_seen)
-		if (QDELETED(H) || H.z != z || H == body || !body_visible(H) || !cyber_is_augmented(H))
+	var/count = 0
+	for (var/obj/O in known)
+		var/singleton/cyber_node/N = web.node_for(O)
+		var/turf/T = get_turf(O)
+		if (!N || !T || !knows(O) || T.z != z || get_dist(src, T) > CYBER_NODE_VIEW)
 			continue
-		var/singleton/cyber_body_ice/ice = H.cyber_ice
-		console_print("[signature(H)]  [length(H.cyber_hardware())] PARTS  [H.body_ice_open() ? "OPEN" : "[ice.name] [ceil(H.body_ice_left())]"]  [cyber_bearing(src, H)][web.proxy_covering(H) ? "  IN REACH" : ""]", CYBER_COLOR_AUGMENTED)
+		var/list/flags = list()
+		var/datum/cyber_proxy/P = web.proxy_on(O)
+		if (P)
+			flags += P.owner == src ? "ROOT" : "TAKEN"
+		else if (N.proxy_host)
+			flags += web.is_breached(O) ? "OPEN" : "LOCKED"
+		if (web.proxy_covering(O))
+			flags += "IN REACH"
+		if (N.is_dead(O))
+			flags += "DARK"
+		console_print("[web.nid_of(O)]  [uppertext(N.name)]  [get_dist(src, T)]m [dir2text(get_dir(src, T))]  [jointext(flags, " ")]")
+		count++
+	if (!count)
+		console_print("Nothing answers.")
 
 /mob/observer/cyberspace/desk/proc/console_jump(list/args_list)
 	if (!length(args_list) || lowertext(args_list[1]) == "home")
@@ -456,23 +440,79 @@ window.scrollTo(0, document.body.scrollHeight);
 		console_print("HOME.", CYBER_COLOR_LINKED)
 		return
 	var/obj/O = console_target(args_list, 1)
-	if (!O)
-		return
-	if (!istype(O) || !holds(O))
-		console_error("Nothing of yours is holding [html_encode(uppertext(args_list[1]))].")
+	if (!O || !(holds(O) || open_line(O)))
 		return
 	var/turf/T = get_turf(O)
 	if (web.gate_shut(T))
-		console_error("MUTEX held. Signature: [jointext(web.gate_at(T).cyber_gate_owners(), " / ")].")
+		console_error("MUTEX held by [jointext(web.gate_at(T).cyber_gate_owners(), " / ")].")
 		return
 	perch = O
 	forceMove(T)
 	console_print("[web.nid_of(O)] :: [uppertext(cyber_area_name(O))]", CYBER_COLOR_LINKED)
 
-/// Выбор из списка по номеру или началу названия; пустая строка -- единственный вариант.
+
+// ---------------------------------------------------------------------------
+// BREACH: только тихий подбор. Навык решает и срок, и удачу.
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/desk/proc/operator_skill()
+	return body ? body.get_skill_value(SKILL_COMPUTER) : SKILL_MIN
+
+/mob/observer/cyberspace/desk/job_total()
+	return round(CYBER_BREACH_STEPS * (8 - operator_skill()) / 2)      // от 15 секунд у новичка до 7 у мастера
+
+/mob/observer/cyberspace/desk/proc/console_breach(list/args_list)
+	var/obj/O = console_target(args_list, 1)
+	if (!O)
+		return
+	var/singleton/cyber_node/N = web.node_for(O)
+	var/turf/T = get_turf(O)
+	var/datum/cyber_proxy/P = web.proxy_on(O)
+	if (!N?.proxy_host)
+		console_error("[web.nid_of(O)] has no shell to break into.")
+	else if (P)
+		console_error(P.owner == src ? "[web.nid_of(O)] is already yours." : "Somebody is already in there.")
+	else if (N.is_dead(O) || web.in_dark(T))
+		console_error("[web.nid_of(O)]: no signal.")
+	else if (get_dist(src, T) > CYBER_PROXY_RANGE)
+		console_error("[web.nid_of(O)] is out of range.")
+	else if (job_target)
+		console_error("Another breach is running.")
+	else if (web.is_breached(O))             // файрвол уже кто-то снял
+		breach_success(O, N)
+	else
+		begin_breach(O)
+
+/mob/observer/cyberspace/desk/finish_breach()
+	var/obj/O = job_target
+	job_target = null
+	job_kind = null
+	job_steps = 0
+	var/singleton/cyber_node/N = web.node_for(O)
+	if (!N || QDELETED(O) || web.proxy_on(O))
+		return
+	if (prob(clamp(45 + operator_skill() * 12 - N.security * 8, 10, 95)))
+		breach_success(O, N)
+		return
+	cyber_sparks(O, 3)
+	console_error("[web.nid_of(O)]: ACCESS DENIED.")
+	expose(15)
+
+/mob/observer/cyberspace/desk/breach_success(obj/O, singleton/cyber_node/N)
+	web.set_breached(O, world.time + CYBER_BREACH_TIME)
+	web.add_proxy(new /datum/cyber_proxy(O, src))
+	remember_device(O)
+	expose(8)
+	cyber_log("broke into \the [O] from a terminal.", src, get_turf(O))
+	console_print("[web.nid_of(O)]: ROOT, [cyber_clock(CYBER_PROXY_TIME)].", CYBER_COLOR_LINKED)
+
+
+// ---------------------------------------------------------------------------
+// USE: управление устройствами в своей зоне
+// ---------------------------------------------------------------------------
+/// Выбор из списка по номеру или началу названия; пустая строка -- ничего.
 /proc/cyber_pick_word(list/options, text)
 	if (!length(text))
-		return length(options) == 1 ? options[1] : null
+		return null
 	var/n = text2num(text)
 	if (isnum(n))
 		return (n >= 1 && n <= length(options) && n == round(n)) ? options[n] : null
@@ -480,188 +520,50 @@ window.scrollTo(0, document.body.scrollHeight);
 		if (findtext(key, text) == 1)
 			return key
 
-/mob/observer/cyberspace/desk/proc/print_options(list/options)
-	for (var/i = 1 to length(options))
-		console_print("  [i]. [lowertext(options[i])]")
+/// Линия к устройству в зоне. FALSE -- отказ уже напечатан.
+/mob/observer/cyberspace/desk/proc/open_line(obj/O)
+	if (!web.proxy_covering(O))
+		console_error("[web.nid_of(O)]: nothing you hold can reach it.")
+		return FALSE
+	linked[O] = max(linked[O], world.time + CYBER_RSH_LINK)
+	return node_permitted(O)
+
+/mob/observer/cyberspace/desk/node_petals(obj/O, singleton/cyber_node/N)
+	. = list("Control" = "petal_dive")
+	var/list/acts = N.petal_options(O)
+	for (var/key in acts)
+		.[key] = acts[key]
+
+/mob/observer/cyberspace/desk/petal_act(obj/O, action)
+	return
 
 /mob/observer/cyberspace/desk/proc/console_use(list/args_list)
-	var/atom/A = console_target(args_list, 1)
-	if (!A)
+	var/obj/O = console_target(args_list, 1)
+	if (!O || !open_line(O))
 		return
-	if (ishuman(A))
-		use_body(A, args_list.Copy(2))
-		return
-	var/obj/O = A
-	if (!can_reach(O))
-		console_error("No live link to [web.nid_of(O)].")
-		return
-	if (!node_permitted(O))
-		return
-	linked[O] = max(linked[O], world.time + 150)
 	var/singleton/cyber_node/N = web.node_for(O)
 	var/list/options = node_petals(O, N)
-	var/action = cyber_pick_word(options, jointext(args_list.Copy(2), " "))
+	var/text = jointext(args_list.Copy(2), " ")
+	var/action = length(options) == 1 ? options[1] : cyber_pick_word(options, text)
 	if (!action)
-		print_options(options)
+		for (var/i = 1 to length(options))
+			console_print("  [i]. [lowertext(options[i])]")
 		return
-	if (action != "Dive")
-		petal_act(O, action)
+	if (world.time < next_act)
+		console_error("Busy.")
 		return
-	if (istype(N, /singleton/cyber_node/optic) || istype(N, /singleton/cyber_node/intercom))
+	next_act = world.time + CYBER_RSH_ACT
+	expose(3)
+	cyber_log("used \the [O] from a terminal: [action].", src, get_turf(O))
+	if (action != "Control")
+		N.backdoor_act(O, action, body)
+		console_print("[web.nid_of(O)]: [lowertext(action)].", CYBER_COLOR_LINKED)
+	else if (istype(N, /singleton/cyber_node/optic) || istype(N, /singleton/cyber_node/intercom))
 		start_device_session(O)
 	else if (istype(N, /singleton/cyber_node/reconfig))
 		N.interact(src, O)
 	else
 		N.interact(body, O)                  // окно устройства открывается прямо на экране у человека
-	cyber_log("opened \the [O] from a terminal.", src, get_turf(O))
-
-/mob/observer/cyberspace/desk/proc/use_body(mob/living/carbon/human/H, list/args_list)
-	var/denial = body_denial(H)
-	if (!denial && !H.body_ice_open())
-		denial = "[H.cyber_ice.name]: [ceil(H.body_ice_left())] of [H.cyber_ice.layers] layers left."
-	if (denial)
-		console_error(denial)
-		return
-	var/list/parts = H.cyber_hardware()
-	var/index = length(args_list) ? text2num(args_list[1]) : null
-	if (!isnum(index) || index < 1 || index > length(parts) || index != round(index))
-		for (var/i = 1 to length(parts))
-			var/obj/item/organ/P = parts[i]
-			console_print("  [i]. [P.cyber_place()][P.cyber_off() ? "  DARK" : ""]")
-		return
-	var/obj/item/organ/O = parts[index]
-	var/list/acts = list()
-	for (var/path in subtypesof(/singleton/cyber_implant_act))
-		var/singleton/cyber_implant_act/A = GET_SINGLETON(path)
-		if (A.fits(O) && A.allowed(src))
-			acts[A.name] = A
-	if (!length(acts))
-		console_error("[O.cyber_place()]: already dark.")
-		return
-	var/picked = cyber_pick_word(acts, jointext(args_list.Copy(2), " "))
-	if (picked)
-		implant_act(H, O, acts[picked])
-	else
-		print_options(acts)
-
-/mob/observer/cyberspace/desk/proc/console_strike(list/args_list)
-	var/mob/living/carbon/human/H = console_target(args_list, 1)
-	if (!H)
-		return
-	if (!istype(H))
-		console_error("There is nobody inside it.")
-		return
-	if (H.body_ice_open())
-		use_body(H, list())
-		return
-	menu_remember(H)                         // без меню: сразу удар
-	hack_human(H)
-
-/mob/observer/cyberspace/desk/proc/console_sudo(list/args_list)
-	var/singleton/cyber_script/sudo/S = deck.get_script(/singleton/cyber_script/sudo)
-	if (!S)
-		console_error("The SUDO script is not in your deck.")
-		return
-	var/obj/machinery/door/airlock/D = console_target(args_list, 1)
-	if (!D)
-		return
-	var/turf/T = get_turf(D)
-	if (!istype(D) || !web.gate_shut(T))
-		console_error("SUDO: no MUTEX here.")
-		return
-	if (get_dist(src, T) > CYBER_DESK_REACH)
-		console_error("SUDO: the gate is out of range.")
-		return
-	var/denial = gate_denial(D)
-	if (denial)
-		console_error("SUDO: permission denied. Signature required: [denial].")
-		return
-	if (deck.heat + S.heat > deck.max_heat)
-		console_error("The deck is overheating. Wait for it to cool.")
-		return
-	deck.heat += S.heat
-	S.use(src, D)
-	console_print("SUDO: MUTEX released.", CYBER_COLOR_LINKED)
-
-/mob/observer/cyberspace/desk/proc/console_bomb(list/args_list)
-	var/singleton/cyber_script/S = deck.get_script(/singleton/cyber_script/logic_bomb)
-	if (!S)
-		console_error("LOGIC BOMB: no copies left.")
-		return
-	var/atom/A = console_target(args_list, 1)
-	if (!A)
-		return
-	cast_turf = get_turf(A)
-	run_script(S, A)
-	cast_turf = null
-
-/mob/observer/cyberspace/desk/proc/console_aim(list/args_list)
-	if (!arc_from)
-		console_error("Nothing is charged.")
-		return
-	var/atom/A = console_target(args_list, 1)
-	if (A)
-		aim_arc(get_turf(A))
-
-/// Свой бэкдор срабатывает один раз и на одно действие, зато откуда угодно.
-/mob/observer/cyberspace/desk/proc/console_wake(list/args_list)
-	var/list/mine = list()
-	for (var/datum/cyber_backdoor/B in deck.backdoors)
-		if (B.type == /datum/cyber_backdoor && !QDELETED(B.target) && !B.active_until)
-			mine += B
-	if (!length(mine))
-		console_error("Nothing of yours is planted.")
-		return
-	var/index = length(args_list) ? text2num(args_list[1]) : null
-	if (!isnum(index) || index < 1 || index > length(mine) || index != round(index))
-		for (var/i = 1 to length(mine))
-			var/datum/cyber_backdoor/B = mine[i]
-			console_print("  [i]. [web.nid_of(B.target)]  [B.label()]  [cyber_area_name(B.target)]")
-		return
-	var/datum/cyber_backdoor/B = mine[index]
-	var/obj/O = B.target
-	if (!web.ntnet_on(get_z(O)) || web.in_dark(get_turf(O)))
-		console_error("No NTNet there.")
-		return
-	var/singleton/cyber_node/N = web.node_for(O)
-	var/list/options = N?.backdoor_options(O)
-	var/action = length(options) ? cyber_pick_word(options, jointext(args_list.Copy(2), " ")) : null
-	if (!action)
-		print_options(options)
-		return
-	if (deck.heat + 5 > deck.max_heat)
-		console_error("The deck is overheating. Wait for it to cool.")
-		return
-	deck.heat += 5
-	cyber_malfunction_fx(O, "#e6bc46", FALSE)
-	cyber_log("used a cyberdeck backdoor on \the [O] from a terminal: [action].", src, get_turf(O))
-	N.backdoor_act(O, action, body)
-	console_print("[web.nid_of(O)]: [lowertext(action)]. The backdoor burns out.", "#e6bc46")
-	qdel(B)
-
-/mob/observer/cyberspace/desk/proc/console_code()
-	for (var/singleton/cyber_script/S in cyber_code_list())
-		var/coming = 0
-		for (var/singleton/cyber_script/Q in deck.brew_queue)
-			if (Q == S)
-				coming++
-		console_print("  [S.name]  [deck.code[S] || 0]/[S.stock_max][coming ? "  +[coming]" : ""]", S.hand_color)
-	console_print("[deck.total_power()] TFLOPS.", CYBER_COLOR_DEAD)
-
-/mob/observer/cyberspace/desk/proc/console_build(list/args_list)
-	var/text = jointext(args_list, " ")
-	var/list/names = list()
-	for (var/singleton/cyber_script/S in cyber_code_list())
-		names[S.name] = S
-	var/picked = length(text) ? cyber_pick_word(names, text) : null
-	if (!picked)
-		console_error("Build what?")
-		return
-	var/denial = deck.queue_code(names[picked])
-	if (denial)
-		console_error(denial)
-	else
-		console_print("[picked]: queued.", CYBER_COLOR_LINKED)
 
 
 // ---------------------------------------------------------------------------
@@ -725,10 +627,9 @@ window.scrollTo(0, document.body.scrollHeight);
 // ---------------------------------------------------------------------------
 // Чем на это отвечают
 // ---------------------------------------------------------------------------
-/// Охотнику идти не за кем: удар приходит по проводу.
+/// Охотнику идти не за кем: Сеть просто видит источник.
 /mob/observer/cyberspace/desk/spawn_killer(datum/cyber_fortress/F)
 	expose(30)
-	defense_burn(25, rand(4, 8), F ? F.name : "HUNTER", 0)
 
 /datum/cyber_purge/proc/hits_desk(mob/observer/cyberspace/desk/D)
 	return has_turf(D.host())
@@ -754,15 +655,15 @@ window.scrollTo(0, document.body.scrollHeight);
 	for (var/mob/observer/cyberspace/desk/D in web.desks)
 		if (D == src)
 			continue
-		console_print("TTY-[copytext(md5("\ref[D]"), 1, 5)]  [cyber_area_name(D.host())]  heat [D.deck ? round(D.deck.heat) : 0][D.traced_until > world.time ? "  [web.nid_of(D.host())]" : ""]", CYBER_COLOR_BREACHED)
+		console_print("TTY-[copytext(md5("\ref[D]"), 1, 5)]  [cyber_area_name(D.host())]  seen [round(D.notice)]%[D.traced_until > world.time ? "  [web.nid_of(D.host())]" : ""]", CYBER_COLOR_BREACHED)
 
 /// TRACE: если в Сети рядом никого чужого, находит терминал.
 /singleton/cyber_script/tech/trace/use(mob/observer/cyberspace/user, atom/target, mode)
-	if (user.nearest_foreign(CYBER_DESK_TRACE))
+	if (user.nearest_foreign(CYBER_RSH_TRACE))
 		return ..()
 	var/mob/observer/cyberspace/desk/found
 	for (var/mob/observer/cyberspace/desk/D in user.web.desks)
-		if (D == user || D.is_cybertech() || D.z != user.z || get_dist(user, D) > CYBER_DESK_TRACE)
+		if (D == user || D.z != user.z || get_dist(user, D) > CYBER_RSH_TRACE)
 			continue
 		if (!found || get_dist(user, D) < get_dist(user, found))
 			found = D
@@ -773,8 +674,11 @@ window.scrollTo(0, document.body.scrollHeight);
 	found.console_error("TRACE: they know which chair you are in.")
 	cyber_log("traced a terminal session ([key_name(found)]).", user)
 
-#undef CYBER_DESK_BETRAY
-#undef CYBER_DESK_GAP
-#undef CYBER_DESK_LINES
-#undef CYBER_DESK_TRACE
-#undef CYBER_DESK_REACH
+#undef CYBER_RSH_BETRAY
+#undef CYBER_RSH_GAP
+#undef CYBER_RSH_BAN
+#undef CYBER_RSH_LINES
+#undef CYBER_RSH_TRACE
+#undef CYBER_RSH_LINK
+#undef CYBER_RSH_PING
+#undef CYBER_RSH_ACT

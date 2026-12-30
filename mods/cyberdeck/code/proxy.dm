@@ -33,7 +33,7 @@
 	else
 		var/obj/machinery/computer/C = T
 		if (istype(C))
-			LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - relay service installed by a remote session, user: [who.ckey || who.body?.ckey]")
+			LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - [who.proxy_log_line()]")
 
 /datum/cyber_proxy/Destroy()
 	var/obj/machinery/power/apc/A = target
@@ -101,7 +101,7 @@
 	if (job_kind == "breach")
 		if (job_steps % 3 == 1)                // тихо -- не значит незаметно: железо в отсеке искрит
 			cyber_sparks(O, 1)
-		if (job_steps >= CYBER_BREACH_STEPS)
+		if (job_steps >= job_total())
 			finish_breach()
 	else if (job_steps >= CYBER_PROXY_STEPS)
 		finish_proxy()

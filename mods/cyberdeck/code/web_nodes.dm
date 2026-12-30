@@ -142,7 +142,7 @@
 /singleton/cyber_node/apc/denial(mob/observer/cyberspace/user, obj/O)
 	var/obj/machinery/power/apc/A = O
 	if (A.locked && !A.emagged)
-		return "The control panel is locked. Install a proxy on this APC to open it."
+		return "The control panel is locked. The APC itself has to be broken into first."
 
 
 /singleton/cyber_node/grid

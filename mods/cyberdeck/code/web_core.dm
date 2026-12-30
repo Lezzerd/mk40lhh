@@ -317,11 +317,11 @@
 	// лимит на раннера: самый старый прокси снимается
 	var/mine = 0
 	for (var/datum/cyber_proxy/X in proxies)
-		if (X.owner == P.owner)
+		if (X.owner == P.owner && !X.pinned)
 			mine++
-	if (mine >= CYBER_PROXY_LIMIT)
+	if (!P.pinned && mine >= CYBER_PROXY_LIMIT)
 		for (var/datum/cyber_proxy/X in proxies)
-			if (X.owner == P.owner)
+			if (X.owner == P.owner && !X.pinned)
 				remove_proxy(X)
 				break
 	proxies += P
