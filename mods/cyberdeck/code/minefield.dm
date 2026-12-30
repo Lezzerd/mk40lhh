@@ -159,6 +159,8 @@
 				var/image/D = image(cyber_font_icon(), "[n]")
 				D.color = heat[n]
 				D.appearance_flags = RESET_COLOR
+				D.pixel_x = 12               // глиф лежит в левом нижнем углу иконки, ячейка -- посередине
+				D.pixel_y = 11
 				P.overlays += D
 
 /mob/observer/cyberspace/proc/field_click(datum/cyber_fortress/military/M, i, list/mods)
