@@ -69,7 +69,6 @@
 #include "code\engram.dm"
 #include "code\ai_tuning.dm"
 #include "code\wards.dm"
-#include "code\oddities.dm"
 #include "code\netwizard.dm"
 #include "code\ai_orders.dm"
 #include "code\admin_panel.dm"

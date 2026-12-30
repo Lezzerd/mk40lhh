@@ -98,7 +98,6 @@
 	desc = "He has a license."
 	cry = 'sound/effects/phasein.ogg'
 	wild = FALSE
-	storms = FALSE
 	signed = TRUE
 	broods = 0
 	hp = 30

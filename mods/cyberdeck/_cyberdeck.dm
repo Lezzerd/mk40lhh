@@ -57,8 +57,7 @@
  *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
  *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ, орбита ИИ и что он чует сам
  *   code/ai_orders.dm     приказы глав ядру: курьер, запал, программа "corectl"
- *   code/wards.dm         стационарные протоколы: ECLIPSE, HOTEL, CONFESSION, DOORBELL, TITHE
- *   code/oddities.dm      ECHO, MAGPIE и METRONOME
+ *   code/wards.dm         стационарные протоколы: ECLIPSE
  *   code/netwizard.dm     платный антивирус и волшебник
  *   code/ai_faces.dm      девять лиц ИИ и их смена
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA

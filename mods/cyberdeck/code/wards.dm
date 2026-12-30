@@ -6,10 +6,6 @@
 //   * сброс антивируса накрыл устройство (на APC отсека горит кнопка), SCRUB, волшебник (netwizard.dm).
 //
 //   ECLIPSE      в семи метрах вокруг нет ни радио, ни NTNet, ни Сети;
-//   HOTEL        шлюзы отсека впускают всех и не выпускают никого;
-//   CONFESSION   хозяин слышит всё, что говорят рядом с интеркомами отсека;
-//   DOORBELL     хозяин знает, кто вошёл;
-//   TITHE        энергия отсека идёт на сборку кода хозяина.
 //
 // Новая закладка: подтип /datum/cyber_ward (tick, begun, ended) и подтип протокола с ward = этот тип.
 // ---------------------------------------------------------------------------
@@ -19,8 +15,6 @@
 #define CYBER_WARD_WINDUP    15             // чуть позже вспышки обычного протокола
 #define CYBER_ECLIPSE_RANGE  7
 #define CYBER_ECLIPSE_LOSS   0.9
-#define CYBER_TITHE_POWER    12             // TFLOPS
-#define CYBER_TITHE_DRAIN    0.005          // доля батареи за такт
 
 /datum/cyber_ward
 	var/name = "WARD"
@@ -315,196 +309,6 @@ while (powered(host)) carrier = 0;"}
 
 
 // ---------------------------------------------------------------------------
-// HOTEL
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/ward/hotel
-	name = "HOTEL"
-	desc = "Protocol, stationary. Needs a hacked APC or console. The doors of the compartment become very welcoming."
-	command = "hotel"
-	hand = "hand_hotel"
-	usage = "hotel &lt;NID&gt;"
-	title = "WE ARE SO GLAD YOU CAME"
-	hand_color = "#ff8a3a"
-	ward = /datum/cyber_ward/hotel
-	source = {"/* HOTEL - protocol, stationary.
- *   hotel <NID>       hacked APC or console
- *   withdraw          checkout
- * Every door says yes to whoever knocks from the outside.
- */
-return side(guest) == OUT;   // the other side is not our problem"}
-
-/datum/cyber_ward/hotel
-	name = "HOTEL"
-	var/list/doors = list()
-
-/datum/cyber_ward/hotel/begun(singleton/cyber_web/web)
-	for (var/turf/F in area)
-		var/obj/machinery/door/airlock/D = cyber_gates[F]
-		if (D)
-			doors |= D
-		for (var/dir in GLOB.cardinal)
-			D = cyber_gates[get_step(F, dir)]
-			if (D)
-				doors |= D
-	for (var/obj/machinery/door/airlock/D in doors)
-		if (!istype(D, /obj/machinery/door/airlock/external))   // наружу никого не приглашаем
-			D.cyber_hotel = src
-
-/datum/cyber_ward/hotel/ended(singleton/cyber_web/web)
-	for (var/obj/machinery/door/airlock/D in doors)
-		if (D.cyber_hotel == src)
-			D.cyber_hotel = null
-	doors.Cut()
-
-/obj/machinery/door/airlock
-	var/datum/cyber_ward/hotel/cyber_hotel
-
-/obj/machinery/door/airlock/Destroy()
-	cyber_hotel = null
-	return ..()
-
-/obj/machinery/door/airlock/allowed(mob/M)
-	if (!cyber_hotel || !ismob(M) || locked)
-		return ..()
-	if (get_area(M) != cyber_hotel.area)
-		return TRUE
-	return cyber_hotel.deck?.wearer() == M
-
-
-// ---------------------------------------------------------------------------
-// CONFESSION и DOORBELL
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/ward/confession
-	name = "CONFESSION"
-	desc = "Protocol, stationary. Needs a hacked APC or console, and an intercom in the same compartment. It listens on your behalf."
-	command = "confession"
-	hand = "hand_confession"
-	usage = "confession &lt;NID&gt;"
-	title = "GO ON"
-	hand_color = "#c24dff"
-	ward = /datum/cyber_ward/confession
-	source = {"/* CONFESSION - protocol, stationary.
- *   confession <NID>  hacked APC or console, intercom nearby
- * They think the little box on the wall is off.
- * You keep hearing it with the cord out, too.
- */
-tee /dev/intercom | me"}
-
-/singleton/cyber_script/protocol/ward/confession/denial(obj/O, area/A)
-	for (var/obj/item/device/radio/intercom/I in A)
-		if (I.on)
-			return null
-	return "CONFESSION: there is nothing to listen with."
-
-/datum/cyber_ward/confession
-	name = "CONFESSION"
-	/// последнее услышанное: одну фразу слышат сразу несколько интеркомов
-	var/last
-
-/datum/cyber_ward/confession/proc/overhear(mob/M, msg, datum/language/speaking)
-	var/key = "[world.time]\ref[M]"
-	if (key == last)
-		return
-	last = key
-	var/mob/listener = deck?.wearer()
-	if (M == listener)
-		return
-	if (listener && speaking && !listener.say_understands(M, speaking))
-		msg = stars(msg)
-	var/mob/living/L = M
-	tell("[area.name] // [istype(L) ? L.GetVoice() : M.name]: [msg]")
-
-/// Интерком слышит всех, кто говорит рядом, включён микрофон или нет.
-/obj/item/device/radio/intercom/hear_talk(mob/M, msg, verb = "says", datum/language/speaking = null)
-	. = ..()
-	if (!on || !ismob(M))
-		return
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	var/area/A = get_area(src)
-	for (var/datum/cyber_ward/confession/W in web.wards)
-		if (W.area == A)
-			W.overhear(M, msg, speaking)
-
-/singleton/cyber_script/protocol/ward/doorbell
-	name = "DOORBELL"
-	desc = "Protocol, stationary. Needs a hacked APC or console. You always know who is there."
-	command = "doorbell"
-	hand = "hand_doorbell"
-	usage = "doorbell &lt;NID&gt;"
-	title = "DING"
-	hand_color = "#ffe08a"
-	build_work = 3000
-	ward = /datum/cyber_ward/doorbell
-	source = {"/* DOORBELL - protocol, stationary.
- *   doorbell <NID>    hacked APC or console
- * It counts feet. It rings where only you can hear it.
- */
-if (++feet > feet_before) ding(owner);"}
-
-/datum/cyber_ward/doorbell
-	name = "DOORBELL"
-	var/list/inside
-
-/datum/cyber_ward/doorbell/tick(singleton/cyber_web/web)
-	var/list/now = list()
-	for (var/mob/living/carbon/human/H in GLOB.human_mobs)
-		if (get_area(H) != area || H.stat == DEAD)
-			continue
-		now[H] = TRUE
-		if (inside && !inside[H] && H != deck.wearer())
-			tell("DING // [area.name] // [H.name]")
-	inside = now
-
-
-// ---------------------------------------------------------------------------
-// TITHE
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/ward/tithe
-	name = "TITHE"
-	desc = "Protocol, stationary. Needs a hacked APC. A tenth of everything the compartment has."
-	command = "tithe"
-	hand = "hand_tithe"
-	usage = "tithe &lt;NID&gt;"
-	title = "GIVE"
-	hand_color = "#8fe02d"
-	hosts = list(/obj/machinery/power/apc)
-	host_name = "an APC"
-	build_work = 4500
-	ward = /datum/cyber_ward/tithe
-	source = {"/* TITHE - protocol, stationary.
- *   tithe <NID>       hacked APC
- * The room pays, the deck bakes. An empty cell pays nothing.
- */
-owner->flops += cell->charge / 10;"}
-
-/// Скупой не платит: у бесконечной деки собирать нечего.
-/singleton/cyber_script/protocol/ward/tithe/refusal(mob/observer/cyberspace/user, obj/O, turf/T)
-	if (user.deck.endless)
-		return "TITHE: you want for nothing."
-
-/datum/cyber_ward/tithe
-	name = "TITHE"
-	var/paying = FALSE
-
-/datum/cyber_ward/tithe/tick(singleton/cyber_web/web)
-	var/obj/machinery/power/apc/P = host
-	var/obj/item/cell/cell = P.get_cell()
-	paying = cell && cell.charge > cell.maxcharge * 0.02
-	if (!paying)
-		return
-	cell.use(cell.maxcharge * CYBER_TITHE_DRAIN)
-	if (prob(8))
-		P.flicker_lighting(2)
-
-/obj/item/organ/internal/augment/active/cyberdeck/total_power()
-	. = ..()
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	for (var/datum/cyber_ward/tithe/W in web.wards)
-		if (W.deck == src && W.paying)
-			. += CYBER_TITHE_POWER
-
-
-// ---------------------------------------------------------------------------
 // Как видно в Сети
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
@@ -544,5 +348,3 @@ owner->flops += cell->charge / 10;"}
 #undef CYBER_WARD_WINDUP
 #undef CYBER_ECLIPSE_RANGE
 #undef CYBER_ECLIPSE_LOSS
-#undef CYBER_TITHE_POWER
-#undef CYBER_TITHE_DRAIN

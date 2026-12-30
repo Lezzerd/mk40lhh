@@ -29,7 +29,6 @@
 | MUTEX на шлюзах | `gate` `gate_open`; половины двойного: `_l` `_r` (вдоль X), `_b` `_t` (вдоль Y) |
 | Чипы навыков | `neurochip` `neurochip_blank` |
 | Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): для каждого лица 0..8 — `face_N` (цикл), `in_N` (сборка) и `out_N` (распад), по 6 кадров без повтора; номера лиц — в `code/ai_faces.dm` |
-| Странные сущности | `ent_echo` `ent_magpie` `ent_metronome` (белые) |
 | Курьер приказа, запал ядра | `ent_order` (белый), `fuse` (предмет, цвет запечён) |
 | NetWizard | `ent_wizard` `fireball` (цвет запечён) |
 | Дискета | `ice_disk` |

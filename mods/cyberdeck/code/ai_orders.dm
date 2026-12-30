@@ -72,7 +72,6 @@
 	desc = "It is addressed to somebody else."
 	cry = 'sound/machines/triple_beep.ogg'
 	wild = FALSE
-	storms = FALSE
 	broods = 0
 	hp = 14
 	max_hp = 14
