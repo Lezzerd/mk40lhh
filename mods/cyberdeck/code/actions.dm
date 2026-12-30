@@ -77,9 +77,10 @@
 	var/atom/menu_last
 	var/menu_last_until = 0
 
-/// Дотягивается ли раннер до этого места вообще. Скованный ИИ -- только до своего отсека (ai_cage.dm).
+/// Дотягивается ли раннер до этого места вообще. Скованный ИИ и его энграммы -- только до своего отсека (ai_cage.dm).
 /mob/observer/cyberspace/proc/covers(turf/T)
-	return TRUE
+	var/mob/living/silicon/ai/A = jailer()
+	return !A || A.cyber_covers(T)
 
 /mob/observer/cyberspace/proc/menu_scripts(atom/A)
 	. = list()

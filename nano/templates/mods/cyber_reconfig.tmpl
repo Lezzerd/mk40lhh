@@ -11,7 +11,7 @@
 					<td style="white-space: nowrap"><b>{{:value.name}}</b> ({{:value.layers}})</td>
 					<td>{{:value.desc}}</td>
 					<td style="white-space: nowrap; width: 110px">
-						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load || (data.overrides && data.overrides.length)) ? 'disabled' : null)}}
+						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load) ? 'disabled' : null)}}
 						{{:helper.link('', 'eject', {'act' : 'eject', 'slot' : value.slot}, data.busy ? 'disabled' : null)}}
 					</td>
 				</tr>
@@ -20,16 +20,10 @@
 	{{else}}
 		<div class="item"><i>no disks inserted</i></div>
 	{{/if}}
-	{{if data.tuner}}
+	{{if data.tuning}}
 		<div class="item">
-			<div class="itemLabel">Service slot:</div>
-			<div class="itemContent">{{if data.tuning}}<span class="average">UNLOCKED. Limiters can be removed.</span>{{else}}{{:data.tuner}}{{/if}} {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
-		</div>
-	{{/if}}
-	{{if data.override}}
-		<div class="item">
-			<div class="itemLabel">Override on the disk:</div>
-			<div class="itemContent"><span class="bad">{{:data.override}}</span>. One use. {{:helper.link('Apply', 'alert', {'act' : 'override'}, (!data.patient || data.busy) ? 'disabled' : null)}}</div>
+			<div class="itemLabel">Service mode:</div>
+			<div class="itemContent"><span class="average">UNLOCKED. Limiters can be removed.</span> {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
 		</div>
 	{{/if}}
 	{{if !data.patient}}
@@ -54,22 +48,15 @@
 				<div class="itemContent"><span class="bad">{{:data.load}}</span>. ICE cannot be written. The body is more fragile, hungrier and prone to glitches.</div>
 			</div>
 		{{/if}}
-		{{if data.overrides.length}}
-			{{for data.overrides}}
-				<div class="item">
-					<div class="itemLabel">Override:</div>
-					<div class="itemContent"><span class="bad">{{:value.name}}</span>: {{:value.desc}} {{:helper.link('Strip', 'trash', {'act' : 'strip', 'id' : value.id}, data.busy ? 'disabled' : null)}}</div>
-				</div>
-			{{/for}}
-		{{/if}}
 		{{if data.parts.length}}
 		<table style="width: 100%">
-			<tr><th>Hardware</th><th>State</th><th>{{if data.tuning || data.load}}Overclock{{/if}}</th><th></th></tr>
+			<tr><th>Hardware</th><th>State</th><th>{{if data.tuning || data.load}}Overclock{{/if}}</th><th>{{if data.remote || data.tunes}}Fine tuning{{/if}}</th><th></th></tr>
 			{{for data.parts}}
 				<tr>
 					<td>{{:value.name}}</td>
 					<td>{{if value.off}}<span class="bad">offline</span>{{else}}{{:value.health}}%{{/if}}</td>
 					<td>{{if value.oc}}<span class="average">{{:value.profile}}</span>: {{:value.gain}}{{else data.tuning && value.profile}}{{:value.profile}}: {{:value.gain}}{{/if}}</td>
+					<td>{{if value.tuned}}<span class="good">{{:value.tune}}</span>: {{:value.tune_desc}}{{else data.remote && value.tune}}{{:value.tune}}: {{:value.tune_desc}}{{/if}}</td>
 					<td style="white-space: nowrap; width: 110px">
 						{{if value.off}}
 							{{:helper.link('Restart', 'power', {'act' : 'boot', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
@@ -78,6 +65,11 @@
 							{{:helper.link('Restore', 'arrowreturnthick-1-w', {'act' : 'stock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
 						{{else data.tuning && value.profile}}
 							{{:helper.link('Overclock', 'signal', {'act' : 'overclock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{/if}}
+						{{if value.tuned}}
+							{{:helper.link('Untune', 'arrowreturnthick-1-w', {'act' : 'untune', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{else data.remote && value.tune}}
+							{{:helper.link('Tune', 'gear', {'act' : 'tune', 'part' : value.ref}, (data.busy || data.tunes >= 3) ? 'disabled' : null)}}
 						{{/if}}
 					</td>
 				</tr>

@@ -442,7 +442,7 @@
 /mob/observer/cyberspace/proc/operator_mob()
 	return body
 
-/// Разум, который машина берёт взаймы. Тела у него может уже и не быть (digitize.dm).
+/// Разум, который машина берёт взаймы. Тела у него может уже и не быть (engram.dm).
 /mob/observer/cyberspace/proc/puppet_mind()
 	var/mob/living/who = operator_mob()
 	return who ? who.mind : null
@@ -851,6 +851,56 @@
 	if (shell && cyber_owner && distance <= 2)
 		to_chat(user, SPAN_WARNING("The B.O.R.I.S. uplink diode glows magenta: the shell is bound to an unknown controller. A multitool behind the open panel would wipe it."))
 
+// Оболочка -- только руки. Доступа у неё нет ни к чему, а навыки приносит тот, кто внутри: ИИ -- свои,
+// раннер -- никаких.
+/mob/living/silicon/robot/GetAccess()
+	return shell ? list() : ..()
+
+/mob/living/silicon/robot/GetIdCard()
+	return shell ? null : ..()
+
+/datum/skillset/silicon/robot/get_value(skill_path)
+	var/mob/living/silicon/robot/R = owner
+	if (!istype(R) || !R.shell || !R.cyber_owner)
+		return ..()
+	return istype(R.cyber_owner, /obj/item/organ/internal/augment/active/cyberdeck/ai) ? max(SKILL_EXPERIENCED, ..()) : SKILL_MIN
+
+/// ИИ знает всё не хуже эксперта.
+/datum/skillset/silicon/get_value(skill_path)
+	. = ..()
+	if (istype(owner, /mob/living/silicon/ai))
+		return max(., SKILL_EXPERIENCED)
+
+/mob/observer/cyberspace/ai/get_skill_value(skill_path)
+	return SKILL_EXPERIENCED
+
+/// Обычный борг говорит с машинами по радио и пропуска не предъявляет. Оболочка -- как человек без карты:
+/// вплотную и только с тем, что не просит доступа.
+/mob/living/silicon/robot/ClickOn(atom/A, params)
+	if (!shell || !istype(A, /obj/machinery))
+		return ..()
+	var/list/mods = params2list(params)
+	if (mods[MOUSE_SHIFT] && !mods[MOUSE_CTRL] && !mods[MOUSE_ALT])
+		examinate(src, A)
+		return
+	if (mods[MOUSE_SHIFT] || mods[MOUSE_CTRL] || mods[MOUSE_ALT])
+		return
+	if (mods[MOUSE_3] || get_active_hand())
+		return ..()
+	if (world.time <= next_click || incapacitated() || !A.Adjacent(src))
+		return
+	next_click = world.time + 5
+	face_atom(A)
+	var/obj/machinery/M = A
+	if (!M.allowed(src))
+		to_chat(src, SPAN_WARNING("\The [M] does not know this shell. Access denied."))
+		playsound(M, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
+		return
+	if (istype(M, /obj/machinery/door))
+		M.attack_hand(src)
+	else
+		M.attack_robot(src)
+
 /// Готовая оболочка для проверки и карт.
 /mob/living/silicon/robot/cyber_shell
 	name = "cyborg shell"
@@ -877,6 +927,8 @@
 	simulated = FALSE
 	universal_understand = TRUE
 	var/mob/living/carbon/human/operator
+	/// ниже этого навыки не опускаются
+	var/skill_floor = SKILL_TRAINED
 
 /mob/living/cyber_pilot/Destroy()
 	operator = null
@@ -884,7 +936,7 @@
 
 /// Дека знает, как водить мех; сильнее -- только если это умеет сам раннер.
 /mob/living/cyber_pilot/get_skill_value(skill_path)
-	return max(SKILL_TRAINED, operator ? operator.get_skill_value(skill_path) : 0)
+	return max(skill_floor, operator ? operator.get_skill_value(skill_path) : 0)
 
 /mob/living/cyber_pilot/GetAccess()
 	return list()
@@ -904,6 +956,8 @@
 	var/mob/living/cyber_pilot/P = new (E)
 	var/mob/living/who = operator_mob()
 	P.operator = ishuman(who) ? who : null
+	if (istype(who, /mob/living/silicon/ai))
+		P.skill_floor = SKILL_EXPERIENCED
 	P.real_name = who ? who.real_name : real_name
 	P.name = "remote uplink"
 	E.cyber_link = P

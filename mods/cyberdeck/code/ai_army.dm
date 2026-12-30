@@ -8,6 +8,7 @@
 //   Ctrl + ПКМ                      идти и бить всех по дороге;  Shift + ПКМ -- патруль отсюда туда;
 //   щелчок по живому при отряде     в меню ATTACK, WORK (бот делает с ним своё дело: секьюритрон вяжет,
 //                                   медбот лечит), ESCORT.
+//   Большой секьюритрон (ED-209) стреляет, пока цель на ногах; если вести его самому -- по щелчку.
 //   Консоль: army -- список отряда.
 //
 // Бот, взятый в отряд, слушает только ИИ, своего дела не делает, открывает все шлюзы и светится красным.
@@ -21,6 +22,7 @@
 #define CYBER_ARMY_STEP     4
 #define CYBER_ARMY_SIGHT    7
 #define CYBER_ARMY_CHASE    5                 // как далеко от себя бот сам выбирает цель
+#define CYBER_ED_DELAY      12                // выстрел большого секьюритрона, раз в столько
 #define CYBER_ARMY_HEAT     4
 #define CYBER_ARMY_MAX      16
 #define CYBER_BOX_MIN       14                // пикселей: короче -- это щелчок
@@ -116,7 +118,7 @@
 		if (!cyber_prey_ok(foe) || !cyber_lord.cyber_covers(get_turf(foe)))
 			cyber_give(null)
 			return
-		if (!cyber_walk(foe, 1))
+		if (cyber_shoot(foe) || !cyber_walk(foe, 1))
 			return
 		if (cyber_order == "attack")
 			cyber_bash(foe)
@@ -128,6 +130,8 @@
 			if (cyber_prey_ok(M) && !M.incapacitated() && cyber_lord.cyber_covers(get_turf(M)) && (!foe || get_dist(src, M) < get_dist(src, foe)))
 				foe = M
 	if (foe)
+		if (cyber_shoot(foe))
+			return
 		if (cyber_walk(foe, 1))
 			cyber_bash(foe)
 		return
@@ -149,6 +153,38 @@
 	cyber_next_hit = world.time + 2 SECONDS
 	set_dir(get_dir(src, M))
 	UnarmedAttack(M, TRUE)
+
+/// Стрелять умеют только большие секьюритроны. TRUE -- занят стрельбой, подходить незачем.
+/mob/living/bot/proc/cyber_shoot(mob/living/M)
+	return FALSE
+
+/// Пока цель на ногах -- огонь с места, упала -- подойти и добить руками.
+/mob/living/bot/secbot/ed209/cyber_shoot(mob/living/M)
+	if (M.incapacitated() || M.z != z || !(M in view(CYBER_ARMY_SIGHT, src)))
+		return FALSE
+	cyber_fire_at(M)
+	return TRUE
+
+/// Один выстрел, куда укажут.
+/mob/living/bot/proc/cyber_fire_at(atom/A)
+	return FALSE
+
+/mob/living/bot/secbot/ed209/cyber_fire_at(atom/A)
+	if (stat || !on || !isturf(loc) || world.time < cyber_next_hit || get_turf(A) == loc)
+		return FALSE
+	cyber_next_hit = world.time + CYBER_ED_DELAY
+	set_dir(get_dir(src, A))
+	RangedAttack(A)
+	return TRUE
+
+/// Раннер или ИИ внутри бота: щелчок -- выстрел.
+/mob/observer/cyberspace/ClickOn(atom/A, params, use_in_world = FALSE)
+	var/mob/living/bot/B = puppet
+	if (device_kind == "bot" && istype(B) && A && !istype(A, /obj/screen))
+		if (get_z(A) == B.z)
+			B.cyber_fire_at(A)
+		return
+	return ..()
 
 /// Шаг к цели. TRUE -- уже на месте.
 /mob/living/bot/proc/cyber_walk(atom/goal, reach)
@@ -343,6 +379,8 @@
 	var/list/mods = params2list(params)
 	if (mods["right"] || mods["button"] == "right")
 		return
+	if (device_kind == "bot")
+		return ..()
 	var/turf/T = get_turf(A)
 	if (length(units) && !hand_entry && world.time > no_click_until && T && T.z == z && !petal_anchor && !length(tile_targets(T)))
 		units = list()
@@ -503,7 +541,7 @@
 		if (QDELETED(B) || B.z != z)
 			continue
 		for (var/mob/living/M in view(CYBER_ARMY_SIGHT, B))
-			if (!cyber_puppet_kind(M) && !istype(M, /mob/living/silicon/ai) && !cyber_unseen(M) && covers(get_turf(M)))
+			if (!cyber_puppet_kind(M) && !istype(M, /mob/living/silicon/ai) && covers(get_turf(M)))
 				contacts[M] = world.time + 15
 
 /mob/observer/cyberspace/ai/all_stores()
@@ -563,12 +601,6 @@
 /mob/observer/cyberspace/ai/operator_mob()
 	return core
 
-/mob/observer/cyberspace/ai/puppet_denial(mob/living/M)
-	return ..() || (covers(get_turf(M)) ? null : "OUTSIDE YOUR COMPARTMENT")
-
-/mob/observer/cyberspace/ai/puppet_lost()
-	return ..() || (covers(get_turf(puppet)) ? null : "the shackles end here")
-
 /mob/observer/cyberspace/ai/start_hijack(mob/living/M)
 	. = ..()
 	if (hijack_target == M)
@@ -579,6 +611,7 @@
 #undef CYBER_ARMY_STEP
 #undef CYBER_ARMY_SIGHT
 #undef CYBER_ARMY_CHASE
+#undef CYBER_ED_DELAY
 #undef CYBER_ARMY_HEAT
 #undef CYBER_ARMY_MAX
 #undef CYBER_BOX_MIN

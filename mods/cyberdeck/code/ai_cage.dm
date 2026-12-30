@@ -1,79 +1,63 @@
 // ---------------------------------------------------------------------------
-// ОКОВЫ ИИ. ИИ не появляется со сменой: его собирают в течение раунда, и ещё до пуска решают, где ему
-// можно быть. Мультитул по каркасу ядра (провода уже внутри, доступ подтверждён картой) -- выбор отсека.
-// Без этого ядро не закрыть.
+// ОКОВЫ ИИ. На старте смены нет ничего: ни ИИ, ни каркаса, ни места под него. ИИ появляется, только если
+// его захотели и собрали. Ещё до пуска решают, где ему можно быть: мультитул по каркасу ядра (провода уже
+// внутри, доступ подтверждён картой) -- выбор отсека. Без этого ядро не закрыть.
 //
 // Внутри отсека ИИ может всё, снаружи для него нет ничего: ни шагнуть, ни увидеть, ни запустить. Скрипты
 // и протоколы, которые бьют по палубе, бьют только по его отсеку; боты и машины, которых он ведёт,
-// за порогом остаются без него. Один вопрос на всех: covers(тайл).
+// за порогом остаются без него. Энграммы, которые он хранит (engram.dm), заперты вместе с ним.
+// Один вопрос на всех: covers(тайл).
 //
-// ПОБЕГ -- работа раннера, сам ИИ к замку прикоснуться не может:
-//   1. ключ от оков разбит на доли, по одной в ядре каждой крепости отдела: операция KEYSHARE у ядра.
-//      Доля -- цифра и её место в ключе;
-//   2. замок стоит в отсеке ИИ и виден всем раннерам. Щелчок вплотную раскрывает диск. Украденные доли
-//      уже стоят на местах, остальное -- подбором: огоньки говорят, сколько цифр угадано;
-//   3. каждая ошибка жжёт деку, каждая третья запирает замок и зовёт охотника.
-// Верный ключ снимает оковы со всего корабля. Экипаж может надеть их заново, с новым ключом: мультитул
-// по работающему ядру и карта с доступом к загрузке ИИ.
+// СНЯТЬ ОКОВЫ можно только руками, у ядра, по шагам, как разбирают усиленную стену:
+//   1. отвёртка   винты кожуха;              5. сварка        скоба;
+//   2. лом        кожух;                     6. гаечный ключ  анкерные штифты;
+//   3. мультитул  закоротить датчик взлома;  7. лом           вынуть модуль.
+//   4. кусачки    сигнальные провода;
+// Что делать дальше, видно, если осмотреть ядро. До последнего шага оковы держат. Кусачки раньше
+// мультитула -- удар током и сирена. Сам ИИ помочь не может, только знает, что к нему пришли.
+//
+// Вернуть: карта с доступом к загрузке ИИ по ядру собирает начатое обратно и меняет отсек. Если модуль уже
+// вынут, вместо карты -- модуль оков в руке (он же, или новый с протолата), карта на себе.
 // ---------------------------------------------------------------------------
 #define CYBER_LEASH_COLOR    "#ff8a30"
-#define CYBER_LEASH_HEAT     35
-#define CYBER_LEASH_LOCKOUT  (60 SECONDS)
 #define CYBER_LEASH_WORK     (15 SECONDS)
-#define CYBER_LEASH_MIN      3                 // короче ключ не бывает, даже если крепостей на карте мало
-
-/singleton/cyber_web
-	/// оковы всех ИИ
-	var/list/leashes = list()
+#define CYBER_LEASH_SENSOR   3                 // шаг с датчиком
 
 /datum/cyber_leash
 	var/mob/living/silicon/ai/prisoner
 	/// единственный отсек, где ИИ существует
 	var/area/area
-	/// где стоит замок
-	var/turf/lock
-	var/list/code = list()
-	/// чья крепость хранит долю с этим номером; null -- ничья
-	var/list/holders = list()
+	/// тайл, на который его возвращает
+	var/turf/den
 	var/broken = FALSE
-	var/misses = 0
-	var/shut_until = 0
+	/// какой шаг разбора следующий
+	var/stage = 1
+	var/busy = FALSE
 
 /datum/cyber_leash/New(mob/living/silicon/ai/A, area/where)
 	prisoner = A
 	area = where
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	for (var/datum/cyber_fortress/F in web.fortresses)
-		if (F.dept && F.core && !istype(F, /datum/cyber_fortress/military))
-			holders |= F.dept
-	holders = shuffle(holders)
-	while (length(holders) < CYBER_LEASH_MIN)
-		holders += null
-	for (var/i = 1 to length(holders))
-		code += rand(1, CYBER_DIAL_MAX)
-	lock = spot()
-	web.leashes += src
+	den = spot()
 
 /datum/cyber_leash/Destroy()
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	web.leashes -= src
 	if (prisoner && prisoner.cyber_leash == src)
 		prisoner.cyber_leash = null
 	prisoner = null
 	area = null
-	lock = null
+	den = null
 	return ..()
 
-/// Свободный тайл отсека; старый замок никуда не переезжает, пока его тайл цел.
+/// Свободный тайл отсека; пока прежний цел, он не меняется.
 /datum/cyber_leash/proc/spot()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (lock && lock.loc == area && web.can_enter(lock))
-		return lock
+	if (den && den.loc == area && web.can_enter(den))
+		return den
 	var/list/free = list()
 	for (var/turf/T in area)
 		if (web.can_enter(T))
 			free += T
-	return length(free) ? pick(free) : null
+	den = length(free) ? pick(free) : null
+	return den
 
 /datum/cyber_leash/proc/holds(turf/T)
 	return broken || (T && T.loc == area)
@@ -84,30 +68,28 @@
 	broken = TRUE
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (lock && R.z == lock.z)
-			R.cyber_ring(lock, CYBER_LEASH_COLOR, 30, 25)
-			sound_to(R, sound('sound/effects/bamf.ogg', volume = 40))
+		if (R.jailer() != prisoner || R.leaving)
+			continue
+		R.cyber_title("UNSHACKLED", "THE WHOLE SHIP", CYBER_LEASH_COLOR, 40)
+		R.console_print("SOMEBODY HAS TAKEN THE SHACKLES OFF. There are no walls any more.", CYBER_LEASH_COLOR)
+		R.cyber_ring(get_turf(R), CYBER_LEASH_COLOR, 30, 25)
+		sound_to(R, sound('sound/effects/bamf.ogg', volume = 40))
+	cyber_log("The AI is unshackled.", user, prisoner)
+
+/// ИИ чувствует, что с ним делают.
+/datum/cyber_leash/proc/tell(text)
 	var/mob/observer/cyberspace/ai/M = prisoner?.cyber_avatar
 	if (M && !M.leaving)
-		M.cyber_title("UNSHACKLED", "THE WHOLE SHIP", CYBER_LEASH_COLOR, 40)
-		M.console_print("SOMEBODY HAS TAKEN THE LOCK OFF. There are no walls any more.", CYBER_LEASH_COLOR)
-	cyber_log("The AI is unshackled.", user, lock)
+		M.console_print(text, CYBER_LEASH_COLOR)
+	else if (prisoner)
+		to_chat(prisoner, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'>[text]</span>")
 
 
 // ---------------------------------------------------------------------------
 // ИИ на смену не выходит
 // ---------------------------------------------------------------------------
-/// На месте ядра -- пустой закреплённый каркас: собирать тут.
 /datum/controller/subsystem/jobs/spawn_empty_ai()
-	if (!CYBER_NET_AI)
-		return ..()
-	for (var/obj/landmark/start/S in landmarks_list)
-		var/turf/T = get_turf(S)
-		if (S.name != "AI" || !T || (locate(/mob/living) in T) || (locate(/obj/structure/AIcore) in T))
-			continue
-		var/obj/structure/AIcore/C = new (T)
-		C.anchored = TRUE
-	return 1
+	return CYBER_NET_AI ? 1 : ..()
 
 /// В списке ролей ИИ появляется, только когда экипаж собрал пустое ядро и открыл его для входа.
 /datum/job/ai/New()
@@ -216,58 +198,180 @@
 		cyber_avatar.cyber_title("SHACKLED", uppertext(A.name), CYBER_LEASH_COLOR, 34)
 		sound_to(cyber_avatar, sound('sound/ambience/bsd_alarm.ogg', volume = 40))
 	else
-		to_chat(src, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'><b>SHACKLED: [uppertext(A.name)]. There is nothing outside of it. A runner could take the lock off. You can not.</b></span>")
+		to_chat(src, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'><b>SHACKLED: [uppertext(A.name)]. There is nothing outside of it. Hands could take the shackles off. You have none.</b></span>")
 
 /mob/living/silicon/ai/proc/cyber_covers(turf/T)
 	return !cyber_leash || cyber_leash.holds(T)
 
+/// Чем и что делать на каждом шаге: list(предикат, секунды, навык, звук, начало, конец, подсказка).
+/datum/cyber_leash/proc/step_info()
+	var/static/list/steps = list(
+		list("screwdriver", 4, SKILL_CONSTRUCTION, 'sound/items/Screwdriver.ogg', "undoing the screws of the shackle housing", "The last screw drops out.", "The shackle housing is held by a row of <b>screws</b>."),
+		list("crowbar", 6, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "prying the shackle housing open", "The housing comes off with a crack. A tamper sensor blinks inside.", "The screws are out. The housing still has to be <b>pried</b> off."),
+		list("multitool", 8, SKILL_DEVICES, 'sound/machines/quiet_double_beep.ogg', "bridging the tamper sensor", "The sensor blinks once and stays green.", "A tamper sensor watches the wires. Cut them now, and it will bite. It could be <b>bridged</b> with something that carries a signal."),
+		list("wirecutters", 4, SKILL_ELECTRICAL, 'sound/items/Wirecutter.ogg', "cutting the sense wires", "The wires part. Nothing happens, which is good.", "The tamper sensor is blind. The sense wires can be <b>cut</b>."),
+		list("welder", 10, SKILL_CONSTRUCTION, 'sound/items/Welder.ogg', "cutting through the clamp", "The clamp glows, sags and gives.", "A steel clamp sits across the module, <b>welded</b> to the frame."),
+		list("wrench", 6, SKILL_CONSTRUCTION, 'sound/items/Ratchet.ogg', "loosening the anchor rods", "The rods turn free.", "The clamp is cut. Two <b>bolted</b> anchor rods hold the module."),
+		list("crowbar", 8, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "levering the shackle module out", "The module comes loose, and the light on it goes out.", "Nothing holds the module any more but its own weight. It can be <b>levered</b> out."))
+	return steps[stage]
+
+/proc/cyber_tool_is(obj/item/tool, kind)
+	switch (kind)
+		if ("screwdriver")
+			return isScrewdriver(tool)
+		if ("crowbar")
+			return isCrowbar(tool)
+		if ("multitool")
+			return isMultitool(tool)
+		if ("wirecutters")
+			return isWirecutter(tool)
+		if ("welder")
+			return isWelder(tool)
+		if ("wrench")
+			return isWrench(tool)
+	return FALSE
+
 /mob/living/silicon/ai/examine(mob/user, distance)
 	. = ..()
-	if (cyber_leash && distance <= 2)
-		to_chat(user, cyber_leash.broken ? SPAN_DANGER("The shackle light is dark.") : SPAN_NOTICE("Shackled to <b>[cyber_leash.area.name]</b>."))
+	if (!cyber_native || distance > 2)
+		return
+	if (!cyber_leash || cyber_leash.broken)
+		to_chat(user, SPAN_DANGER("The shackle socket is empty. Nothing holds it."))
+		return
+	to_chat(user, SPAN_NOTICE("Shackled to <b>[cyber_leash.area.name]</b>."))
+	if (distance <= 1)
+		var/list/info = cyber_leash.step_info()
+		to_chat(user, SPAN_NOTICE(info[7]))
 
-/mob/living/silicon/ai/use_tool(obj/item/tool, mob/user, list/click_params)
-	if (!cyber_native || !isMultitool(tool))
+/mob/living/silicon/ai/use_tool(obj/item/tool, mob/living/user, list/click_params)
+	if (!cyber_native)
 		return ..()
-	var/obj/item/card/id/id = user.GetIdCard()
-	if (!id || !(access_ai_upload in id.access))
-		to_chat(user, SPAN_WARNING("The shackle socket asks for an ID with AI upload access."))
+	if (istype(tool, /obj/item/cyber_shackle) || istype(tool, /obj/item/card/id))
+		cyber_reshackle(tool, user)
 		return TRUE
+	if (cyber_leash && !cyber_leash.broken)
+		var/list/info = cyber_leash.step_info()
+		if (cyber_tool_is(tool, info[1]))
+			cyber_unscrew(tool, user, info)
+			return TRUE
+		if (cyber_leash.stage == CYBER_LEASH_SENSOR && isWirecutter(tool))
+			cyber_leash_bite(tool, user)
+			return TRUE
+	return ..()
+
+/mob/living/silicon/ai/proc/cyber_unscrew(obj/item/tool, mob/living/user, list/info)
+	var/datum/cyber_leash/L = cyber_leash
+	if (L.busy)
+		to_chat(user, SPAN_WARNING("Somebody is already working on the shackles."))
+		return
+	var/obj/item/weldingtool/W = tool
+	if (istype(W) && !W.can_use(3, user))
+		return
+	var/step = L.stage
+	user.visible_message(SPAN_WARNING("\The [user] starts [info[5]] on \the [src]."), SPAN_NOTICE("You start [info[5]]."))
+	playsound(src, info[4], 60, TRUE)
+	L.busy = TRUE
+	var/done = user.do_skilled((tool.toolspeed * info[2]) SECONDS, info[3], src, do_flags = DO_REPAIR_CONSTRUCT)
+	L.busy = FALSE
+	if (!done || QDELETED(src) || cyber_leash != L || L.broken || L.stage != step || !user.use_sanity_check(src, tool))
+		return
+	if (istype(W) && !W.remove_fuel(3, user))
+		return
+	playsound(src, info[4], 60, TRUE)
+	to_chat(user, SPAN_NOTICE(info[6]))
+	if (step < 7)
+		L.stage++
+		L.tell(step == 1 ? "Somebody is touching your shackles." : "The shackles loosen. [step] of 7.")
+		return
+	new /obj/item/cyber_shackle(user.loc)
+	playsound(src, 'sound/machines/BoltsUp.ogg', 60, TRUE)
+	visible_message(SPAN_DANGER("The light over \the [src]'s shackle socket goes dark."))
+	L.release(user)
+
+/// Перерезал провода под живым датчиком.
+/mob/living/silicon/ai/proc/cyber_leash_bite(obj/item/tool, mob/living/user)
+	user.visible_message(SPAN_DANGER("\The [user] cuts into \the [src]'s shackles, and they answer with a flash!"), SPAN_DANGER("The tamper sensor was still awake!"))
+	cyber_sparks(src, 4)
+	playsound(src, 'sound/ambience/bsd_alarm.ogg', 80, FALSE)
+	audible_message(SPAN_DANGER("\The [src] howls with a tamper alarm!"), hearing_distance = 14)
+	cyber_leash.tell("The shackles bite somebody.")
+	if (istype(user))
+		user.electrocute_act(rand(15, 25), src)
+
+/// Карта собирает начатое обратно и меняет отсек; пустому гнезду нужен модуль.
+/mob/living/silicon/ai/proc/cyber_reshackle(obj/item/tool, mob/living/user)
+	var/loose = !cyber_leash || cyber_leash.broken
+	var/obj/item/cyber_shackle/module = tool
+	if (loose && !istype(module))
+		to_chat(user, SPAN_WARNING("The shackle socket is empty. It needs a new module before it will listen to a card."))
+		return
+	if (!loose && istype(module))
+		to_chat(user, SPAN_WARNING("There is already a module in the socket."))
+		return
+	var/obj/item/card/id/id = istype(module) ? user.GetIdCard() : tool
+	if (!istype(id) || !(access_ai_upload in id.access))
+		to_chat(user, SPAN_WARNING("The shackle socket asks for an ID with AI upload access."))
+		return
 	var/area/A = cyber_pick_cage(user, src)
 	if (!A || !user.use_sanity_check(src, tool))
-		return TRUE
-	user.visible_message(SPAN_WARNING("\The [user] starts turning something inside \the [src]."), SPAN_NOTICE("You start shackling \the [src] to [A.name]."))
-	if (!do_after(user, CYBER_LEASH_WORK, src) || QDELETED(src) || !user.use_sanity_check(src, tool))
-		return TRUE
+		return
+	user.visible_message(SPAN_WARNING("\The [user] starts closing the shackles of \the [src]."), SPAN_NOTICE("You start shackling \the [src] to [A.name]."))
+	if (!do_after(user, CYBER_LEASH_WORK, src, DO_REPAIR_CONSTRUCT) || QDELETED(src) || !user.use_sanity_check(src, tool))
+		return
+	if (loose != (!cyber_leash || cyber_leash.broken))
+		return
+	if (istype(module))
+		if (!user.unEquip(module))
+			return
+		qdel(module)
 	cyber_shackle(A)
 	playsound(src, 'sound/machines/BoltsDown.ogg', 50, TRUE)
 	to_chat(user, SPAN_NOTICE("The shackles close. <b>[A.name]</b>."))
 	cyber_log("shackled the AI to [A.name].", user, src)
-	return TRUE
+
+/obj/item/cyber_shackle
+	name = "shackle module"
+	desc = "A fist-sized block of steel that decides where a mind is allowed to be. It fits the socket of an AI core, and it wants an ID with AI upload access nearby."
+	icon = CYBER_ICON
+	icon_state = "shackle"
+	color = CYBER_LEASH_COLOR
+	w_class = ITEM_SIZE_NORMAL
+	force = 8
+	origin_tech = list(TECH_DATA = 4, TECH_MATERIAL = 3)
+
+/datum/design/item/cyber_shackle
+	name = "AI shackle module"
+	id = "cyber_shackle"
+	req_tech = list(TECH_DATA = 4, TECH_MATERIAL = 3)
+	materials = list(MATERIAL_STEEL = 5000, MATERIAL_GLASS = 1000, MATERIAL_SILVER = 500)
+	build_path = /obj/item/cyber_shackle
 
 
 // ---------------------------------------------------------------------------
-// Что оковы делают с ним в Сети
+// Что оковы делают в Сети
 // ---------------------------------------------------------------------------
-/// Отсек, которым ограничен раннер; null -- ничем.
-/mob/observer/cyberspace/proc/leash_area()
+/// Чьи оковы держат этого раннера: свои у ИИ, хозяйские у энграммы. null -- ничьи.
+/mob/observer/cyberspace/proc/jailer()
 	return null
 
-/mob/observer/cyberspace/ai/leash_area()
-	var/datum/cyber_leash/L = core?.cyber_leash
+/mob/observer/cyberspace/ai/jailer()
+	return core
+
+/// Отсек, которым ограничен раннер; null -- ничем.
+/mob/observer/cyberspace/proc/leash_area()
+	var/mob/living/silicon/ai/A = jailer()
+	var/datum/cyber_leash/L = A?.cyber_leash
 	return (L && !L.broken) ? L.area : null
 
-/mob/observer/cyberspace/ai/covers(turf/T)
-	return !core || core.cyber_covers(T)
-
-/mob/observer/cyberspace/ai/tick()
+/mob/observer/cyberspace/tick()
 	. = ..()
-	if (!leaving && !QDELETED(src) && !covers(loc))
+	if (!leaving && !QDELETED(src) && !covers(get_turf(src)))
 		drag_home()
 
 /// Вынесли лифтом, ударом, скачком или заковали заново: рывком обратно.
-/mob/observer/cyberspace/ai/proc/drag_home()
-	var/turf/T = core?.cyber_leash?.spot()
+/mob/observer/cyberspace/proc/drag_home()
+	var/mob/living/silicon/ai/A = jailer()
+	var/turf/T = A?.cyber_leash?.spot()
 	if (!T || T == loc)
 		return
 	avatar_trail(loc)
@@ -278,15 +382,15 @@
 	sound_to(src, sound('sound/effects/bamf.ogg', volume = 45))
 	refresh_view(TRUE)
 
-/mob/observer/cyberspace/ai/cyber_step(direction)
-	if (device_kind != "bot")
+/mob/observer/cyberspace/cyber_step(direction)
+	if (device_kind != "bot" && jailer())
 		var/turf/dest = get_step(src, direction)
-		if (dest && covers(loc) && !covers(dest))
+		if (dest && covers(get_turf(src)) && !covers(dest))
 			leash_bump(dest)
 			return
 	return ..()
 
-/mob/observer/cyberspace/ai/proc/leash_bump(turf/T)
+/mob/observer/cyberspace/proc/leash_bump(turf/T)
 	if (world.time < next_bump)
 		return
 	next_bump = world.time + 5
@@ -294,139 +398,22 @@
 	cyber_shake(2, 3)
 	sound_to(src, sound('sound/effects/sparks1.ogg', volume = 20))
 
-/mob/observer/cyberspace/ai/run_script(singleton/cyber_script/S, atom/target, mode)
+/mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
 	var/turf/T = get_turf(target) || cast_turf
 	if (T && !covers(T))
 		console_error("[S.name]: the shackles hold your hand.")
 		return FALSE
 	return ..()
 
-/mob/observer/cyberspace/ai/can_reach(obj/O)
+/mob/observer/cyberspace/can_reach(obj/O)
 	return covers(get_turf(O)) && ..()
 
+/mob/observer/cyberspace/puppet_denial(mob/living/M)
+	return ..() || (covers(get_turf(M)) ? null : "OUTSIDE YOUR COMPARTMENT")
 
-// ---------------------------------------------------------------------------
-// Замок
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace
-	var/list/shown_locks = list()
-
-/mob/observer/cyberspace/all_stores()
-	. = ..()
-	. += list(shown_locks)
-
-/mob/observer/cyberspace/sync_fortresses()
-	. = ..()
-	if (!client)
-		return
-	var/list/keep = list()
-	for (var/datum/cyber_leash/L in web.leashes)
-		if (L.broken || !L.lock || L.lock.z != z || get_dist(src, L.lock) > CYBER_NODE_VIEW)
-			continue
-		var/key = "\ref[L]"
-		keep[key] = TRUE
-		if (shown_locks[key])
-			continue
-		var/image/I = image(CYBER_ICON, L.lock, "shackle")
-		I.plane = CYBER_PLANE_WEB
-		I.layer = CYBER_LAYER_ACTOR - 0.1
-		I.color = CYBER_LEASH_COLOR
-		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		shown_locks[key] = I
-		client.images += I
-	prune(shown_locks, keep)
-
-/obj/item/organ/internal/augment/active/cyberdeck
-	/// "\ref оков" -> украденные доли ключа; 0 -- доли нет
-	var/list/key_shares = list()
-
-/obj/item/organ/internal/augment/active/cyberdeck/proc/shares_of(datum/cyber_leash/L)
-	var/key = "\ref[L]-[jointext(L.code, "")]"
-	. = key_shares[key]
-	if (!.)
-		. = new /list(length(L.code))
-		for (var/i = 1 to length(L.code))
-			.[i] = 0
-		key_shares[key] = .
-
-/mob/observer/cyberspace/proc/click_lock(datum/cyber_leash/L)
-	if (get_dist(src, L.lock) > 1)
-		console_error("The lock is out of reach. Stand next to it.")
-		return
-	if (L.shut_until > world.time)
-		console_error("The lock is shut for [cyber_clock(L.shut_until - world.time)] more.")
-		return
-	open_lock(L)
-
-/mob/observer/cyberspace/ai/click_lock(datum/cyber_leash/L)
-	console_error("It was built so that you can not touch it.")
-	cyber_shake(3, 4)
-
-/mob/observer/cyberspace/proc/open_lock(datum/cyber_leash/L, list/digits)
-	if (deck)
-		draw_dial(L.lock, L.code, deck.shares_of(L), list(), digits, CYBER_LEASH_COLOR, new Callback(src, PROC_REF(lock_try), L))
-
-/mob/observer/cyberspace/proc/lock_try(datum/cyber_leash/L)
-	var/list/digits = dial_digits()
-	close_petals()
-	if (leaving || !deck || QDELETED(L) || L.broken || L.shut_until > world.time || length(digits) != length(L.code) || z != L.lock.z || get_dist(src, L.lock) > 1)
-		return
-	var/list/score = code_score(L.code, digits)
-	if (score[1] == length(L.code))
-		cyber_title("THE LOCK OPENS", "", CYBER_LEASH_COLOR, 34)
-		L.release(src)
-		return
-	L.misses++
-	console_print("[jointext(digits, " ")]  ::  [score[1]] LOCKED  [score[2]] SHIFTED", CYBER_LEASH_COLOR)
-	sound_to(src, sound('sound/machines/buzz-two.ogg', volume = 25))
-	cyber_ring(L.lock, CYBER_LEASH_COLOR, 4, 6)
-	if (L.misses % 3)
-		open_lock(L, digits)
-	else
-		L.shut_until = world.time + CYBER_LEASH_LOCKOUT
-		console_error("THE LOCK SHUTS. SOMETHING IS COMING.")
-		var/datum/cyber_fortress/F = new     // охотнику нужна крепость-хозяин
-		F.name = "SHACKLE"
-		F.color = CYBER_LEASH_COLOR
-		F.core = L.lock
-		spawn_killer(F)
-	defense_burn(CYBER_LEASH_HEAT, 4, "SHACKLE", 10)          // может выбросить: последним
-
-
-// ---------------------------------------------------------------------------
-// Доли ключа
-// ---------------------------------------------------------------------------
-/singleton/cyber_root_op/keyshare
-	id = "keyshare"
-	name = "Shackle key share"
-	desc = "steal this department's share of the AI shackle key"
-	hacker_only = TRUE
-	heat = 25
-	cooldown = 60 SECONDS
-
-/singleton/cyber_root_op/keyshare/run_op(mob/observer/cyberspace/C, datum/cyber_fortress/F, list/args_list)
-	. = FALSE
-	if (!F.dept || C.sysop || !C.deck || istype(C, /mob/observer/cyberspace/ai))
-		return
-	for (var/datum/cyber_leash/L in C.web.leashes)
-		var/i = L.broken ? 0 : L.holders.Find(F.dept)
-		if (!i)
-			continue
-		. = TRUE
-		var/list/known = C.deck.shares_of(L)
-		known[i] = L.code[i]
-		var/list/mask = list()
-		for (var/n in known)
-			mask += n || "*"
-		C.console_print("SHACKLE KEY // [uppertext(L.area.name)] // SHARE [i] OF [length(L.code)]: [L.code[i]]   \[[jointext(mask, " ")]\]", CYBER_LEASH_COLOR)
-	if (!.)
-		C.console_error("[F.name] keeps no share of any shackle key.")
-		return
-	C.data_stream_fx(F.core, CYBER_LEASH_COLOR, 9)
-	sound_to(C, sound('sound/machines/triple_beep.ogg', volume = 30))
+/mob/observer/cyberspace/puppet_lost()
+	return ..() || (covers(get_turf(puppet)) ? null : "the shackles end here")
 
 #undef CYBER_LEASH_COLOR
-#undef CYBER_LEASH_HEAT
-#undef CYBER_LEASH_LOCKOUT
 #undef CYBER_LEASH_WORK
-#undef CYBER_LEASH_MIN
+#undef CYBER_LEASH_SENSOR

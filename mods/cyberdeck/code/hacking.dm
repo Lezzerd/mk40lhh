@@ -319,6 +319,9 @@
 
 /singleton/cyber_implant_act/shutdown/act(mob/observer/cyberspace/user, mob/living/carbon/human/H, obj/item/organ/O)
 	var/time = O.cyber_shutdown()
+	if (!time)
+		user.console_error("[uppertext(O.cyber_place())]: no response. Somebody has rewritten it, and it does not listen to anyone.")
+		return
 	user.console_print("[uppertext(O.cyber_place())]: OFFLINE for [round(time / 10)]s.", CYBER_COLOR_LINKED)
 	user.cyber_sparks_hud_flash()
 
@@ -351,6 +354,8 @@
 
 /// Выключить. limit -- вместо обычного срока. Возвращает, на сколько.
 /obj/item/organ/proc/cyber_shutdown(limit)
+	if (cyber_shielded())
+		return 0
 	var/time = limit || cyber_off_time
 	if (cyber_oc)
 		time *= 1.5
@@ -370,7 +375,7 @@
 
 /obj/item/organ/external/cyber_shutdown()
 	. = ..()
-	if (!owner)
+	if (!. || !owner)
 		return
 	switch (organ_tag)
 		if (BP_L_ARM, BP_R_ARM, BP_L_HAND, BP_R_HAND)
@@ -380,16 +385,18 @@
 
 /obj/item/organ/internal/augment/active/item/cyber_shutdown()
 	. = ..()
-	if (owner)
+	if (. && owner)
 		retract()
 
 /obj/item/organ/internal/augment/active/hud/cyber_shutdown()
 	. = ..()
-	active = FALSE
+	if (.)
+		active = FALSE
 
 /obj/item/organ/internal/augment/active/leukocyte_breeder/cyber_shutdown()
 	. = ..()
-	active = FALSE
+	if (.)
+		active = FALSE
 
 #undef CYBER_BODY_HEAT
 #undef CYBER_BODY_PAGE

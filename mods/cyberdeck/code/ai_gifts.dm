@@ -16,8 +16,8 @@
 //              CENSUS      список: у кого есть железо в теле и в каком он отсеке;
 //              SKILL       образ навыка на диск, вставленный в компьютер (дальше -- chipburn). Чип с
 //                          таким образом поднимает навык до предела, а не до «тренированного»;
-//   стол реконфигурации  DIGITIZE  снять копию с человека на столе (digitize.dm);
-//              OVERRIDE    записать оверрайд на диск, который стоит в столе (overrides.dm);
+//   стол реконфигурации  IMPRINT   снять нейронный слепок с человека на столе (engram.dm);
+//              TUNE        окно стола: своя настройка каждого импланта (ai_tuning.dm);
 //   человек    PASS        пять минут перед ним открываются все шлюзы; повторно -- отобрать;
 //              MEND        импланты, протезы и лёд целы;
 //              PULSE       запустить вставшее сердце;
@@ -67,7 +67,7 @@
  * door   opens for anybody           console  letter, census, skill
  * APC    power, speed, free goods    air      a whole room of it
  * people passage, repairs, a pulse   runners  cold
- * reconfiguration table              a second life, or an override
+ * reconfiguration table              an imprint, or fine tuning
  * Name your price first. They forget afterwards.
  */
 give(them, what_they_want); wait(what_you_want);"}

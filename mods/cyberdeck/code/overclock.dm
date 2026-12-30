@@ -205,20 +205,6 @@
 		O.onInstall()
 
 
-/singleton/cyber_overclock/hand
-	name = "Tendon overdrive"
-	desc = "your bare hands strike 15% more often; both hands add up"
-
-/singleton/cyber_overclock/hand/fits(obj/item/organ/O)
-	return isorgan(O) && (O.organ_tag in list(BP_L_HAND, BP_R_HAND))
-
-/singleton/cyber_overclock/foot
-	name = "Magnetic soles"
-	desc = "you never slip; with both feet you land from any height unharmed"
-
-/singleton/cyber_overclock/foot/fits(obj/item/organ/O)
-	return isorgan(O) && (O.organ_tag in list(BP_L_FOOT, BP_R_FOOT))
-
 /singleton/cyber_overclock/stomach
 	name = "Forced digestion"
 	desc = "whatever you swallow works twice as fast"
@@ -433,24 +419,6 @@
 	. = ..()
 	if (istype(user) && user.cyber_oc_parts && !istype(src, /datum/unarmed_attack/bite))
 		. += 3 * user.oc_count(/singleton/cyber_overclock/arm)
-
-/mob/living/carbon/human/setClickCooldown(timeout)
-	if (cyber_oc_parts && a_intent == I_HURT && !get_active_hand())
-		timeout *= 0.85 ** oc_count(/singleton/cyber_overclock/hand)
-	return ..(timeout)
-
-/mob/living/carbon/human/slip(slipped_on, stun_duration = 8)
-	if (cyber_oc_parts && oc_count(/singleton/cyber_overclock/foot))
-		return FALSE
-	return ..()
-
-/mob/living/carbon/human/handle_fall_effect(turf/landing)
-	if (cyber_oc_parts && !lying && oc_count(/singleton/cyber_overclock/foot) >= 2)
-		visible_message(SPAN_WARNING("\The [src] slams down on both feet, sparks flying, and straightens up."), SPAN_NOTICE("Your feet take the whole impact."))
-		playsound(landing, 'sound/effects/bamf.ogg', 50, TRUE)
-		cyber_sparks(src, 3)
-		return
-	return ..()
 
 /obj/item/organ/internal/stomach/metabolize()
 	..()

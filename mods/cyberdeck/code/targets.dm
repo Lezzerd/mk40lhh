@@ -71,9 +71,6 @@
 	for (var/mob/observer/cyberspace/R in web.runners)
 		if (R != src && !R.leaving && get_turf(R) == T && length(menu_scripts(R)))
 			. += list(list("runner", R))
-	for (var/datum/cyber_leash/L in web.leashes)
-		if (L.lock == T && !L.broken)
-			. += list(list("lock", L))
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core == T)
 			. += list(list("core", F))
@@ -105,7 +102,7 @@
 	if (!length(found))
 		return FALSE
 	if (length(found) == 1)
-		if (!(found[1][1] in list("runner", "contact", "lock", "script")))
+		if (!(found[1][1] in list("runner", "contact", "script")))
 			return FALSE                 // дальше щелчок разберут обычные обработчики
 		if (found[1][1] != "script")
 			pick_target(T, mods, found[1])
@@ -140,9 +137,6 @@
 				text = (entry[1] == "runner") ? "runner" : copytext(who.name, 1, 16)
 				state = "petal_chip"
 				col = CYBER_COLOR_AUGMENTED
-			if ("lock")
-				text = "shackle"
-				state = "act_lock"
 			if ("script")
 				var/singleton/cyber_script/S = entry[2]
 				text = S.name
@@ -206,8 +200,6 @@
 			var/mob/who = entry[2]
 			if (!QDELETED(who) && !mods["shift"])
 				click_someone(who)
-		if ("lock")
-			click_lock(entry[2])
 		if ("script")
 			use_on(entry[2], T)
 		if ("core")

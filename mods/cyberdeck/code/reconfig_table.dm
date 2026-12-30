@@ -5,7 +5,9 @@
 //     нейропорта или сервисным, который лежит у стола.
 //  3. В окне: состояние имплантов и льда, запись льда с дискеты, перезапуск.
 //  4. Разгон открывается, только пока в столе стоит диск точной настройки (/obj/item/cyber_tuning_disk).
-//     В игре его нет, выдаёт администрация. Оверрайды, которые пишет ИИ, -- в overrides.dm. Вернуть заводской режим можно и без него.
+//     В игре его нет, выдаёт администрация. Вернуть заводской режим можно и без него.
+// Когда столом управляет ИИ, у имплантов появляются свои настройки -- ai_tuning.dm.
+// Протезы кистей и стоп стол не показывает, а импланты внутри них -- показывает.
 // Железо, которое нельзя разогнать, стол не показывает, пока оно не выключено (тогда его надо запустить).
 // Дискеты вставляются в стол (щелчок дискетой) и не расходуются.
 // ---------------------------------------------------------------------------
@@ -67,7 +69,7 @@
 	. = ..()
 	to_chat(user, SPAN_NOTICE("[length(disks)] of [CYBER_TABLE_DISKS] disk slots are taken. It is operated with a datajack."))
 	if (tuner)
-		to_chat(user, SPAN_WARNING(tuner.service ? "A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off." : "A blackened disk glows red in the service slot."))
+		to_chat(user, SPAN_WARNING("A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off."))
 
 /obj/machinery/optable/cyber_reconfig/use_tool(obj/item/tool, mob/living/user, list/click_params)
 	if (istype(tool, /obj/item/cyber_tuning_disk))
@@ -125,6 +127,9 @@
 /// Железо пациента, которое видит стол. Скрытые от сканеров импланты он тоже не видит.
 /obj/machinery/optable/cyber_reconfig/proc/patient_parts(mob/living/carbon/human/P)
 	. = P.cyber_hardware()
+	for (var/obj/item/organ/external/E in .)
+		if (E.organ_tag in list(BP_L_HAND, BP_R_HAND, BP_L_FOOT, BP_R_FOOT))
+			. -= E
 	for (var/obj/item/organ/internal/augment/A in .)
 		if (!(A.augment_flags & AUGMENT_SCANNABLE))
 			. -= A
@@ -137,12 +142,10 @@
 
 /obj/machinery/optable/cyber_reconfig/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1, datum/topic_state/state = GLOB.default_state)
 	var/list/data = list()
-	data["jacked"] = jack_of(user) ? TRUE : FALSE
+	data["remote"] = remote_ai(user) ? TRUE : FALSE
+	data["jacked"] = (jack_of(user) || data["remote"]) ? TRUE : FALSE
 	data["busy"] = busy
-	data["tuning"] = tuner?.service ? TRUE : FALSE
-	var/singleton/cyber_override/written = tuner?.overwrite ? GET_SINGLETON(tuner.overwrite) : null
-	data["tuner"] = tuner ? tuner.name : null
-	data["override"] = written ? "[written.name]: [written.desc]" : null
+	data["tuning"] = tuner ? TRUE : FALSE
 	var/list/slots = list()
 	for (var/i = 1 to length(disks))
 		var/obj/item/cyber_ice_disk/D = disks[i]
@@ -154,7 +157,8 @@
 		var/list/rows = list()
 		for (var/obj/item/organ/O in patient_parts(P))
 			var/singleton/cyber_overclock/oc = O.cyber_oc || O.overclock_profile()
-			if (!oc && !O.cyber_off())
+			var/singleton/cyber_tuning/tune = O.cyber_tune || O.tuning_profile()
+			if (!oc && !O.cyber_off() && !O.cyber_tune && !(data["remote"] && tune))
 				continue
 			rows += list(list(
 				"ref" = "\ref[O]",
@@ -163,21 +167,21 @@
 				"off" = O.cyber_off(),
 				"oc" = O.cyber_oc ? TRUE : FALSE,
 				"profile" = oc ? oc.name : null,
-				"gain" = oc ? oc.desc : null
+				"gain" = oc ? oc.desc : null,
+				"tuned" = O.cyber_tune ? TRUE : FALSE,
+				"tune" = tune ? tune.name : null,
+				"tune_desc" = tune ? tune.desc : null
 			))
 		data["parts"] = rows
+		data["tunes"] = length(P.cyber_tuned)
 		data["load"] = length(P.cyber_oc_parts)
-		var/list/taken = list()
-		for (var/singleton/cyber_override/S in P.cyber_overrides)
-			taken += list(list("id" = "[S.type]", "name" = S.name, "desc" = S.desc))
-		data["overrides"] = taken
 		data["ice"] = P.cyber_ice ? P.cyber_ice.name : null
 		data["ice_max"] = P.cyber_ice ? P.cyber_ice.layers : 0
 		data["ice_left"] = ceil(P.body_ice_left())
 
 	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
 	if (!ui)
-		ui = new(user, src, ui_key, "mods-cyber_reconfig.tmpl", name, 720, 600, state = state)
+		ui = new(user, src, ui_key, "mods-cyber_reconfig.tmpl", name, 860, 600, state = state)
 		ui.set_initial_data(data)
 		ui.open()
 		ui.set_auto_update(1)
@@ -189,20 +193,20 @@
 	return max_damage ? clamp(round(100 * (1 - get_damage() / max_damage)), 0, 100) : 100
 
 /obj/machinery/optable/cyber_reconfig/OnTopic(mob/user, list/href_list)
-	if (!jack_of(user) || inoperable())
+	if ((!jack_of(user) && !remote_ai(user)) || inoperable())
 		return TOPIC_REFRESH
 	var/act = href_list["act"]
 	if (act == "eject")
 		var/obj/item/cyber_ice_disk/D = disk_in(href_list["slot"])
 		if (D)
 			disks -= D
-			user.put_in_hands(D)
+			hand_out(D, user)
 		return TOPIC_REFRESH
 	if (busy)
 		return TOPIC_HANDLED
 	if (act == "eject_tuner")
 		if (tuner)
-			user.put_in_hands(tuner)
+			hand_out(tuner, user)
 			tuner = null
 		return TOPIC_REFRESH
 	var/mob/living/carbon/human/P = patient()
@@ -213,27 +217,43 @@
 			invoke_async(src, PROC_REF(service_ice), user, P, act == "write" ? disk_in(href_list["slot"]) : null, act == "wipe")
 		if ("overclock", "stock", "boot")
 			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
-			if (O && (tuner?.service || act != "overclock"))
+			if (O && (tuner || act != "overclock"))
 				invoke_async(src, PROC_REF(service_part), user, P, O, act)
+		if ("tune", "untune")
+			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
+			if (O)
+				invoke_async(src, PROC_REF(service_tuning), user, P, O, act == "tune")
 	return TOPIC_REFRESH
 
 /obj/machinery/optable/cyber_reconfig/proc/disk_in(slot)
 	slot = text2num(slot)
 	return (isnum(slot) && slot == round(slot) && slot >= 1 && slot <= length(disks)) ? disks[slot] : null
 
+/// ИИ дискету взять нечем: она выпадает рядом.
+/obj/machinery/optable/cyber_reconfig/proc/hand_out(obj/item/I, mob/user)
+	if (isliving(user))
+		user.put_in_hands(I)
+	else
+		I.dropInto(loc)
+
 /// Подождать, не выпуская кабель и пациента.
-/obj/machinery/optable/cyber_reconfig/proc/work(mob/living/user, mob/living/carbon/human/P, time)
+/obj/machinery/optable/cyber_reconfig/proc/work(mob/user, mob/living/carbon/human/P, time)
 	busy = TRUE
 	playsound(src, 'sound/machines/quiet_double_beep.ogg', 30, TRUE)
+	var/mob/observer/cyberspace/ai/A = remote_ai(user)
+	if (A)
+		. = remote_work(A, P, time)
+		busy = FALSE
+		return
 	. = do_after(user, time, src, DO_PUBLIC_UNIQUE)
 	busy = FALSE
 	return . && !QDELETED(src) && !inoperable() && jack_of(user) && patient() == P
 
-/obj/machinery/optable/cyber_reconfig/proc/service_ice(mob/living/user, mob/living/carbon/human/P, obj/item/cyber_ice_disk/D, wipe)
+/obj/machinery/optable/cyber_reconfig/proc/service_ice(mob/user, mob/living/carbon/human/P, obj/item/cyber_ice_disk/D, wipe)
 	if (!D && !wipe)
 		return
-	if (D && (length(P.cyber_oc_parts) || length(P.cyber_overrides) || length(P.cyber_overrides)))
-		to_chat(user, SPAN_WARNING("ICE will not hold on hardware like this. Restore the limiters and strip the overrides first."))
+	if (D && length(P.cyber_oc_parts))
+		to_chat(user, SPAN_WARNING("ICE will not hold on overclocked hardware. Restore the limiters first."))
 		return
 	if (!work(user, P, CYBER_TABLE_WRITE) || (D && (length(P.cyber_oc_parts) || !(D in disks))))
 		return
@@ -243,10 +263,10 @@
 	to_chat(user, SPAN_NOTICE(D ? "[D.ice.name] written." : "ICE wiped."))
 	SSnano.update_uis(src)
 
-/obj/machinery/optable/cyber_reconfig/proc/service_part(mob/living/user, mob/living/carbon/human/P, obj/item/organ/O, act)
+/obj/machinery/optable/cyber_reconfig/proc/service_part(mob/user, mob/living/carbon/human/P, obj/item/organ/O, act)
 	if (!work(user, P, act == "boot" ? CYBER_TABLE_BOOT : CYBER_TABLE_TUNE) || QDELETED(O) || O.owner != P)
 		return
-	if (act == "overclock" && !tuner?.service)
+	if (act == "overclock" && !tuner)
 		to_chat(user, SPAN_WARNING("The table has dropped out of service mode."))
 		return
 	switch (act)

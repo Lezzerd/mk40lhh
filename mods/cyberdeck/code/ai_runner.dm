@@ -166,7 +166,7 @@
 	if (cyber_reboot_until > world.time)
 		return "LATTICE BURNT. Rebuilding: [cyber_clock(cyber_reboot_until - world.time)]."
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (!web.ntnet_on(cyber_leash?.lock && !cyber_leash.broken ? cyber_leash.lock.z : z))
+	if (!web.ntnet_on(cyber_leash?.den && !cyber_leash.broken ? cyber_leash.den.z : z))
 		return "NO CARRIER. There is no NTNet around the core."
 
 /// Вернуться в Сеть. Не вышло -- пробуем снова, пока игрок сидит в ядре.
@@ -394,7 +394,7 @@
 		if (QDELETED(old) || old.leaving)
 			dreaded -= old
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (R == src || R.leaving || !R.client || R.web_suspended || R.z != z || istype(R, type))
+		if (R == src || R.leaving || !R.client || R.web_suspended || R.z != z || istype(R, type) || R.jailer() == core)
 			continue
 		var/d = get_dist(R, src)
 		if (d > CYBER_AI_DREAD || !R.visible[loc] || dreaded[R] > world.time)

@@ -268,7 +268,7 @@ broadcast(BOTS, "NOW");"}
 		visible_message(SPAN_NOTICE("\The [src] shudders and goes back to its work."))
 
 /mob/living/bot/proc/cyber_prey_ok(mob/living/M)
-	return M && !QDELETED(M) && M.stat != DEAD && M.z == z && !istype(M, /mob/living/bot) && !istype(M, /mob/living/silicon/ai) && !cyber_unseen(M) && get_dist(src, M) <= CYBER_WAR_RANGE + 4
+	return M && !QDELETED(M) && M.stat != DEAD && M.z == z && !istype(M, /mob/living/bot) && !istype(M, /mob/living/silicon/ai) && get_dist(src, M) <= CYBER_WAR_RANGE + 4
 
 /mob/living/bot/proc/cyber_war_step()
 	if (QDELETED(src) || stat)
@@ -285,6 +285,8 @@ broadcast(BOTS, "NOW");"}
 	if (!cyber_prey)
 		if (prob(40))
 			step_rand(src)
+		return
+	if (cyber_shoot(cyber_prey))
 		return
 	if (!Adjacent(cyber_prey))
 		step_to(src, cyber_prey, 1)

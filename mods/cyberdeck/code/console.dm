@@ -328,7 +328,7 @@
 		console_error("The deck is overheating. Wait for it to cool.")
 		return FALSE
 	deck.heat += S.heat
-	cooldowns["[S.type]"] = world.time + S.cooldown
+	cooldowns["[S.type]"] = world.time + S.cooldown * (deck.tuning_works(/singleton/cyber_tuning/deck) ? 0.7 : 1)
 	S.use(src, target, mode)
 	refresh_cyber_hud()
 	return TRUE
