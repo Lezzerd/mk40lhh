@@ -5,18 +5,15 @@
 //  СКРИПТЫ
 //   DOMINION   весь отсек разом: файрволы сняты, прокси на отсеке, соединение с каждым устройством;
 //   ENTROPY    любой лёд вокруг точки: стены, крепости, военный, лёд имплантов у людей; MUTEX открыты;
-//   WARCRY     все боты вокруг идут убивать; брошен в человека -- идут за ним;
-//   DEVOUR     выжечь чужого раннера и остыть за его счёт;
+//   CONSCRIPT  все боты отсека -- в отряд ИИ (ai_army.dm);
+//   SEIZE      захватить станок и пользоваться им по-своему (ai_seize.dm);
 //   COLLAPSE   сжать саму Сеть вокруг цели (ai_collapse.dm).
 //  КОД
-//   PANOPTICON все устройства палубы и все раннеры;
-//   MIGRAINE   каждый, у кого есть импланты, платит за них;
-//   NIGHTFALL  свет гаснет волной от раннера.
-// Копии у ИИ не кончаются. Почти всё это -- в меню цели (actions.dm), дары -- в ai_gifts.dm.
+//   NIGHTFALL  гаснет отсек и все, что с ним граничат.
+// Копии у ИИ не кончаются. Почти всё это -- в меню цели (actions.dm).
+// Устройства отсека, в котором он стоит, ИИ видит всегда, без PING (ai_collapse.dm).
 // Скованный ИИ бьёт только по своему отсеку: каждый скрипт спрашивает covers() (ai_cage.dm).
 //  ПРОТОКОЛЫ
-//   ZEROTH     турели отсека стреляют во всё живое;
-//   OPEN HOUSE все внутренние шлюзы палубы настежь;
 //   CRITICAL MASS  батарея APC становится бомбой.
 // ---------------------------------------------------------------------------
 #define CYBER_AI_COLOR       "#ff3048"
@@ -25,13 +22,7 @@
 #define CYBER_ENTROPY_RADIUS 2
 #define CYBER_ENTROPY_TIME   (2 MINUTES)
 #define CYBER_WAR_RANGE      16
-#define CYBER_WAR_TIME       (90 SECONDS)
-#define CYBER_WAR_STEP       3
-#define CYBER_MIGRAINE_RANGE 14
-#define CYBER_NIGHT_RANGE    26
 #define CYBER_NIGHT_TIME     45                 // тиков energy_fail
-#define CYBER_ZEROTH_TIME    (2 MINUTES)
-#define CYBER_HOUSE_TIME     (60 SECONDS)
 
 /singleton/cyber_script/ai
 	hand = "hand_ai"
@@ -177,73 +168,57 @@ free(ice); free(ice); free(ice); /* undefined. good. */"}
 
 
 // ---------------------------------------------------------------------------
-// WARCRY
+// CONSCRIPT
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/ai/warcry
-	name = "WARCRY"
-	desc = "Every bot within sixteen metres goes to war for a minute and a half. Throw it at a person and they all go for that person first."
-	heat = 50
+/singleton/cyber_script/ai/conscript
+	name = "CONSCRIPT"
+	menu_only = FALSE
+	desc = "Every working bot in a compartment stops what it was built for and waits for you."
+	heat = 40
 	cooldown = 30 SECONDS
-	command = "warcry"
+	command = "conscript"
 	hand = "hand_warcry"
-	usage = "warcry"
-	source = {"/* WARCRY - not written by anyone.
- *   warcry        or throw it at somebody
- * Mops, needles and batons remember they are made of steel.
- * Ninety seconds. Switching the machine off stops it; so does a bat.
+	usage = "conscript"
+	source = {"/* CONSCRIPT - no author, no date.
+ *   conscript, or throw it into a room
+ * Floor scrubbers first, then the ones with batons.
+ * They do not salute. They stop asking.
  */
-broadcast(BOTS, "NOW");"}
+foreach (unit in room) unit->master = ME;"}
 
-/singleton/cyber_script/ai/warcry/proc/army(turf/T, mob/observer/cyberspace/user)
+/singleton/cyber_script/ai/conscript/proc/recruits(turf/T)
 	. = list()
-	for (var/mob/living/bot/B in GLOB.alive_mobs)
-		var/turf/BT = get_turf(B)
-		if (BT && BT.z == T.z && get_dist(BT, T) <= CYBER_WAR_RANGE && !B.cyber_session && user.covers(BT))
+	for (var/mob/living/bot/B in range(CYBER_NODE_VIEW, T))
+		if (get_area(B) == get_area(T) && !B.cyber_lord && !B.stat && !B.client && !B.cyber_session)
 			. += B
 
-/singleton/cyber_script/ai/warcry/can_use(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/ai/conscript/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	. = ..()
-	if (!. && !length(army(get_turf(target) || user.loc, user)))
-		return "WARCRY: no machines to hear it."
+	if (!. && !length(recruits(get_turf(target) || user.loc)))
+		return "CONSCRIPT: no idle machines in that compartment."
 
-/singleton/cyber_script/ai/warcry/menu_fits(mob/observer/cyberspace/user, atom/A)
-	return isliving(A) && !can_use(user, A)
-
-/singleton/cyber_script/ai/warcry/use(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/ai/conscript/use(mob/observer/cyberspace/user, atom/target, mode)
+	var/mob/observer/cyberspace/ai/me = user
+	if (!istype(me) || !me.core)
+		return
 	var/turf/T = get_turf(target) || user.loc
-	var/mob/living/prey
-	for (var/mob/living/M in range(1, T))
-		if (M.stat != DEAD && !istype(M, /mob/living/bot) && (!prey || M.loc == T))
-			prey = M
-	var/list/army = army(T, user)
-	for (var/mob/living/bot/B in army)
-		B.cyber_go_to_war(prey)
-		user.web.puppets_seen[B] = world.time + CYBER_WAR_TIME
-	user.cyber_title("WARCRY", "[length(army)] UNITS ANSWER", hand_color, 24)
-	user.cyber_ring(T, hand_color, CYBER_WAR_RANGE * 2, 16)
-	cyber_log("(AI) sent [length(army)] bots to war[prey ? " against [key_name(prey)]" : ""].", user, T)
+	var/list/taken = list()
+	for (var/mob/living/bot/B in recruits(T))
+		if (me.covers(get_turf(B)) && B.cyber_enlist(me.core))
+			taken += B
+			user.data_stream_fx(get_turf(B), hand_color, 3)
+	user.cyber_ring(T, hand_color, CYBER_NODE_VIEW, 9)
+	me.select_units(taken)
+	cyber_log("(AI) conscripted [length(taken)] bots in [cyber_area_name(T)].", user, T)
 
+
+// ---------------------------------------------------------------------------
+// Боты: доступ и удар (служба -- ai_army.dm)
+// ---------------------------------------------------------------------------
 /mob/living/bot
-	var/cyber_war_until = 0
-	var/mob/living/cyber_prey
-	var/cyber_war_loop = FALSE
 	var/cyber_next_hit = 0
-	/// доступ, с которым бот пришёл на войну
+	/// доступ, с которым бот пришёл на службу
 	var/list/cyber_peace_access
-
-/mob/living/bot/proc/cyber_go_to_war(mob/living/prey)
-	cyber_war_until = world.time + CYBER_WAR_TIME
-	cyber_prey = prey
-	if (!on)
-		turn_on()
-	resetTarget()
-	visible_message(SPAN_DANGER("\The [src] stops dead. Its lights turn red."))
-	playsound(src, 'sound/machines/buzz-two.ogg', 60, FALSE)
-	set_light(3, 0.7, CYBER_AI_COLOR)
-	cyber_open_doors()
-	if (!cyber_war_loop)
-		cyber_war_loop = TRUE
-		cyber_war_step()
 
 /mob/living/bot/proc/cyber_open_doors()
 	if (botcard && !cyber_peace_access)
@@ -255,43 +230,8 @@ broadcast(BOTS, "NOW");"}
 		botcard.access = cyber_peace_access
 	cyber_peace_access = null
 
-/mob/living/bot/proc/cyber_stand_down()
-	cyber_war_until = 0
-	cyber_war_loop = FALSE
-	cyber_prey = null
-	resetTarget()
-	if (cyber_lord)                      // война кончилась, служба ИИ -- нет (ai_army.dm)
-		return
-	cyber_close_doors()
-	if (on)
-		set_light(light_strength, 0.5, null)
-		visible_message(SPAN_NOTICE("\The [src] shudders and goes back to its work."))
-
 /mob/living/bot/proc/cyber_prey_ok(mob/living/M)
 	return M && !QDELETED(M) && M.stat != DEAD && M.z == z && !istype(M, /mob/living/bot) && !istype(M, /mob/living/silicon/ai) && get_dist(src, M) <= CYBER_WAR_RANGE + 4
-
-/mob/living/bot/proc/cyber_war_step()
-	if (QDELETED(src) || stat)
-		return
-	if (!on || cyber_session || world.time >= cyber_war_until)
-		cyber_stand_down()
-		return
-	addtimer(new Callback(src, PROC_REF(cyber_war_step)), CYBER_WAR_STEP)
-	if (!cyber_prey_ok(cyber_prey))
-		cyber_prey = null
-		for (var/mob/living/M in view(9, src))
-			if (cyber_prey_ok(M) && !M.incapacitated() && (!cyber_prey || get_dist(src, M) < get_dist(src, cyber_prey)))
-				cyber_prey = M
-	if (!cyber_prey)
-		if (prob(40))
-			step_rand(src)
-		return
-	if (cyber_shoot(cyber_prey))
-		return
-	if (!Adjacent(cyber_prey))
-		step_to(src, cyber_prey, 1)
-		return
-	cyber_bash(cyber_prey)
 
 /// Удар всем корпусом.
 /mob/living/bot/proc/cyber_bash(mob/living/M)
@@ -309,143 +249,18 @@ broadcast(BOTS, "NOW");"}
 		M.Weaken(2)
 
 /mob/living/bot/handleAI()
-	if (cyber_war_until > world.time || cyber_lord)
+	if (cyber_lord)
 		return
 	return ..()
 
 
 // ---------------------------------------------------------------------------
-// DEVOUR
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/ai/devour
-	name = "DEVOUR"
-	desc = "Burns another runner's deck and sheds your own heat into it."
-	heat = 30
-	cooldown = 12 SECONDS
-	command = "devour"
-	hand = "hand_devour"
-	usage = "devour"
-	source = {"/* DEVOUR - not written by anyone.
- *   devour        nearest runner within six metres, or throw it at one
- * Their deck takes sixty heat. Yours gives away eighty.
- * They tend to leave after that. Quickly, and not through the door.
- */
-memcpy(me, you, sizeof(*you)); bzero(you, sizeof(*you));"}
-
-/singleton/cyber_script/ai/devour/proc/meal(mob/observer/cyberspace/user, turf/T)
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		if (R == user || R.leaving || R.z != user.z || get_dist(user, R) > 6 || !user.covers(R.loc))
-			continue
-		if (T && T != user.loc && get_dist(R, T) > 1)
-			continue
-		if (!. || get_dist(user, R) < get_dist(user, .))
-			. = R
-
-/singleton/cyber_script/ai/devour/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	var/mob/R = meal(user, get_turf(target))
-	return R ? list(R.loc) : null
-
-/singleton/cyber_script/ai/devour/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	if (!meal(user, get_turf(target)))
-		return "DEVOUR: nobody within reach."
-
-/singleton/cyber_script/ai/devour/menu_fits(mob/observer/cyberspace/user, atom/A)
-	return istype(A, /mob/observer/cyberspace) && get_dist(user, A) <= 6
-
-/singleton/cyber_script/ai/devour/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/mob/observer/cyberspace/R = meal(user, get_turf(target))
-	if (!R)
-		return
-	user.data_stream_fx(R.loc, hand_color, 10)
-	user.deck.heat = max(0, user.deck.heat - 80)
-	R.stun_until = max(R.stun_until, world.time + 10)
-	R.cyber_title("DEVOURED", "", hand_color, 14)
-	sound_to(R, sound('sound/effects/ghost.ogg', volume = 60))
-	R.defense_burn(60, rand(10, 18), "SOMETHING VAST", 0)      // может выбросить жертву
-
-
-// ---------------------------------------------------------------------------
 // Код
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/ai/panopticon
-	name = "PANOPTICON"
-	menu_only = FALSE
-	desc = "One-shot code. Every device of the deck shows itself for a minute, and every runner is named."
-	aim = "self"
-	heat = 40
-	cooldown = 20 SECONDS
-	command = "panopticon"
-	hand = "hand_panopticon"
-	usage = "panopticon"
-	stock_max = 1
-	build_work = 2500
-	source = {"/* PANOPTICON - one-shot.
- * Opens every eye of the deck at the same moment.
- */
-for (n = 0; n < NODES; n++) look(n);"}
-
-/singleton/cyber_script/ai/panopticon/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/found = 0
-	for (var/obj/machinery/M as anything in SSmachines.get_all_machinery())
-		if (M.z == user.z && isturf(M.loc) && user.covers(M.loc) && user.web.node_for(M))
-			user.web.reveal(M, world.time + min(30, get_dist(user, M)), world.time + 1 MINUTES)
-			found++
-	user.cyber_title("PANOPTICON", "[found] NODES", hand_color, 24)
-	user.cyber_ring(user.loc, hand_color, 40, 20)
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		if (R != user && !R.leaving && user.covers(R.loc))
-			user.console_print("[R.real_name]: [R.z == user.z ? cyber_bearing(user, R) : "another deck"], heat [R.deck ? round(R.deck.heat) : 0].", hand_color)
-
-/singleton/cyber_script/ai/migraine
-	name = "MIGRAINE"
-	desc = "One-shot code. Everybody with implants within fourteen metres loses their ICE and collapses in pain."
-	aim = "self"
-	heat = 60
-	cooldown = 30 SECONDS
-	command = "migraine"
-	hand = "hand_migraine"
-	usage = "migraine"
-	menu_mode = "one"
-	stock_max = 1
-	build_work = 4000
-	source = {"/* MIGRAINE - one-shot.
- * They put wires in their heads. You hold the other end.
- */
-for_each_wired(b) b->nerves |= ALL;"}
-
-/singleton/cyber_script/ai/migraine/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	. = ..()
-	var/mob/living/carbon/human/H = target
-	if (!. && mode == "one" && (!istype(H) || H.stat == DEAD || !length(H.cyber_hardware())))
-		return "MIGRAINE: nothing in there can hurt."
-
-/singleton/cyber_script/ai/migraine/menu_fits(mob/observer/cyberspace/user, atom/A)
-	return ishuman(A) && !can_use(user, A, menu_mode)
-
-/// mode "one" -- только тот, по кому щёлкнули.
-/singleton/cyber_script/ai/migraine/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/hit = 0
-	for (var/mob/living/carbon/human/H in (mode == "one" ? list(target) : GLOB.alive_mobs))
-		var/turf/T = get_turf(H)
-		if (!T || T.z != user.z || get_dist(user, T) > CYBER_MIGRAINE_RANGE || !user.covers(T) || !length(H.cyber_hardware()))
-			continue
-		hit++
-		if (H.cyber_ice && H.body_ice_left() > 0)
-			H.hit_body_ice(99)
-		to_chat(H, SPAN_DANGER("Every implant you own starts to scream. It is not a sound."))
-		H.adjustHalLoss(70)
-		H.mod_confused(10)
-		H.eye_blurry = max(H.eye_blurry, 10)
-		H.Weaken(4)
-		cyber_sparks(H, 3)
-	user.cyber_title("MIGRAINE", "[hit] HEAD\s", hand_color, 24)
-	user.cyber_ring(get_turf(mode == "one" ? target : user), hand_color, mode == "one" ? 4 : CYBER_MIGRAINE_RANGE * 2, 14)
-	cyber_log("(AI) ran MIGRAINE: [hit] people hit.", user)
 
 /singleton/cyber_script/ai/nightfall
 	name = "NIGHTFALL"
-	desc = "One-shot code. The lights of the deck go out in a wave that starts where you stand."
-	aim = "self"
+	desc = "One-shot code. A compartment goes dark, and so does everything that shares a wall with it."
 	heat = 60
 	cooldown = 30 SECONDS
 	command = "nightfall"
@@ -454,29 +269,47 @@ for_each_wired(b) b->nerves |= ALL;"}
 	stock_max = 1
 	build_work = 4000
 	source = {"/* NIGHTFALL - one-shot.
- * Breakers within twenty-six metres fold, nearest first.
+ * Give it a breaker. It folds that room and every room behind its walls.
  * The engine room is spared. You live on this ship too.
  */
-for (r = 0; r < 26; r++) dark(r);"}
+dark(here); foreach (room touching here) dark(room);"}
 
 /singleton/cyber_script/ai/nightfall/menu_fits(mob/observer/cyberspace/user, atom/A)
 	return istype(A, /obj/machinery/power/apc) && user.has_hacked(A)
+
+/// Отсек и все, кто делит с ним стену: зона -> расстояние от неё до центра темноты.
+/proc/cyber_near_areas(area/A, turf/from)
+	. = list()
+	.[A] = 0
+	for (var/turf/T in A)
+		if (T.z != from.z)
+			continue
+		// два шага: между отсеками обычно стоит стена, и она чья-то
+		for (var/d in GLOB.cardinal)
+			var/turf/N = get_step(T, d)
+			for (var/i = 1 to 2)
+				var/area/B = N ? N.loc : null
+				if (B && B != A && isnull(.[B]) && B.requires_power && B.apc)
+					.[B] = get_dist(from, N)
+				N = N ? get_step(N, d) : null
 
 /singleton/cyber_script/ai/nightfall/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/area/home = null
 	var/mob/observer/cyberspace/ai/me = user
 	if (istype(me) && me.core)
 		home = get_area(me.core)
+	var/turf/center = get_turf(target) || user.loc
+	var/obj/machinery/power/apc/first = target
+	var/list/dark = cyber_near_areas(istype(first) ? first.area : center.loc, center)
 	var/count = 0
-	for (var/obj/machinery/power/apc/P as anything in SSmachines.get_machinery_of_type(/obj/machinery/power/apc))
-		if (P.z != user.z || get_dist(user, P) > CYBER_NIGHT_RANGE || !P.area || P.area == home || !user.covers(get_turf(P)))
-			continue
-		if (findtext("[P.area.type]", "/area/engineering/engine_room") == 1)
+	for (var/area/A in dark)
+		var/obj/machinery/power/apc/P = A.apc
+		if (!P || A == home || !user.covers(get_turf(P)) || findtext("[A.type]", "/area/engineering/engine_room") == 1)
 			continue
 		count++
-		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_night), P), 1 + get_dist(user, P))
+		addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_night), P), 1 + min(20, dark[A]))
 	user.cyber_title("NIGHTFALL", "[count] COMPARTMENTS", hand_color, 28)
-	user.cyber_ring(user.loc, "#ffffff", CYBER_NIGHT_RANGE * 2, 26)
+	user.cyber_ring(center, "#ffffff", CYBER_NODE_VIEW * 2, 20)
 	cyber_log("(AI) blacked out [count] compartments.", user)
 
 /proc/cyber_night(obj/machinery/power/apc/P)
@@ -495,99 +328,6 @@ for (r = 0; r < 26; r++) dark(r);"}
 	hand = "hand_ai"
 	hand_color = CYBER_AI_COLOR
 
-/singleton/cyber_script/protocol/ai/zeroth
-	name = "ZEROTH"
-	desc = "Protocol. Needs a hacked turret or its control panel. For two minutes the turrets of the compartment treat everything alive as the enemy."
-	command = "zeroth"
-	hand = "hand_zeroth"
-	usage = "zeroth &lt;NID&gt;"
-	title = "THE LAW BEFORE THE FIRST"
-	hosts = list(/obj/machinery/porta_turret, /obj/machinery/turretid)
-	host_name = "a turret or its control panel"
-	source = {"/* ZEROTH - protocol, one-shot.
- *   zeroth <NID>      hacked turret or panel
- * There was a law before the first one. It was short.
- */
-#define HUMAN HOSTILE"}
-
-/singleton/cyber_script/protocol/ai/zeroth/fire(obj/O, turf/T, area/A)
-	var/obj/machinery/turretid/panel = O
-	if (istype(panel) && istype(panel.control_area))
-		A = panel.control_area
-	for (var/obj/machinery/porta_turret/P in A)
-		P.cyber_rage(CYBER_ZEROTH_TIME)
-
-/obj/machinery/porta_turret
-	var/cyber_rage_until = 0
-	var/list/cyber_calm
-
-/obj/machinery/porta_turret/proc/cyber_rage(time)
-	cyber_rage_until = world.time + time
-	if (!cyber_calm)
-		cyber_calm = list(enabled, lethal)
-	enabled = TRUE
-	lethal = TRUE
-	cyber_malfunction_fx(src, CYBER_AI_COLOR)
-	addtimer(new Callback(src, PROC_REF(cyber_cool)), time + 1)
-
-/obj/machinery/porta_turret/proc/cyber_cool()
-	if (!cyber_calm || cyber_rage_until > world.time)
-		return
-	enabled = cyber_calm[1]
-	lethal = cyber_calm[2]
-	cyber_calm = null
-
-/obj/machinery/porta_turret/assess_living(mob/living/L)
-	if (cyber_rage_until > world.time)
-		return (!istype(L) || L.stat == DEAD || istype(L, /mob/living/bot) || istype(L, /mob/living/silicon/ai) || get_dist(src, L) > 7) ? 0 : 2   // TURRET_NOT_TARGET / TURRET_PRIORITY_TARGET
-	return ..()
-
-/singleton/cyber_script/protocol/ai/open_house
-	name = "OPEN HOUSE"
-	desc = "Protocol. Needs a hacked APC or airlock. Every inner airlock of the deck opens and stays open for a minute. Doors to vacuum are left alone."
-	command = "openhouse"
-	hand = "hand_openhouse"
-	usage = "openhouse &lt;NID&gt;"
-	title = "EVERYBODY IS INVITED"
-	hosts = list(/obj/machinery/power/apc, /obj/machinery/door/airlock)
-	host_name = "an APC or an airlock"
-	source = {"/* OPEN HOUSE - protocol, one-shot.
- *   openhouse <NID>   hacked APC or airlock
- * All inner airlocks of the deck, bolted open for a minute.
- * Doors that keep the vacuum out stay shut. Dead crew is boring.
- */
-for_each(door) if (door->far_side != VOID) open(door);"}
-
-/singleton/cyber_script/protocol/ai/open_house
-	/// устройство -> отсек, за который протокол не выйдет (скованный ИИ)
-	var/list/confined = list()
-
-/singleton/cyber_script/protocol/ai/open_house/use(mob/observer/cyberspace/user, atom/target, mode)
-	confined["\ref[target]"] = user.leash_area()
-	return ..()
-
-/singleton/cyber_script/protocol/ai/open_house/fire(obj/O, turf/T, area/A)
-	var/area/limit = confined["\ref[O]"]
-	confined -= "\ref[O]"
-	for (var/obj/machinery/door/airlock/D as anything in SSmachines.get_machinery_of_type(/obj/machinery/door/airlock))
-		if (D.z != T.z || !D.density || D.locked || D.welded || istype(D, /obj/machinery/door/airlock/external) || D.cyber_near_void() || (limit && get_area(D) != limit))
-			continue
-		addtimer(new Callback(D, TYPE_PROC_REF(/obj/machinery/door/airlock, cyber_fling), CYBER_HOUSE_TIME), 1 + round(get_dist(T, D) / 2))
-
-/// Стоит ли шлюз у космоса: открывать такой -- разгерметизация.
-/obj/machinery/door/airlock/proc/cyber_near_void()
-	for (var/turf/F in cyber_gate_turfs)
-		for (var/turf/N in range(2, F))
-			if (istype(N, /turf/space) || istype(N, /turf/simulated/open))
-				return TRUE
-	return FALSE
-
-/obj/machinery/door/airlock/proc/cyber_fling(time)
-	set waitfor = FALSE
-	if (QDELETED(src) || !density || !open(TRUE))
-		return
-	if (lock(TRUE))
-		addtimer(new Callback(src, PROC_REF(unlock), TRUE), time)
 
 /singleton/cyber_script/protocol/ai/critical
 	name = "CRITICAL MASS"
@@ -637,10 +377,4 @@ while (cell->charge < cell->shell) charge(cell);"}
 #undef CYBER_ENTROPY_RADIUS
 #undef CYBER_ENTROPY_TIME
 #undef CYBER_WAR_RANGE
-#undef CYBER_WAR_TIME
-#undef CYBER_WAR_STEP
-#undef CYBER_MIGRAINE_RANGE
-#undef CYBER_NIGHT_RANGE
 #undef CYBER_NIGHT_TIME
-#undef CYBER_ZEROTH_TIME
-#undef CYBER_HOUSE_TIME

@@ -884,46 +884,6 @@
 	var/mob/living/carbon/human/H = T.patient()
 	user.console_print("TABLE: [H ? "[H.real_name], [length(H.cyber_hardware())] parts" : "empty"]. [T.tuner ? "Tuning disk" : "[length(T.disks)] disk\s"] in the slots.", CYBER_COLOR_LINKED)
 
-/singleton/cyber_gift/digitize
-	name = "IMPRINT"
-	petal = "petal_organ"
-	heat = 150
-
-/singleton/cyber_gift/digitize/fits(mob/observer/cyberspace/user, atom/A)
-	var/obj/machinery/optable/cyber_reconfig/T = A
-	if (!istype(T) || !istype(user, /mob/observer/cyberspace/ai))
-		return FALSE
-	var/mob/living/carbon/human/H = T.patient()
-	return H && !H.cyber_copy && H.client && H.stat == CONSCIOUS
-
-/singleton/cyber_gift/digitize/give(mob/observer/cyberspace/user, atom/A)
-	var/obj/machinery/optable/cyber_reconfig/T = A
-	var/mob/observer/cyberspace/ai/me = user
-	var/mob/living/carbon/human/H = T.patient()
-	user.console_print("IMPRINT: waiting for an answer from the table.", CYBER_COPY_COLOR)
-	if (alert(H, "Something in the table wants to remember you. All of you. It changes nothing while you live. When you die, you will wake up where it lives, behind the same walls. The imprint lasts as long as the one who keeps it.", "IMPRINT", "Let it", "No") != "Let it")
-		if (!QDELETED(user))
-			user.console_error("IMPRINT: refused.")
-		return FALSE
-	T.visible_message(SPAN_WARNING("\The [T] lights up from underneath and starts to hum."))
-	for (var/i = 1 to CYBER_COPY_STEPS)
-		if (QDELETED(T) || QDELETED(H) || T.inoperable() || T.patient() != H || H.stat != CONSCIOUS || QDELETED(user) || user.gift_denied(src, T))
-			if (!QDELETED(T))
-				T.visible_message(SPAN_NOTICE("\The [T] goes dark."))
-			return FALSE
-		playsound(T, 'sound/machines/quiet_double_beep.ogg', 30 + i * 4, FALSE)
-		user.data_stream_fx(get_turf(T), CYBER_COPY_COLOR, 4 + i)
-		H.eye_blurry = max(H.eye_blurry, 3)
-		to_chat(H, SPAN_WARNING(pick("You remember a smell from when you were six.", "Somebody is reading you aloud.", "You count your own thoughts and get two of each.", "Your name echoes, and the echo is first.")))
-		sleep(2 SECONDS)
-	if (QDELETED(T) || QDELETED(H) || T.patient() != H || H.cyber_copy || !H.ckey || QDELETED(user) || !me.core)
-		return FALSE
-	new /datum/cyber_copy(H, me.core)
-	H.flash_eyes()
-	to_chat(H, "<span style='color: [CYBER_COPY_COLOR]; font-size: 120%;'><b>THERE ARE TWO OF YOU NOW.</b></span>")
-	to_chat(H, SPAN_NOTICE("One of them does not feel anything yet. If this body dies, that one will wake up, in the same place where the one who made it lives."))
-	cyber_log("(AI) took an imprint of [key_name(H)].", user, get_turf(T))
-	return TRUE
 
 #undef CYBER_COPY_COLOR
 #undef CYBER_COPY_REBUILD

@@ -1057,7 +1057,6 @@
 			ice_glint()
 		phantom_tick()
 		noise_tick()
-		hussar_tick()   // гусар бьёт первым
 		sentry_tick()
 		ambient_tick()
 	forget_stale_devices()

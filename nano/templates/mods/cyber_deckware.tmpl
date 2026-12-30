@@ -57,6 +57,8 @@
 					<td style="white-space: nowrap; width: 110px">
 						{{if value.source}}
 							{{:helper.link('Compile', 'gear', {'act' : 'compile', 'file' : value.uid}, value.can ? null : 'disabled')}}
+						{{else value.alive}}
+							{{:helper.link('Release', 'alert', {'act' : 'release', 'file' : value.uid})}}
 						{{else}}
 							{{:helper.link('Install', 'arrowthick-1-n', {'act' : 'install', 'file' : value.uid}, value.can ? null : 'disabled')}}
 						{{/if}}
@@ -96,7 +98,7 @@
 	{{/if}}
 	<table style="width: 100%">
 		{{for data.net}}
-			<tr><td>{{:value.kind}}</td><td>{{:value.id}}</td><td>{{:value.area}}</td><td>{{:value.state}}</td></tr>
+			<tr><td>{{:value.kind}}</td><td>{{:value.id}}</td><td>{{:value.area}}</td><td>{{:value.state}}</td><td>{{if value.key}}{{:helper.link('Write key', 'key', {'act' : 'key', 'door' : value.key}, data.disk ? null : 'disabled')}}{{/if}}</td></tr>
 		{{empty}}
 			<tr><td><i>no bots or backdoors</i></td></tr>
 		{{/for}}

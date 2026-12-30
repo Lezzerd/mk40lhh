@@ -5,11 +5,9 @@
 // где есть раннеры, и живёт CYBER_MIL_LIFE. Потом он стирает себя вместе с добычей.
 //
 //  1. ПЕРИМЕТР -- квадрат 7x7 из военного льда (уровень 4, крепче чёрного). TAPEWORM
-//     прогрызает его долго, DECRYPT кибертехника открывает проход сразу.
+//     прогрызает его долго.
 //  2. ОХОТНИКИ -- летальный лёд: удар жжёт деку и мозг.
-//  3. ШИФР -- ACCESS у ядра, затем CRACK <4 цифры 1-6>. Ответ как в "быках и коровах":
-//     LOCKED -- верная цифра на своём месте, SHIFTED -- верная, но не там. Попытки общие
-//     для всех; кончились -- сегмент стирает себя. DECRYPT у ядра раскрывает одну цифру.
+//  3. ЗАМОК -- минное поле над ядром (minefield.dm), одно на всех. Три подрыва -- сегмент стирает себя.
 //  4. ХРАНИЛИЩЕ -- TAKE <n>: стоять у ядра CYBER_MIL_TAKE_TIME. На каждую кражу -- охотник.
 //  5. ВЫНОС -- файлы лежат в деке. Чистый выход их сохраняет, разрыв связи портит.
 //     Дальше программа deckware (deckware.dm) пишет их на дискету или кристалл,
@@ -25,12 +23,8 @@
 #define CYBER_MIL_RADIUS      3
 #define CYBER_MIL_KILLERS     2              // охотников на тревогу
 #define CYBER_MIL_ALARM_GAP   (25 SECONDS)
-#define CYBER_MIL_ATTEMPTS    8
-#define CYBER_MIL_CODE_LEN    4
-#define CYBER_MIL_CODE_MAX    6
 #define CYBER_MIL_TAKE_TIME   (8 SECONDS)
 #define CYBER_MIL_FILE_SIZE   8              // GQ: на обычный кристалл влезает два чертежа
-#define CYBER_MIL_OPEN_TIME   (45 SECONDS)   // сколько держится проход от DECRYPT
 
 // ---------------------------------------------------------------------------
 // Чертежи. Создаются на лету, а не подтипами /datum/design: иначе они попали бы в
@@ -174,10 +168,6 @@
 	var/list/interior = list()
 	var/list/ring = list()
 	var/list/files = list()
-	var/list/code = list()
-	/// позиция -> цифра, раскрытая DECRYPT
-	var/list/known = list()
-	var/attempts = CYBER_MIL_ATTEMPTS
 	var/unlocked = FALSE
 	var/collapsed = FALSE
 
@@ -202,9 +192,6 @@
 		web.ice_melted -= T
 		web.ice_damage -= T
 	web.fortress_turfs[core] = src
-	for (var/i = 1 to CYBER_MIL_CODE_LEN)
-		code += rand(1, CYBER_MIL_CODE_MAX)
-		known += 0
 	// добыча: два-три разных чертежа этой фракции
 	var/list/pool = list()
 	for (var/singleton/cyber_mil_file/M in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_mil_file))
@@ -271,7 +258,7 @@
 		if (R.mil_taking && R.mil_base == src)
 			R.mil_taking = null
 			R.mil_base = null
-		if (R.petal_anchor == core)      // ядро -- тайл, он не исчезнет: диск закрыть самим
+		if (R.petal_anchor == core)      // ядро -- тайл, он не исчезнет: поле закрыть самим
 			R.close_petals()
 		if (R.z == core.z)
 			for (var/turf/T in ring)
@@ -424,7 +411,7 @@
 		return
 	body.icon_state = "killer"
 	body.color = CYBER_COLOR_MIL
-	// выходит из периметра, а не из ядра: у раннера есть секунда на гусара или SEVER
+	// выходит из периметра, а не из ядра: у раннера есть секунда подготовиться
 	var/datum/cyber_fortress/military/M = fortress
 	if (istype(M) && length(M.ring))
 		spot = pick(M.ring)
@@ -451,7 +438,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Раннер: вид, вход, шифр, кража
+// Раннер: вид, вход, кража
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
 	/// украденные чертежи (/singleton/cyber_mil_file), ещё не записанные на носитель
@@ -539,15 +526,7 @@
 	if (M.unlocked)
 		milbase_list(M)
 		return
-	console_print("CIPHER LOCK: [CYBER_MIL_CODE_LEN] digits, 1-[CYBER_MIL_CODE_MAX]. Attempts left: [M.attempts]. Recovered: [M.cipher_mask()]", "#e6bc46")
-	console_print("CRACK &lt;code&gt;. LOCKED = right digit, right place. SHIFTED = right digit, wrong place.", "#e6bc46")
-	sound_to(src, sound('sound/machines/defib_charge.ogg', volume = 25))
-
-/datum/cyber_fortress/military/proc/cipher_mask()
-	var/list/out = list()
-	for (var/i = 1 to CYBER_MIL_CODE_LEN)
-		out += known[i] ? "[known[i]]" : "_"
-	return jointext(out, " ")
+	open_field(M)
 
 /mob/observer/cyberspace/proc/milbase_list(datum/cyber_fortress/military/M)
 	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[deck?.loot_max].", "#e6bc46")
@@ -566,58 +545,12 @@
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	switch (cmd)
 		if ("crack")
-			console_crack(jointext(args_list, ""))
+			open_field(at_milbase())
 			return TRUE
 		if ("take")
 			console_take(length(args_list) ? text2num(args_list[1]) : 0)
 			return TRUE
 	return ..()
-
-/mob/observer/cyberspace/proc/console_crack(guess)
-	var/datum/cyber_fortress/military/M = at_milbase()
-	if (!M)
-		return
-	if (M.unlocked)
-		milbase_list(M)
-		return
-	var/list/digits = list()
-	for (var/i = 1 to length(guess))
-		var/n = text2num(copytext(guess, i, i + 1))
-		if (isnum(n) && n >= 1 && n <= CYBER_MIL_CODE_MAX)
-			digits += n
-	if (length(digits) != CYBER_MIL_CODE_LEN || length(guess) != CYBER_MIL_CODE_LEN)
-		console_error("Usage: crack &lt;[CYBER_MIL_CODE_LEN] digits, 1-[CYBER_MIL_CODE_MAX]&gt;")
-		return
-	// быки и коровы: сначала точные, потом общие без точных
-	var/locked = 0
-	var/common = 0
-	for (var/i = 1 to CYBER_MIL_CODE_LEN)
-		if (digits[i] == M.code[i])
-			locked++
-	for (var/n = 1 to CYBER_MIL_CODE_MAX)
-		var/a = 0
-		var/b = 0
-		for (var/i = 1 to CYBER_MIL_CODE_LEN)
-			a += (digits[i] == n)
-			b += (M.code[i] == n)
-		common += min(a, b)
-	if (locked == CYBER_MIL_CODE_LEN)
-		milbase_unlock(M)
-		return
-	M.attempts--
-	if (deck)
-		deck.heat = min(deck.max_heat, deck.heat + 6)
-	console_print("[jointext(digits, " ")]  ::  [locked] LOCKED  [common - locked] SHIFTED  ::  attempts left [M.attempts]", "#e6bc46")
-	sound_to(src, sound('sound/machines/buzz-two.ogg', volume = 25))
-	cyber_ring(M.core, CYBER_COLOR_MIL, 4, 5)
-	if (M.attempts <= 0)
-		console_error("CIPHER LOCKOUT.")
-		cyber_title("LOCKOUT", "INTRUDER CONFIRMED // ERASING", CYBER_COLOR_MIL)
-		M.collapse("LOCKOUT. ERASING.")
-		return
-	if (!(M.attempts % 3))   // каждая третья ошибка будит охотников
-		M.alarmed -= "\ref[src]"
-		M.alarm(src)
 
 /mob/observer/cyberspace/proc/milbase_unlock(datum/cyber_fortress/military/M)
 	M.unlocked = TRUE
@@ -636,7 +569,7 @@
 	if (!M)
 		return
 	if (!M.unlocked)
-		console_error("The vault is sealed. CRACK the cipher first.")
+		console_error("The vault is sealed. Clear the field first.")
 		return
 	if (mil_taking)
 		console_error("A transfer is already running.")
@@ -719,60 +652,6 @@
 					to_chat(body, SPAN_DANGER("The torn link shreds a stolen file in your deck: [cyber_loot_name(F)]."))
 	return ..()
 
-// ---------------------------------------------------------------------------
-// DECRYPT: инструмент кибертехника против военных сегментов
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/tech/decrypt
-	name = "DECRYPT"
-	desc = "Cybertech only. Next to military ICE it opens one block without raising the alarm. At a military core it recovers one digit of the cipher."
-	heat = 30
-	cooldown = 25 SECONDS
-	command = "decrypt"
-	usage = "decrypt"
-
-/// Блок военного льда вплотную: сначала прямо по взгляду, потом любой соседний по стороне.
-/singleton/cyber_script/tech/decrypt/proc/ice_block(mob/observer/cyberspace/user)
-	for (var/d in list(user.dir) + GLOB.cardinal)
-		var/turf/T = get_step(user, d)
-		if (T && user.web.ice_level(T) == 4)
-			return T
-
-/singleton/cyber_script/tech/decrypt/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	. = ..()
-	if (.)
-		return
-	var/datum/cyber_fortress/military/M = user.web.milbase
-	if (!M)
-		return "DECRYPT: no military segment in the Web."
-	if (M.contains(user) && get_dist(user, M.core) <= CYBER_ACCESS_RANGE)
-		if (M.unlocked)
-			return "The cipher is already broken."
-		if (!(0 in M.known))
-			return "Every digit is recovered: CRACK [jointext(M.known, "")]."
-		return null
-	return ice_block(user) ? null : "DECRYPT: stand next to military ICE or at the core."
-
-/singleton/cyber_script/tech/decrypt/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/datum/cyber_fortress/military/M = user.web.milbase
-	if (M.contains(user) && get_dist(user, M.core) <= CYBER_ACCESS_RANGE)
-		var/list/blank = list()
-		for (var/i = 1 to CYBER_MIL_CODE_LEN)
-			if (!M.known[i])
-				blank += i
-		var/slot = pick(blank)
-		M.known[slot] = M.code[slot]
-		user.data_stream_fx(M.core, "#6cd8b8", 8)
-		sound_to(user, sound('sound/machines/triple_beep.ogg', volume = 30))
-		user.console_print("DECRYPT: cipher [M.cipher_mask()]", "#6cd8b8")
-		return
-	var/turf/T = ice_block(user)
-	user.web.ice_damage -= T
-	user.web.melt_ice(T, CYBER_MIL_OPEN_TIME)
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		R.ice_shatter_fx(T)
-		R.refresh_view(TRUE)
-	sound_to(user, sound('sound/effects/phasein.ogg', volume = 25))
-	user.console_print("DECRYPT: a silent gap in the ICE for [CYBER_MIL_OPEN_TIME / 10]s. Nobody heard it.", "#6cd8b8")
 
 #undef CYBER_MIL_FIRST_MIN
 #undef CYBER_MIL_FIRST_MAX
@@ -782,9 +661,5 @@
 #undef CYBER_MIL_RADIUS
 #undef CYBER_MIL_KILLERS
 #undef CYBER_MIL_ALARM_GAP
-#undef CYBER_MIL_ATTEMPTS
-#undef CYBER_MIL_CODE_LEN
-#undef CYBER_MIL_CODE_MAX
 #undef CYBER_MIL_TAKE_TIME
 #undef CYBER_MIL_FILE_SIZE
-#undef CYBER_MIL_OPEN_TIME

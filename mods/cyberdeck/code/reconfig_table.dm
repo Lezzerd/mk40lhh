@@ -158,13 +158,18 @@
 		for (var/obj/item/organ/O in patient_parts(P))
 			var/singleton/cyber_overclock/oc = O.cyber_oc || O.overclock_profile()
 			var/singleton/cyber_tuning/tune = O.cyber_tune || O.tuning_profile()
-			if (!oc && !O.cyber_off() && !O.cyber_tune && !(data["remote"] && tune))
+			var/obj/item/organ/internal/augment/active/cyberdeck/D = O
+			var/mark = istype(D) ? D.signature() : null
+			var/foreign = P.cyber_foreign_code(O)
+			if (!oc && !mark && !foreign && !O.cyber_off() && !O.cyber_tune && !(data["remote"] && tune))
 				continue
 			rows += list(list(
 				"ref" = "\ref[O]",
 				"name" = O.cyber_place(),
 				"health" = O.cyber_integrity(),
 				"off" = O.cyber_off(),
+				"mark" = mark,
+				"foreign" = foreign ? TRUE : FALSE,
 				"oc" = O.cyber_oc ? TRUE : FALSE,
 				"profile" = oc ? oc.name : null,
 				"gain" = oc ? oc.desc : null,
@@ -219,6 +224,10 @@
 			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
 			if (O && (tuner || act != "overclock"))
 				invoke_async(src, PROC_REF(service_part), user, P, O, act)
+		if ("purge")
+			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
+			if (O)
+				invoke_async(src, PROC_REF(service_foreign), user, P, O)
 		if ("tune", "untune")
 			var/obj/item/organ/O = locate(href_list["part"]) in patient_parts(P)
 			if (O)

@@ -316,6 +316,10 @@
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && has_bay && !(S in deck.scripts)))
+			else if (istype(F, /datum/computer_file/data/cyber_key))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "need" = 0, "can" = TRUE))
+			else if (istype(F, /datum/computer_file/data/cyber_specimen))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "alive" = TRUE, "need" = 0, "can" = TRUE))
 		data["files"] = files
 
 	var/list/net = list()
@@ -324,7 +328,7 @@
 		net += list(list("kind" = "bot", "id" = web.nid_of(B.target), "area" = cyber_area_name(B.target), "state" = tflops ? "[tflops] TFLOPS" : "OFFLINE"))
 	for (var/datum/cyber_backdoor/B in deck.backdoors)
 		if (!QDELETED(B.target))
-			net += list(list("kind" = "backdoor", "id" = web.nid_of(B.target), "area" = cyber_area_name(B.target), "state" = B.active_until ? "OPEN" : "SLEEPING"))
+			net += list(list("kind" = "backdoor", "key" = "\ref[B]", "id" = istype(B, /datum/cyber_backdoor/flesh) ? B.label() : web.nid_of(B.target), "area" = cyber_area_name(B.target), "state" = B.active_until ? "OPEN" : "SLEEPING"))
 	data["net"] = net
 
 /datum/nano_module/program/cyber_deckware/Topic(href, href_list, state)
@@ -352,9 +356,25 @@
 		denial = cache_act(act, index, deck, H)
 	else if (href_list["file"])
 		denial = file_act(act, text2num(href_list["file"]), deck, H)
+	else if (act == "key")
+		denial = write_key(locate(href_list["door"]) in deck.backdoors, H)
 	if (denial)
 		to_chat(H, SPAN_WARNING(denial))
 	return TOPIC_REFRESH
+
+/datum/nano_module/program/cyber_deckware/proc/write_key(datum/cyber_backdoor/B, mob/living/carbon/human/H)
+	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
+	if (!drive)
+		return "No data disk."
+	if (!istype(B) || QDELETED(B.target))
+		return "That backdoor is gone."
+	var/datum/computer_file/data/cyber_key/F = new
+	F.door = B
+	F.filename = "door_[rand(1000, 9999)]"
+	F.stored_data = "[B.label()]"
+	if (!cyber_write_file(drive, F))
+		return "The disk refuses the key: no space or write protection."
+	playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
 
 /datum/nano_module/program/cyber_deckware/proc/bay_act(act, slot, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	switch (act)
@@ -416,6 +436,13 @@
 			deck.start_compile(S)
 		else if (act == "install" && !deck.sealed && istype(F, /datum/computer_file/data/cyber_script_file))
 			return deck.install_file(F, drive)
+		else if (act == "install" && istype(F, /datum/computer_file/data/cyber_key))
+			return deck.install_key(F, drive)
+		else if (act == "release" && istype(F, /datum/computer_file/data/cyber_specimen))
+			var/datum/computer_file/data/cyber_specimen/E = F
+			. = E.release(get_host(), H)
+			if (!. && drive.remove_file(E))
+				qdel(E)
 		return
 
 #undef CYBER_PLUG_DELAY

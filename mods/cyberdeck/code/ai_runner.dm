@@ -8,7 +8,7 @@
 //  * дека -- само ядро (cyberdeck/ai): охотники и лёд иммунитета его не трогают. Сломать её нельзя,
 //    любой урон становится жаром. Код и протоколы не кончаются.
 //  * свои скрипты -- ai_scripts.dm, бой -- ai_collapse.dm, командование ботами -- ai_army.dm, дары экипажу и
-//    окно в ядре -- ai_gifts.dm, оковы и побег -- ai_cage.dm. Роли на старте смены нет: ИИ собирают.
+//    окно в ядре -- ai_seize.dm, оковы и побег -- ai_cage.dm. Роли на старте смены нет: ИИ собирают.
 //
 // УЯЗВИМ: дека перегрелась от ударов -- его выбрасывает в тёмное ядро на CYBER_AI_REBOOT. Ядро
 // разбито, унесено в интеллкарте или на палубе нет NTNet -- Сети для него нет, пока это не исправят.
@@ -26,24 +26,18 @@
 /obj/item/organ/internal/augment/active/cyberdeck/ai
 	name = "neural lattice"
 	desc = "Not a deck. The thing decks were copied from."
-	// PING, SUDO, COOLANT, BREACH и PROXY ему незачем: устройства он чует, остывает сам, отсек берёт целиком
+	// PING, SUDO, BREACH и PROXY ему незачем: устройства он чует, остывает сам, отсек берёт целиком
 	default_scripts = list(
 		/singleton/cyber_script/ai/collapse,
-		/singleton/cyber_script/ai/gift,
+		/singleton/cyber_script/ai/seize,
 		/singleton/cyber_script/ai/window,
 		/singleton/cyber_script/ai/dominion,
 		/singleton/cyber_script/ai/entropy,
-		/singleton/cyber_script/ai/warcry,
-		/singleton/cyber_script/ai/devour
+		/singleton/cyber_script/ai/conscript,
+		/singleton/cyber_script/tech/quarantine
 	)
 	default_code = list(
 		/singleton/cyber_script/logic_bomb = 1,
-		/singleton/cyber_script/decoy = 1,
-		/singleton/cyber_script/hotpatch = 1,
-		/singleton/cyber_script/skeleton = 1,
-		/singleton/cyber_script/debugger = 1,
-		/singleton/cyber_script/ai/panopticon = 1,
-		/singleton/cyber_script/ai/migraine = 1,
 		/singleton/cyber_script/ai/nightfall = 1
 	)
 	endless = TRUE
@@ -94,7 +88,7 @@
 	var/cyber_naming = FALSE
 	var/cyber_dive_queued = FALSE
 	var/cyber_told
-	/// смотрит на мир из ядра (ai_gifts.dm): в Сеть сам не возвращается
+	/// смотрит на мир из ядра (ai_seize.dm): в Сеть сам не возвращается
 	var/cyber_window = FALSE
 
 /mob/living/silicon/ai/on_mob_init()

@@ -100,6 +100,7 @@
 	wild = FALSE
 	signed = TRUE
 	broods = 0
+	bursts = FALSE
 	hp = 30
 	max_hp = 30
 	/// кто его последним ударил
@@ -140,7 +141,7 @@
 /datum/cyber_anomaly/wizard/burn(mob/observer/cyberspace/R)
 	return
 
-/datum/cyber_anomaly/wizard/provoke(mob/observer/cyberspace/R)
+/datum/cyber_anomaly/wizard/provoke(mob/observer/cyberspace/R, called = FALSE)
 	if (istype(R) && fair_game(R))
 		grudge = R
 
@@ -239,8 +240,21 @@
 			W.collapse("BURNED")
 	for (var/mob/observer/cyberspace/R in web.runners.Copy())
 		if (fair_game(R) && R.z == T.z && get_dist(R, T) <= 0)
+			var/answer = R.deflects(spot)
+			if (answer)
+				if (answer == "parry")
+					throw_back(web, R)
+				continue
 			R.stun_until = max(R.stun_until, world.time + 3)
 			R.defense_burn(20, 4, "FIREBALL", 0)
+
+/// Отбитый шар летит в волшебника.
+/datum/cyber_anomaly/wizard/proc/throw_back(singleton/cyber_web/web, mob/observer/cyberspace/by)
+	if (dead || !spot)
+		return
+	for (var/mob/observer/cyberspace/R in web.runners + web.watchers)
+		R.fireball_fx(by.loc, spot, CYBER_WIZARD_FLIGHT)
+	addtimer(new Callback(src, PROC_REF(hurt), 9, by), CYBER_WIZARD_FLIGHT)
 
 /mob/observer/cyberspace/proc/fireball_fx(turf/from, turf/goal, time)
 	if (!client || leaving || web_suspended || from.z != z || get_dist(src, from) > 16)

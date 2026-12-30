@@ -43,52 +43,11 @@
 /singleton/cyber_script/proc/compiled(atom/at)
 	return new /obj/item/cyber_script_chip(at, type)
 
-/singleton/cyber_script/hussar
-	schematic_weight = 3
-
 
 // ---------------------------------------------------------------------------
 // Скрипты, которые можно получить только сборкой (вместе с TAPEWORM и BACKDOOR)
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/cryo
-	name = "CRYO"
-	desc = "Dumps fifty points of heat from the deck at once."
-	heat = 0
-	cooldown = 2 MINUTES
-	command = "cryo"
-	usage = "cryo"
-	schematic_weight = 8
-	schematic_power = 20
 
-/singleton/cyber_script/cryo/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.deck.heat = max(0, user.deck.heat - 50)
-	user.cyber_ring(get_turf(user), "#a0dce4", 5, 8)
-	user.ice_shards(get_turf(user), 12, 34)
-	sound_to(user, sound('sound/effects/spray.ogg', volume = 35))
-	user.console_print("CRYO: deck heat [round(user.deck.heat)]/[user.deck.max_heat].", "#a0dce4")
-
-/singleton/cyber_script/veil
-	name = "VEIL"
-	desc = "Shakes every sentry and hunter off your trail at once. The fortress stays alert, but they have to be called again."
-	heat = 25
-	cooldown = 90 SECONDS
-	command = "veil"
-	usage = "veil"
-	schematic_weight = 6
-	schematic_power = 50
-
-/singleton/cyber_script/veil/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/lost = 0
-	for (var/datum/cyber_entity/sentry/S in user.sentries.Copy())
-		if (!S.finished)
-			S.fade()
-			lost++
-	animate(user, alpha = 40, time = 3)
-	animate(alpha = 255, time = 30)
-	user.lose_notice(40)
-	user.cyber_ring(get_turf(user), "#b072d8", 6, 10)
-	sound_to(user, sound('sound/effects/ghost.ogg', volume = 30))
-	user.console_print("VEIL: [lost] pursuer\s lost your trail.", "#b072d8")
 
 // Лёд для имплантов тоже пишут из исходников: сборка выдаёт не чип, а многоразовую дискету для
 // стола реконфигурации. Команды нет, в деку такое не ставится. Уровни льда -- body_ice.dm.
@@ -123,12 +82,6 @@
 
 /obj/item/cyber_script_chip/backdoor
 	script_type = /singleton/cyber_script/backdoor
-
-/obj/item/cyber_script_chip/cryo
-	script_type = /singleton/cyber_script/cryo
-
-/obj/item/cyber_script_chip/veil
-	script_type = /singleton/cyber_script/veil
 
 
 // ---------------------------------------------------------------------------
@@ -346,6 +299,9 @@
 	var/singleton/cyber_skill_image/I = L
 	if (istype(I))
 		return "[I.name] skill image"
+	var/singleton/cyber_specimen/E = L
+	if (istype(E))
+		return "[E.name] archive"
 	var/singleton/cyber_script/S = L
 	return istype(S) ? "[S.name] schematic" : "unknown file"
 
@@ -357,6 +313,10 @@
 		return D.file.clone()
 	if (istype(L, /singleton/cyber_skill_image))
 		return cyber_skill_file(L)
+	if (istype(L, /singleton/cyber_specimen))
+		var/datum/computer_file/data/cyber_specimen/E = new
+		E.setup(L)
+		return E
 	var/singleton/cyber_script/S = istype(M) ? GET_SINGLETON(M.source) : L
 	if (!istype(S))
 		return null

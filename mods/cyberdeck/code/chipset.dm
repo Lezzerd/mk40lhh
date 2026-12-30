@@ -10,7 +10,7 @@
 //   2. deckware пишет образ из кэша на дискету (.SKI; образ, в отличие от скриптов, копируется);
 //   3. программа "chipburn" прошивает им пустой чип: дискета в компьютере или в руке, чип в другой руке;
 //   4. чип -- в гнездо чипсета.
-// Образ, который дарит ИИ (SKILL в ai_gifts.dm), поднимает навык до предела.
+// Образ, который пишет ИИ (SKILL в ai_seize.dm), поднимает навык до предела (и не только: ai_trojan.dm).
 // Энграмма на чипе -- engram.dm.
 // Новый навык: подтип /singleton/cyber_skill_image.
 // ---------------------------------------------------------------------------
@@ -265,19 +265,23 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	do_not_edit = TRUE
 	var/image_type
 	var/teaches = SKILL_TRAINED
+	/// ИИ, который это записал
+	var/mob/living/silicon/ai/author
 
 /datum/computer_file/data/cyber_skill_file/clone(rename = 0)
 	var/datum/computer_file/data/cyber_skill_file/F = ..()
 	F.image_type = image_type
 	F.teaches = teaches
+	F.author = author
 	return F
 
 /datum/computer_file/data/cyber_skill_file/calculate_size()
 	size = initial(size)
 
-/proc/cyber_skill_file(singleton/cyber_skill_image/S, master = FALSE)
+/proc/cyber_skill_file(singleton/cyber_skill_image/S, master = FALSE, mob/living/silicon/ai/author)
 	var/datum/computer_file/data/cyber_skill_file/F = new
 	F.image_type = S.type
+	F.author = author
 	F.teaches = master ? SKILL_MASTER : SKILL_TRAINED
 	F.filename = "[master ? "mind" : "skill"]_[S.id]"
 	F.stored_data = "\[b\]SKILL IMAGE: [S.name]\[/b\]\[br\]Source: [master ? "nobody wrote this" : "[S.dept] training base"].\[br\]Burn it into a blank skill chip with chipburn."
@@ -336,11 +340,11 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	var/uid = text2num(href_list["uid"])
 	for (var/datum/computer_file/data/cyber_skill_file/F in drive.stored_files)
 		if (F.uid == uid)
-			burn_chip(C, GET_SINGLETON(F.image_type), H, host, F.teaches)
+			burn_chip(C, GET_SINGLETON(F.image_type), H, host, F.teaches, F.author)
 			break
 	return TOPIC_REFRESH
 
-/datum/nano_module/program/cyber_deckware/chipburn/proc/burn_chip(obj/item/cyber_chip/skill/C, singleton/cyber_skill_image/S, mob/living/carbon/human/H, atom/host, level = SKILL_TRAINED)
+/datum/nano_module/program/cyber_deckware/chipburn/proc/burn_chip(obj/item/cyber_chip/skill/C, singleton/cyber_skill_image/S, mob/living/carbon/human/H, atom/host, level = SKILL_TRAINED, mob/living/silicon/ai/author)
 	set waitfor = FALSE
 	if (!S)
 		return
@@ -349,6 +353,7 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 	playsound(host, 'sound/machines/twobeep.ogg', 25, TRUE)
 	if (do_after(H, CYBER_BURN_TIME, C) && !QDELETED(C) && !C.skill && C.loc == H && !QDELETED(host))
 		C.burn(S, level)
+		C.author = author
 		playsound(host, 'sound/machines/ping.ogg', 30, TRUE)
 		to_chat(H, SPAN_NOTICE("Chip burned: <b>[S.name]</b>."))
 	burning = FALSE

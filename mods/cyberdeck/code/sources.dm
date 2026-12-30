@@ -29,7 +29,7 @@ code burns after use. "botctl" on any wired computer bakes more; the more machin
 
 /singleton/cyber_script/ping
 	source = {"on "ping" or release(SELF):
-  shout(radius = 14); echoes live 10s
+  shout(whole room); echoes live 45s
   tty "scan" repeats what the deck still remembers
   loose paper on the wind? tty "grab"
 // everyone hears the shout. everyone sees the echo"}
@@ -51,18 +51,11 @@ on "install proxy" NID or release(DEVICE):
   the ones with a cockpit answer only inside your roots
 // only consoles, handhelds and power nodes have a wall worth breaking"}
 
-/singleton/cyber_script/hussar
-	source = {"on "hussar" or release(SELF):
-  ride(60s); foreach hunter: cut()
-  dies from one touch. never complains
-// hunters prefer him to you. usually
-// red rooms come and go: "crack" DIGITS, "take" N"}
-
 /singleton/cyber_script/tapeworm
 	source = {"on "worm" n|s|e|w or release(DIRECTION):
   assert ICE is adjacent
   eat(one block); leash = 4 tiles; deck gets hot
-  hole closes in 40s
+  hole closes in 40s. the scar does not
 // makes no sound. can be seen. hates antivirus
 // five black rooms. inside: a heart. tty "access", then "run"
 // tty "defuse" exists for a reason. watch your feet"}
@@ -72,22 +65,17 @@ on "install proxy" NID or release(DEVICE):
   assert DEVICE is already yours
   sew(); max 4, the oldest unravels
   in the flesh, within 9 tiles: "Trigger Backdoor"
-// ten seconds. then ash"}
-
-/singleton/cyber_script/cryo
-	source = {"on "cryo" or release(SELF):
-  heat -= 50
-// tastes like metal"}
-
-/singleton/cyber_script/veil
-	source = {"on "veil" or release(SELF):
-  foreach hunter: forget(me)
-// the fortress does not forget. only its dogs do"}
+  implants(OPEN BODY): sew there too. let it choose the moment
+  a door is also a file: deckware, key, somebody else's pocket
+// ten seconds. then ash. flesh holds three stitches"}
 
 /singleton/cyber_script/tech/mend
 	source = {"#pragma warden
 on "mend" or release(SELF):
-  regrow(ICE, 6 tiles); crush(whatever is chewing on it)"}
+  regrow(ICE, 6 tiles); crush(whatever is chewing on it)
+on release(PLACE):
+  grow(ICE, PLACE); lives 60s, five at a time
+// put it between you and the thing that spits"}
 
 /singleton/cyber_script/tech/scrub
 	source = {"#pragma warden
@@ -100,43 +88,19 @@ on "trace" or release(RUNNER):
   follow the wire back to the meat; tell Security
   tty "netstat" keeps the address for 5 min"}
 
-/singleton/cyber_script/tech/sever
-	source = {"#pragma warden
-on "sever" or release(RUNNER | HUNTER | ENTITY):
-  range 3; deck(RUNNER).heat += 35
-// a thrown blade can be dodged. a typed one can not"}
-
 /singleton/cyber_script/tech/quarantine
 	source = {"#pragma warden
 on "quarantine" or release(ENTITY):
-  cage(20s, 6 tiles); while caged: it bleeds twice"}
-
-/singleton/cyber_script/tech/decrypt
-	source = {"#pragma warden
-on "decrypt" or release(RED ICE | RED CORE):
-  ICE: a silent door. CORE: one digit
-  tty "crack" DIGITS, "take" N"}
-
-/singleton/cyber_script/sysop_wall
-	source = {"#pragma sysop
-on "wall" n|s|e|w or release(DIRECTION):
-  ICE, three across, 3 min"}
+  cage(20s, 6 tiles); while caged: it bleeds twice
+  again, while caged: fold(ENTITY) -> file
+on release(RUNNER):
+  wall_up(their way home, 90s)
+// a file with teeth is still a file. somebody will open it"}
 
 /singleton/cyber_script/sysop_lift
 	source = {"#pragma sysop
 on "uplift" or release(SELF):
   pad here, 2 min; tty "lift up|down""}
-
-/singleton/cyber_script/sysop_trap
-	source = {"#pragma sysop
-on "trap mine|tar" or release(SELF):
-  hide(mine); if held(SELF) until it shakes: tar"}
-
-/singleton/cyber_script/sysop_warden
-	source = {"#pragma sysop
-on "warden" or release(SELF):
-  foreach stranger within 10: send(dog)
-// tty "netstat": who is a stranger"}
 
 /singleton/cyber_script/ice_image/black
 	source = {"// not for the deck. for the meat

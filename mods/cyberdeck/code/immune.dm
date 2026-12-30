@@ -222,14 +222,27 @@
 // ---------------------------------------------------------------------------
 // ДЕМОН: страж без крепости, выходит прямо из льда на краю обзора
 // ---------------------------------------------------------------------------
-/datum/cyber_entity/sentry/warden/daemon/start()
-	. = ..()
-	if (!.)
-		return
-	fortress.name = "NETWORK DAEMON"
-	body.color = CYBER_COLOR_BREACHED
+/datum/cyber_entity/sentry/daemon
+	/// откуда вышел
+	var/turf/from
 
-/datum/cyber_entity/sentry/warden/daemon/strike()
+/datum/cyber_entity/sentry/daemon/start()
+	if (!runner || !runner.client || !from)
+		return FALSE
+	var/datum/cyber_fortress/stub = new      // стражу нужна крепость-хозяин
+	stub.core = from
+	stub.color = CYBER_COLOR_BREACHED
+	stub.name = "NETWORK DAEMON"
+	fortress = stub
+	return ..()
+
+/datum/cyber_entity/sentry/daemon/Destroy()
+	var/datum/cyber_fortress/stub = fortress
+	. = ..()
+	if (stub && !stub.area)
+		qdel(stub)
+
+/datum/cyber_entity/sentry/daemon/strike()
 	runner.lose_notice(30)   // своё он получил: Сеть на время отстаёт
 	runner.stun_until = max(runner.stun_until, world.time + 5)
 	return ..()
@@ -248,7 +261,7 @@
 	var/turf/at = length(walls) ? pick(walls) : (length(open) ? pick(open) : null)
 	if (!at)
 		return
-	var/datum/cyber_entity/sentry/warden/daemon/W = new (src)
+	var/datum/cyber_entity/sentry/daemon/W = new (src)
 	W.from = at
 	if (!W.start())
 		qdel(W)

@@ -7,6 +7,7 @@
 // Нужны NTNet и устройство в CYBER_BACKDOOR_RANGE тайлах. Стирают бэкдоры сброс
 // антивируса и SCRUB кибертехника. Поддержать новое устройство = переопределить
 // backdoor_options() и backdoor_act() у его /singleton/cyber_node.
+// Бэкдор в чужом протезе и передача бэкдора другой деке -- backdoor_flesh.dm.
 // ---------------------------------------------------------------------------
 #define CYBER_BACKDOOR_TIME   (10 SECONDS)
 #define CYBER_BACKDOOR_RANGE  9
@@ -86,10 +87,14 @@
 	deck = null
 	return ..()
 
+/// Как он называется в списках.
+/datum/cyber_backdoor/proc/label()
+	return target.name
+
 /datum/cyber_backdoor/proc/wiped(reason)
 	var/mob/living/carbon/human/H = deck ? deck.wearer() : null
 	if (H)
-		to_chat(H, SPAN_WARNING("Your deck twitches: the backdoor in \the [target] is gone ([reason])."))
+		to_chat(H, SPAN_WARNING("Your deck twitches: the backdoor in \the [label()] is gone ([reason])."))
 	qdel(src)
 
 /singleton/cyber_web
@@ -152,7 +157,7 @@
 		if (B.active_until > world.time)
 			B.open_menu(src)      // уже вызван -- снова показать меню
 			return
-		options["[B.target.name] ([cyber_bearing(src, T)])"] = B
+		options["[B.label()] ([cyber_bearing(src, T)])"] = B
 	if (!length(options))
 		to_chat(src, SPAN_WARNING("None of your backdoors is within [CYBER_BACKDOOR_RANGE] tiles."))
 		return

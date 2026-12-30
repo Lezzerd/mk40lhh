@@ -1,16 +1,18 @@
 // ---------------------------------------------------------------------------
 // БОЙ В СЕТИ.
-//  СУЩНОСТИ больше не ждут, пока их разберут. Подошёл близко или задел -- сущность бросает
-//  добычу и берётся за раннера: погоня раз в CYBER_FIGHT_STEP, замах (вспышка и знак над ней,
-//  CYBER_FIGHT_WINDUP -- время отскочить) и удар, у каждого вида свой:
-//    ПОЛТЕРГЕЙСТ -- отшвыривает издалека, под огнём перескакивает на другое место;
-//    ПИЯВКА      -- присасывается и лечится теплом чужой деки;
-//    КРИКУН      -- бьёт криком по площади и держится поодаль;
-//    ЧЕРВЬ       -- бросок по прямой, сквозь всё, что на пути; панцирь держит половину урона.
-//  SHIV   -- нож обычной деки: слабый, на крайний случай.
+//  СУЩНОСТИ. Подошёл близко или задел -- сущность бросает добычу и берётся за раннера: такт раз в
+//  CYBER_FIGHT_STEP, замах (вспышка и знак над ней, CYBER_FIGHT_WINDUP) и удар. Бьёт только то, что видит: лёд
+//  и закрытые шлюзы -- укрытие, за ним она идёт туда, где видела врага последний раз, а потом бросает. Задетая
+//  зовёт соседок. У каждого вида своя повадка и своя слабость:
+//    ПОЛТЕРГЕЙСТ -- стрелок: пятится и бьёт очередью, потом перезаряжается и стоит столбом;
+//    ПИЯВКА      -- панцирь спереди, поворачивается медленно: заходить сбоку;
+//    КРИКУН      -- бьёт криком по площади и глушит, держится поодаль, сам хрупкий;
+//    ЧЕРВЬ       -- бросок по прямой, черта на полу видна заранее; промахнулся в лёд -- оглушён.
+//  Сильный удар (CYBER_FIGHT_BREAK) в замах сбивает его. Убитая вздувается и рвётся: рядом достаётся всем, и
+//  своим тоже. Из карантина -- не рвётся.
 //  VULCAN -- скорострельная очередь инфотехника. Удержал заряд -- очередь вдвое длиннее.
-// Оба оружия берут сущности, гнёзда, охотников и чужих раннеров: shot_targets(), shot_hit().
-// Новая сущность: strike() и, если надо, strike_reach / keep_away.
+// Нож, щит и прочее оружие раннеров -- duel.dm. Все они берут сущности, гнёзда, охотников и чужих раннеров:
+// shot_targets(), shot_hit(). Новая сущность: strike() и, если надо, strike_reach / keep_away / manoeuvre().
 // ---------------------------------------------------------------------------
 #define CYBER_FIGHT_SEE      4
 #define CYBER_FIGHT_LOSE     12
@@ -20,8 +22,11 @@
 #define CYBER_FIGHT_REST     (20 SECONDS)    // отстала -- сама не полезет
 #define CYBER_SENTRY_WOUNDS  6               // урона, чтобы срубить охотника
 #define CYBER_NEST_WOUNDS    6
-#define CYBER_SHIV_RANGE     5
-#define CYBER_SHIV_DAMAGE    2
+#define CYBER_FIGHT_BREAK    5               // урон, который сбивает замах
+#define CYBER_FIGHT_PARRY    6               // столько получает тот, чей удар отбили
+#define CYBER_BURST_TIME     9
+#define CYBER_BOLT_COUNT     4
+#define CYBER_BOLT_RELOAD    32
 #define CYBER_GUN_RANGE      9
 #define CYBER_GUN_ROUNDS     12
 #define CYBER_GUN_COLOR      "#8affdc"
@@ -44,18 +49,31 @@
 	var/winding = FALSE
 	var/next_strike = 0
 	var/rest_until = 0
+	/// оглушена: не бьёт, не ходит, панцирь опущен
+	var/staggered_until = 0
+	/// где видела врага последний раз
+	var/turf/last_seen
+	/// откуда пришёл удар, который сейчас считают
+	var/turf/hit_from
+	/// рвётся ли после смерти
+	var/bursts = TRUE
 
 /datum/cyber_anomaly/polter
 	hp = 18
 	max_hp = 18
-	strike_reach = 5
-	keep_away = 3
+	strike_reach = 7
+	keep_away = 4
+	/// сколько выстрелов осталось в очереди
+	var/volley = 0
+	var/reload_until = 0
 
 /datum/cyber_anomaly/leech
 	hp = 24
 	max_hp = 24
 	strike_reach = 2
 	strike_gap = 18
+	/// куда повёрнут панцирь
+	var/guard_dir = SOUTH
 
 /datum/cyber_anomaly/screamer
 	hp = 16
@@ -70,9 +88,13 @@
 	strike_reach = 5
 	strike_gap = 35
 	armor = 0.5
+	/// по каким тайлам пойдёт бросок
+	var/list/path
 
 /datum/cyber_anomaly/Destroy()
 	foe = null
+	last_seen = null
+	hit_from = null
 	return ..()
 
 /// Мелкая: как отродье, но вынесло её бурей.
@@ -89,25 +111,57 @@
 /datum/cyber_anomaly/proc/foe_ok(mob/observer/cyberspace/R)
 	return !QDELETED(R) && R.client && !R.leaving && !R.web_suspended && !length(R.loading_fx) && R.z == spot.z && get_dist(spot, R) <= CYBER_FIGHT_LOSE
 
-/datum/cyber_anomaly/proc/provoke(mob/observer/cyberspace/R)
+/datum/cyber_anomaly/proc/provoke(mob/observer/cyberspace/R, called = FALSE)
 	if (dead || !istype(R) || !foe_ok(R))
 		return
 	var/fresh = (foe != R)
 	foe = R
 	foe_until = world.time + CYBER_FIGHT_MEMORY
+	last_seen = get_turf(R)
 	if (fresh)
 		next_strike = max(next_strike, world.time + 8)
 		R.console_error("[name] has noticed you.")
 		R.cyber_ring(spot, color, 3, 6)
 		sound_to(R, sound(cry, volume = 35))
+		var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+		if (!called)
+			for (var/datum/cyber_anomaly/A in web.anomalies)
+				if (A != src && !A.fighting && !A.signed && !A.dead && A.caged_until <= world.time && A.spot.z == spot.z && get_dist(A.spot, spot) <= CYBER_FIGHT_SEE + 2)
+					A.provoke(R, TRUE)
 	if (!fighting)
 		fighting = TRUE
 		addtimer(new Callback(src, PROC_REF(fight)), CYBER_FIGHT_STEP)
 
 /datum/cyber_anomaly/proc/calm_down()
 	foe = null
+	last_seen = null
 	fighting = FALSE
 	rest_until = world.time + CYBER_FIGHT_REST
+
+/// Нет ли между тайлами льда или закрытого шлюза.
+/singleton/cyber_web/proc/clear_shot(turf/A, turf/B)
+	if (!A || !B || A.z != B.z)
+		return FALSE
+	for (var/turf/T in getline(A, B))
+		if (T != A && T != B && (ice_level(T) || gate_shut(T)))
+			return FALSE
+	return TRUE
+
+/// Тайлы по прямой от from через goal, не дальше reach; лёд на пути -- последний из них.
+/singleton/cyber_web/proc/ray(turf/from, turf/goal, reach)
+	. = list()
+	var/dx = goal.x - from.x
+	var/dy = goal.y - from.y
+	var/far = max(abs(dx), abs(dy))
+	if (!far)
+		return
+	for (var/i = 1 to reach)
+		var/turf/N = locate(round(from.x + dx / far * i, 1), round(from.y + dy / far * i, 1), from.z)
+		if (!N)
+			return
+		. += N
+		if (ice_level(N))
+			return
 
 /datum/cyber_anomaly/proc/fight()
 	if (QDELETED(src) || dead || !spot)
@@ -116,27 +170,91 @@
 		calm_down()
 		return
 	addtimer(new Callback(src, PROC_REF(fight)), CYBER_FIGHT_STEP)
-	if (caged_until > world.time || winding)
-		return
-	if (foe.decoy_for(src))                // двойник интереснее хозяина
-		foe_until = world.time + CYBER_FIGHT_MEMORY
-		if (get_dist(spot, foe.decoy_spot) > 1)
-			sidle(GET_SINGLETON(/singleton/cyber_web), get_dir(spot, foe.decoy_spot))
-		else if (world.time >= next_strike)
-			next_strike = world.time + strike_gap
-			foe.bite_decoy()
-		return
-	var/d = get_dist(spot, foe)
-	if (d <= CYBER_FIGHT_SEE)
-		foe_until = world.time + CYBER_FIGHT_MEMORY
-	if (d <= strike_reach && world.time >= next_strike)
-		wind_up()
+	if (caged_until > world.time || winding || staggered_until > world.time)
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/turf/at = get_turf(foe)
+	var/d = get_dist(spot, at)
+	if (!web.clear_shot(spot, at))
+		// врага не видно: туда, где он был
+		if (last_seen && get_dist(spot, last_seen) > 1)
+			sidle(web, get_dir(spot, last_seen))
+		else
+			last_seen = null
+			foe_until -= CYBER_FIGHT_STEP * 2    // потеряла след -- остывает втрое быстрее
+		return
+	last_seen = at
+	if (d <= CYBER_FIGHT_SEE)
+		foe_until = world.time + CYBER_FIGHT_MEMORY
+	if (d <= strike_reach && world.time >= next_strike && !friend_ahead(web, at))
+		wind_up()
+		return
+	manoeuvre(web, d)
+
+/// Стоит ли на линии другая сущность.
+/datum/cyber_anomaly/proc/friend_ahead(singleton/cyber_web/web, turf/goal)
+	if (strike_reach <= 2)
+		return FALSE
+	var/list/line = getline(spot, goal)
+	for (var/datum/cyber_anomaly/A in web.anomalies)
+		if (A != src && !A.dead && (A.spot in line))
+			return TRUE
+	return FALSE
+
+/datum/cyber_anomaly/proc/manoeuvre(singleton/cyber_web/web, d)
 	if (d < keep_away)
 		sidle(web, get_dir(foe, spot))
 	else if (d > max(1, keep_away))
 		sidle(web, get_dir(spot, foe))
+	else if (keep_away && prob(40))              // на своей дистанции не стоит, а ходит кругом
+		sidle(web, turn(get_dir(spot, foe), pick(90, -90)))
+
+/// Оглушить. Замах срывается.
+/datum/cyber_anomaly/proc/stagger(time)
+	if (dead)
+		return
+	var/was = staggered_until > world.time
+	staggered_until = max(staggered_until, world.time + time)
+	winding = FALSE
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.anomaly_stagger(src, time)
+	if (!was)
+		redraw()
+		addtimer(new Callback(src, PROC_REF(recover)), time + 1)
+
+/datum/cyber_anomaly/proc/recover()
+	if (QDELETED(src) || dead)
+		return
+	if (staggered_until > world.time)
+		addtimer(new Callback(src, PROC_REF(recover)), staggered_until - world.time + 1)
+		return
+	redraw()
+
+/mob/observer/cyberspace/proc/anomaly_stagger(datum/cyber_anomaly/A, time)
+	if (!client || leaving || web_suspended || !shown_anomalies[A])
+		return
+	cyber_ring(A.spot, "#ffffff", 2, 4)
+	for (var/i = 1 to 3)
+		var/image/P = image(CYBER_ICON, A.spot, "mote")
+		P.plane = CYBER_PLANE_WEB
+		P.layer = CYBER_LAYER_FX + 0.3
+		P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		P.pixel_x = (i - 2) * 10
+		P.pixel_y = 16
+		client.images += P
+		animate(P, pixel_y = 22, alpha = 60, time = 3, loop = -1)
+		animate(pixel_y = 16, alpha = 255, time = 3)
+		addtimer(new Callback(src, PROC_REF(drop_fx_image), P), time)
+
+/// Отбил ли раннер удар с тайла from. Парированный получает своё.
+/datum/cyber_anomaly/proc/answered(mob/observer/cyberspace/R, turf/from = spot)
+	var/answer = R.deflects(from)
+	if (answer == "parry")
+		R.shot_fx(R.loc, spot, "#ffffff", 2, 0, 2)
+		stagger(16)
+		hurt(CYBER_FIGHT_PARRY, R)
+	return !!answer
 
 /// Шаг в сторону dir_to; упёрлась -- вбок. TRUE, если сдвинулась.
 /datum/cyber_anomaly/proc/sidle(singleton/cyber_web/web, dir_to)
@@ -144,7 +262,7 @@
 		dir_to = pick(GLOB.cardinal)
 	for (var/d in list(dir_to, turn(dir_to, 45), turn(dir_to, -45), turn(dir_to, 90), turn(dir_to, -90)))
 		var/turf/N = get_step(spot, d)
-		if (web.anomaly_turf_ok(N) && !web.guards[N])
+		if (web.anomaly_turf_ok(N) && !web.guards[N] && !web.ice_level(N))
 			hop_to(web, N, CYBER_FIGHT_STEP)
 			return TRUE
 	return FALSE
@@ -164,6 +282,8 @@
 	addtimer(new Callback(src, PROC_REF(let_go)), CYBER_FIGHT_WINDUP)
 
 /datum/cyber_anomaly/proc/let_go()
+	if (!winding)                               // сорвали
+		return
 	winding = FALSE
 	if (QDELETED(src) || dead || caged_until > world.time || !foe_ok(foe))
 		return
@@ -171,26 +291,103 @@
 
 /// Удар. reached -- раннер всё ещё в пределах досягаемости.
 /datum/cyber_anomaly/proc/strike(mob/observer/cyberspace/R, reached)
-	if (reached)
+	if (reached && !answered(R))
 		R.defense_burn(12, 3, name)
 
-/datum/cyber_anomaly/polter/strike(mob/observer/cyberspace/R, reached)
-	R.shot_fx(spot, R.loc, color, 3)
-	if (!reached)
-		return
-	var/away = get_dir(spot, R) || pick(GLOB.cardinal)
-	for (var/i = 1 to 3)
-		var/turf/N = get_step(R, away)
-		if (!N || !R.web.can_enter(N) || R.web.ice_level(N))
-			break
-		R.forceMove(N)
-	R.refresh_view(TRUE)
-	sound_to(R, sound('sound/effects/bamf.ogg', volume = 35))
-	R.stun_until = max(R.stun_until, world.time + 4)
-	R.defense_burn(10, 2, name)
 
+// --- ПОЛТЕРГЕЙСТ ---
+/datum/cyber_anomaly/polter/strike(mob/observer/cyberspace/R, reached)
+	volley = CYBER_BOLT_COUNT
+	fire_bolt()
+
+/datum/cyber_anomaly/polter/proc/fire_bolt()
+	if (QDELETED(src) || dead || !spot || caged_until > world.time || staggered_until > world.time || !foe_ok(foe))
+		volley = 0
+		return
+	var/datum/cyber_shot/bolt/B = new
+	B.shooter = src
+	B.title = name
+	B.color = color
+	if (get_turf(foe) != spot)
+		B.launch(spot, get_turf(foe))
+	else
+		qdel(B)
+	sound_to(foe, sound('sound/weapons/laser3.ogg', volume = 22, frequency = 0.6))
+	if (--volley > 0)
+		addtimer(new Callback(src, PROC_REF(fire_bolt)), 5)
+		return
+	reload_until = world.time + CYBER_BOLT_RELOAD
+	next_strike = reload_until + rand(4, 12)
+	sound_to(foe, sound('sound/weapons/smg_empty_alarm.ogg', volume = 25, frequency = 0.7))
+	redraw()
+	addtimer(new Callback(src, PROC_REF(redraw)), CYBER_BOLT_RELOAD + 1)
+
+/datum/cyber_anomaly/polter/manoeuvre(singleton/cyber_web/web, d)
+	if (reload_until > world.time)
+		return
+	if (d < keep_away && prob(40))               // пятится медленнее, чем бежит раннер
+		return
+	return ..()
+
+/datum/cyber_shot/bolt
+	pace = 2
+	left = 9
+	size = 0.9
+	var/datum/cyber_anomaly/shooter
+	/// кто отбил
+	var/mob/observer/cyberspace/owner
+	var/title
+
+/datum/cyber_shot/bolt/Destroy()
+	shooter = null
+	owner = null
+	return ..()
+
+/datum/cyber_shot/bolt/hit_wall(turf/T)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (T && R.z == T.z && get_dist(R, T) <= 9)
+			R.ice_shards(T, 3, 12)
+	return ..()
+
+/datum/cyber_shot/bolt/enter(turf/T, turf/old)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (owner)
+		for (var/datum/cyber_anomaly/A in web.anomalies)
+			if (A.spot == T && !A.dead)
+				A.hurt(CYBER_FIGHT_PARRY / A.armor, owner)
+				qdel(src)
+				return TRUE
+		return FALSE
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R.loc != T || R.leaving || !R.deck || R.web_suspended || length(R.loading_fx))
+			continue
+		var/answer = R.deflects(old)
+		if (answer == "parry" && !QDELETED(shooter) && shooter.spot && shooter.spot != T)
+			owner = R
+			fx = T.x
+			fy = T.y
+			aim_at(shooter.spot)
+			left = 12
+			pace = 1
+			animate(body, color = "#ffffff", time = 1, flags = ANIMATION_PARALLEL)
+			return FALSE
+		if (!answer)
+			R.spark_fx(T, color, 1.3)
+			var/turf/N = get_step(R, get_dir(old, T))
+			if (N && web.can_enter(N) && !web.ice_level(N))
+				R.forceMove(N)
+				R.refresh_view(TRUE)
+			sound_to(R, sound('sound/effects/bamf.ogg', volume = 25))
+			R.defense_burn(7, 1, title)
+		qdel(src)
+		return TRUE
+	return FALSE
+
+
+// --- ПИЯВКА ---
 /datum/cyber_anomaly/leech/strike(mob/observer/cyberspace/R, reached)
-	if (!reached)
+	if (!reached || answered(R))
 		return
 	hp = min(max_hp * 1.5, hp + 4)
 	redraw()
@@ -198,38 +395,91 @@
 	sound_to(R, sound('sound/hallucinations/growl1.ogg', volume = 35))
 	R.defense_burn(16, 1, name)
 
+/// Панцирь поворачивается за врагом, но не поспевает за тем, кто бежит кругом.
+/datum/cyber_anomaly/leech/manoeuvre(singleton/cyber_web/web, d)
+	. = ..()
+	var/want = get_dir(spot, foe)
+	if (!want || want == guard_dir || prob(45))
+		return
+	var/off = (dir2angle(want) - dir2angle(guard_dir) + 360) % 360
+	guard_dir = turn(guard_dir, off <= 180 ? -45 : 45)
+	redraw()
+
+/// Приходится ли удар с тайла from в панцирь.
+/datum/cyber_anomaly/proc/guarded(turf/from)
+	return FALSE
+
+/datum/cyber_anomaly/leech/guarded(turf/from)
+	if (!from || from == spot || !fighting || staggered_until > world.time || caged_until > world.time)
+		return FALSE
+	var/d = get_dir(spot, from)
+	return d == guard_dir || d == turn(guard_dir, 45) || d == turn(guard_dir, -45)
+
+
+// --- КРИКУН ---
 /datum/cyber_anomaly/screamer/strike(mob/observer/cyberspace/R, reached)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/V in web.runners.Copy())   // удар может выбросить раннера из Сети
 		V.cyber_ring(spot, color, strike_reach * 2 + 1, 6)
 		V.cyber_ring(spot, "#ffffff", strike_reach * 2 - 2, 8)
-		if (!foe_ok(V) || get_dist(spot, V) > strike_reach)
+		if (dead || !foe_ok(V) || get_dist(spot, V) > strike_reach || !web.clear_shot(spot, get_turf(V)))
 			continue
 		sound_to(V, sound(cry, volume = 60))
+		if (answered(V))
+			continue
 		V.stun_until = max(V.stun_until, world.time + 9)
 		V.lens_kick(2.2, 12)
 		V.command_flash()
 		V.defense_burn(8, 2, name)
 
+
+// --- ЧЕРВЬ ---
+/datum/cyber_anomaly/worm/wind_up()
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	path = web.ray(spot, get_turf(foe), strike_reach + 1)
+	if (!length(path))                           // враг стоит прямо на ней
+		path = list(spot)
+	foe.line_warning(path, color, CYBER_FIGHT_WINDUP)
+	return ..()
+
+/// Идёт по черте, которую показал: ушёл с неё -- промах.
 /datum/cyber_anomaly/worm/strike(mob/observer/cyberspace/R, reached)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/start = spot
 	var/turf/at = spot
-	var/turf/goal = get_turf(R)
-	for (var/i = 1 to strike_reach)
-		if (at == goal)
+	var/crashed = FALSE
+	var/list/caught = list()
+	for (var/turf/N in path)
+		if (web.ice_level(N) || web.gate_shut(N))
+			crashed = TRUE
 			break
-		var/turf/N = get_step_towards(at, goal)
-		if (!web.anomaly_turf_ok(N) || web.guards[N])
+		if (N != spot && (!web.anomaly_turf_ok(N) || web.guards[N]))
 			break
 		at = N
+		for (var/mob/observer/cyberspace/V in web.runners)
+			if (V.loc == N && foe_ok(V))
+				caught += V
+		if (length(caught))
+			break
+	path = null
 	if (at != start)
 		hop_to(web, at, 2)
 		R.shot_fx(start, at, color, 5)
 	sound_to(R, sound(cry, volume = 40))
-	if (get_dist(at, R) <= 0)
-		R.defense_burn(18, 5, name)
-		R.stun_until = max(R.stun_until, world.time + 5)
+	for (var/mob/observer/cyberspace/V in caught)
+		if (answered(V, start))
+			if (!dead)
+				stagger(16)
+			return
+		V.stun_until = max(V.stun_until, world.time + 5)
+		V.defense_burn(18, 5, name)
+	if (crashed && !length(caught))
+		for (var/mob/observer/cyberspace/V in web.runners)
+			if (V.z == at.z && get_dist(V, at) <= 9)
+				V.ice_shards(at, 10, 26)
+				V.cyber_shake(2, 3)
+		stagger(28)
+
 
 /// Пока дерётся, ни бродить, ни охотиться некогда. Раннер подошёл вплотную -- бросается сама.
 /datum/cyber_anomaly/prowl(singleton/cyber_web/web)
@@ -237,36 +487,85 @@
 		return
 	if (world.time >= rest_until)
 		for (var/mob/observer/cyberspace/R in web.runners)
-			if (foe_ok(R) && get_dist(spot, R) <= CYBER_FIGHT_SEE && !R.decoy_for(src) && prob(ion_born ? 80 : 45))
+			if (foe_ok(R) && get_dist(spot, R) <= CYBER_FIGHT_SEE && web.clear_shot(spot, get_turf(R)) && prob(ion_born ? 80 : 45))
 				provoke(R)
 				return
 	return ..()
 
+/// Сколько от удара пройдёт: панцирь, броня (оглушённую она не держит).
+/datum/cyber_anomaly/proc/soften(amount)
+	if (guarded(hit_from))
+		amount *= 0.2
+	return max(0.4, staggered_until > world.time ? amount : amount * armor)
+
 /datum/cyber_anomaly/hurt(amount, mob/observer/cyberspace/source)
 	if (dead)
 		return
-	. = ..(max(0.5, amount * armor), source)
+	amount = soften(amount)
+	. = ..(amount, source)
 	if (!dead)
+		if (winding && amount >= CYBER_FIGHT_BREAK)
+			stagger(12)
 		provoke(source)
+	else if (bursts && !generation && caged_until <= world.time)
+		var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+		web.swell(spot, color, name)
 
 /// Попадание из очереди: без колец и перерисовки, они бы легли поверх друг друга.
 /datum/cyber_anomaly/proc/graze(amount, mob/observer/cyberspace/source)
 	if (dead)
 		return
-	var/real = max(0.5, amount * armor) * (caged_until > world.time ? 2 : 1)
+	var/real = soften(amount) * (caged_until > world.time ? 2 : 1)
 	if (hp - real <= 0)
 		hurt(amount, source)
 		return
 	hp -= real
 
+/// Останки вздуваются и рвутся.
+/singleton/cyber_web/proc/swell(turf/T, col, title)
+	var/list/around = list()
+	for (var/turf/N in range(1, T))
+		around += N
+	for (var/mob/observer/cyberspace/R in runners + watchers)
+		R.tile_warning(around, col, CYBER_BURST_TIME)
+	addtimer(new Callback(src, PROC_REF(burst), T, col, title), CYBER_BURST_TIME)
+
+/singleton/cyber_web/proc/burst(turf/T, col, title)
+	for (var/mob/observer/cyberspace/R in runners + watchers)
+		if (R.z != T.z || get_dist(R, T) > 12)
+			continue
+		R.cyber_ring(T, col, 4, 4)
+		R.ice_shards(T, 12, 44, col)
+		sound_to(R, sound('sound/effects/bamf.ogg', volume = 30, frequency = 0.8))
+	for (var/datum/cyber_anomaly/A in anomalies.Copy())
+		if (!A.dead && A.spot && A.spot.z == T.z && get_dist(A.spot, T) <= 1)
+			A.hurt(7 / A.armor)
+	for (var/mob/observer/cyberspace/R in runners.Copy())
+		if (R.z == T.z && get_dist(R, T) <= 1 && !R.web_suspended && !length(R.loading_fx) && !R.deflects(T))
+			R.defense_burn(12, 3, "[title] REMAINS", 0)
+
+/// Свой вид у оглушённой, перезаряжающейся и у панциря.
+/mob/observer/cyberspace/anomaly_image(datum/cyber_anomaly/A)
+	var/image/I = ..()
+	. = I
+	if (A.caged_until > world.time)
+		return
+	var/datum/cyber_anomaly/polter/P = A
+	if (A.staggered_until > world.time || (istype(P) && P.reload_until > world.time))
+		animate(I, transform = matrix(1.3, 0, 0, 0, 1, -4), alpha = 130, time = 2)
+		return
+	var/datum/cyber_anomaly/leech/L = A
+	if (istype(L) && L.fighting)
+		I.overlays += cyber_shield_image(null, L.guard_dir, "#ffffff", 2)
+
 /// Полтергейст под огнём перескакивает.
-/datum/cyber_anomaly/polter/provoke(mob/observer/cyberspace/R)
+/datum/cyber_anomaly/polter/provoke(mob/observer/cyberspace/R, called = FALSE)
 	. = ..()
-	if (dead || caged_until > world.time || !prob(35))
+	if (dead || caged_until > world.time || reload_until > world.time || staggered_until > world.time || !prob(20))
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/N = pick(orange(3, spot))
-	if (!web.anomaly_turf_ok(N) || web.guards[N])
+	if (!web.anomaly_turf_ok(N) || web.guards[N] || web.ice_level(N))
 		return
 	for (var/mob/observer/cyberspace/V in web.runners)
 		V.cyber_ring(spot, color, 3, 5)
@@ -356,14 +655,19 @@
 			best = d
 			. = D
 
-/// Попадание. quiet -- пуля из очереди, последнюю бьём громко.
-/mob/observer/cyberspace/proc/shot_hit(datum/D, amount, quiet = FALSE, weapon = "SHOT")
+/// Попадание. quiet -- пуля из очереди, последнюю бьём громко. from -- откуда прилетело: для щитов.
+/mob/observer/cyberspace/proc/shot_hit(datum/D, amount, quiet = FALSE, weapon = "SHOT", turf/from)
 	var/datum/cyber_anomaly/A = D
 	if (istype(A))
+		A.hit_from = from
+		if (A.guarded(from))
+			spark_fx(A.spot, "#ffffff", 0.8, 10)
+			sound_to(src, sound('sound/effects/Glasshit.ogg', volume = 20))
 		if (quiet)
 			A.graze(amount, src)
 		else
 			A.hurt(amount, src)
+		A.hit_from = null
 		return
 	var/datum/cyber_entity/sentry/S = D
 	if (istype(S))
@@ -380,6 +684,11 @@
 		return
 	var/mob/observer/cyberspace/R = D
 	if (!istype(R) || !R.deck)
+		return
+	var/answer = R.deflects(from, quiet)
+	if (answer)
+		if (answer == "parry")
+			defense_burn(max(6, amount * 3), 1, "[weapon], RETURNED", 0)
 		return
 	if (quiet)
 		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + amount * (istype(R, /mob/observer/cyberspace/ai) ? 1.5 : 3))
@@ -431,36 +740,6 @@
 	for (var/mob/observer/cyberspace/R in onlookers(T))
 		R.client.images += I
 		addtimer(new Callback(R, PROC_REF(drop_fx_image), I), 4)
-
-
-// ---------------------------------------------------------------------------
-// SHIV
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/shiv
-	name = "SHIV"
-	desc = "A sharpened debugger. Two points of damage to whatever stands within five tiles. Better than bare hands, and not by much."
-	heat = 9
-	cooldown = 3 SECONDS
-	command = "shiv"
-	usage = "shiv"
-	hand = "hand_shiv"
-	hand_color = "#d8e0e4"
-	aim = "any"
-
-/singleton/cyber_script/shiv/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.shot_target(CYBER_SHIV_RANGE) ? null : "SHIV: nothing to cut within [CYBER_SHIV_RANGE] tiles."
-
-/singleton/cyber_script/shiv/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	return list(user.shot_turf(user.shot_target(CYBER_SHIV_RANGE)))
-
-/singleton/cyber_script/shiv/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/datum/D = user.shot_target(CYBER_SHIV_RANGE)
-	var/turf/T = user.shot_turf(D)
-	if (!T)
-		return
-	user.shot_fx(user.loc, T, hand_color, 2, 0, 2)
-	sound_to(user, sound('sound/weapons/slash.ogg', volume = 30))
-	user.shot_hit(D, CYBER_SHIV_DAMAGE, FALSE, name)
 
 
 // ---------------------------------------------------------------------------
@@ -559,6 +838,8 @@
 	var/kick = get_dir(T, src)
 	animate(client, pixel_x = ((kick & EAST) ? 2 : 0) - ((kick & WEST) ? 2 : 0) + rand(-1, 1), pixel_y = ((kick & NORTH) ? 2 : 0) - ((kick & SOUTH) ? 2 : 0) + rand(-1, 1), time = 0)
 	animate(pixel_x = 0, pixel_y = 0, time = 1)
+	if (!web.clear_shot(loc, T))
+		hit = FALSE                              // лёд ловит пули
 	if (hit)
 		gun_hits++
 		addtimer(new Callback(src, PROC_REF(round_lands), D, T), 2)
@@ -569,7 +850,7 @@
 		return
 	spark_fx(T, CYBER_GUN_COLOR, 0.9)
 	if (shot_turf(D))
-		shot_hit(D, 1, TRUE, "VULCAN")
+		shot_hit(D, 1, TRUE, "VULCAN", loc)
 
 /// Стреляная гильза -- обрывок кода.
 /mob/observer/cyberspace/proc/shell_fx()
@@ -606,12 +887,6 @@
 		R.defense_burn(3, 3, "VULCAN")
 		console_print("VULCAN: [gun_hits] hit\s on [R.runner_tag()].", CYBER_GUN_COLOR)
 
-/singleton/cyber_script/shiv
-	source = {"on "shiv" or release(ANYTHING THAT BITES):
-  range 5; bleed(2)
-// they hit back now. white flash: move your feet
-// caged things bleed twice. you do not have a cage, do you"}
-
 /singleton/cyber_script/tech/vulcan
 	source = {"#pragma warden
 on "vulcan" or release(ANYTHING THAT BITES):
@@ -626,8 +901,11 @@ on "vulcan" or release(ANYTHING THAT BITES):
 #undef CYBER_FIGHT_REST
 #undef CYBER_SENTRY_WOUNDS
 #undef CYBER_NEST_WOUNDS
-#undef CYBER_SHIV_RANGE
-#undef CYBER_SHIV_DAMAGE
+#undef CYBER_FIGHT_BREAK
+#undef CYBER_FIGHT_PARRY
+#undef CYBER_BURST_TIME
+#undef CYBER_BOLT_COUNT
+#undef CYBER_BOLT_RELOAD
 #undef CYBER_GUN_RANGE
 #undef CYBER_GUN_ROUNDS
 #undef CYBER_GUN_COLOR

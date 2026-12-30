@@ -5,14 +5,11 @@
 // Протокол ложится на УЖЕ ВЗЛОМАННОЕ устройство (живое соединение, снятый файрвол или прокси на нём) и
 // бьёт через него по реальному миру: по всему отсеку, где устройство стоит.
 //   INSIGHT      APC, консоль  каждая лампа отсека вспыхивает как светошумовая граната;
-//   FRIENDSHIP   APC           весь заряд батареи -- разрядом в ближайшего к APC;
+//   FRIENDSHIP   APC           весь заряд батареи -- разрядом в указанный тайл (aimed.dm);
 //   ICARUS       APC           гравитация пропадает на восемь секунд и возвращается рывком;
-//   GENEROSITY   APC           торговые автоматы отсека расстреливают людей товаром;
+//   LIMELIGHT    камера        раннер садится в неё и стреляет слабым лазером (aimed.dm);
 //   HOSPITALITY  шлюз, APC     все двери отсека захлопываются и встают на болты;
-//   CHOIR        интерком      интеркомы вокруг кричат в резонанс;
-//   PARANOIA     камера        все, кого видит камера, перестают верить своим глазам;
-//   WINTER       пульт воздуха отсек вымораживает;
-//   APPLAUSE     консоль       экраны отсека лопаются волной от консоли.
+//   WINTER       пульт воздуха отсек вымораживает.
 //
 // Новый протокол: подтип /singleton/cyber_script/protocol с командой, списком hosts и fire().
 // ---------------------------------------------------------------------------
@@ -144,52 +141,25 @@ for (l = area->lamps; l; l = l->next) l->power = INT_MAX;"}
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/friendship
 	name = "FRIENDSHIP"
-	desc = "Protocol. Needs a hacked APC. Arcs the whole cell into whoever stands closest to it. The fuller the cell, the warmer the hug."
+	desc = "Protocol. Needs a hacked APC. Arcs the whole cell into the tile you point at. The fuller the cell, the warmer the hug."
 	command = "friendship"
 	hand = "hand_friendship"
 	usage = "friendship &lt;NID&gt;"
 	title = "REACHING OUT"
 	hand_color = "#7ad8ff"
 	source = {"/* FRIENDSHIP - protocol, one-shot.
- * Shorts the cell of a power node to the nearest warm body.
- *   friendship <NID>  hacked APC
+ * Shorts the cell of a power node to a place of your choice.
+ *   friendship <NID>  hacked APC, then point
  * Reach: seven metres, line of sight. The cell is left empty.
+ * It hums while it waits. It does not wait long, and then it chooses.
  */
-body = nearest(apc, 7); arc(apc->cell, body); apc->cell->charge = 0;"}
+spot = cursor(apc, 7) ?: nearest(apc, 7); arc(apc->cell, spot); apc->cell->charge = 0;"}
 
 /singleton/cyber_script/protocol/friendship/denial(obj/O, area/A)
 	var/obj/machinery/power/apc/P = O
 	var/obj/item/cell/cell = P.get_cell()
 	if (!cell || cell.charge < 100)
 		return "[name]: the cell is flat, there is nothing to share."
-
-/singleton/cyber_script/protocol/friendship/fire(obj/O, turf/T, area/A)
-	var/obj/machinery/power/apc/P = O
-	var/obj/item/cell/cell = P.get_cell()
-	if (!cell)
-		return
-	var/mob/living/victim
-	for (var/mob/living/M in view(7, T))
-		if (M.stat != DEAD && (!victim || get_dist(T, M) < get_dist(T, victim)))
-			victim = M
-	var/share = cell.percent() / 100
-	cell.charge = 0
-	P.flicker_lighting(6)
-	P.update_channels()
-	P.update_icon()
-	cyber_sparks(P, 6)
-	playsound(T, 'sound/magic/lightning_bolt.ogg', 90, TRUE)
-	if (!victim)
-		return
-	T.Beam(victim, "b_beam", time = 8)
-	victim.visible_message(SPAN_DANGER("An arc leaps from \the [P] and embraces [victim]!"), SPAN_DANGER("An arc leaps from \the [P] and embraces you!"))
-	if (iscarbon(victim))
-		victim.electrocute_act(round(25 + 45 * share), P)
-		victim.Weaken(4)
-	else
-		victim.apply_damage(round(25 + 45 * share), DAMAGE_BURN)
-	victim.throw_at(get_edge_target_turf(victim, get_dir(T, victim) || pick(GLOB.cardinal)), 3, 2)
-
 
 // ---------------------------------------------------------------------------
 // ICARUS
@@ -233,46 +203,6 @@ plates->g = 0; sleep(8); plates->g = 3 * G;"}
 		M.Weaken(4)
 		if (M.client)
 			shake_camera(M, 6, 2)
-
-
-// ---------------------------------------------------------------------------
-// GENEROSITY
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/generosity
-	name = "GENEROSITY"
-	desc = "Protocol. Needs a hacked APC. Every vending machine of the compartment empties itself into the nearest person, one item at a time."
-	command = "generosity"
-	hand = "hand_generosity"
-	usage = "generosity &lt;NID&gt;"
-	title = "EVERYTHING MUST GO"
-	hand_color = "#8fe02d"
-	source = {"/* GENEROSITY - protocol, one-shot.
- *   generosity <NID>  hacked APC
- * Vendors of the compartment give their stock away, with force.
- * No vendors, no gifts: the protocol refuses to run.
- */
-while (stock > 0) throw(stock--, nearest_customer);"}
-
-/singleton/cyber_script/protocol/generosity/proc/vendors(area/A)
-	. = list()
-	for (var/obj/machinery/vending/V in A)
-		if (V.operable())
-			. += V
-
-/singleton/cyber_script/protocol/generosity/denial(obj/O, area/A)
-	if (!length(vendors(A)))
-		return "[name]: no working vendors in that compartment."
-
-/singleton/cyber_script/protocol/generosity/fire(obj/O, turf/T, area/A)
-	for (var/obj/machinery/vending/V in vendors(A))
-		cyber_malfunction_fx(V, hand_color)
-		V.audible_message(SPAN_CLASS("game say", "<b>\The [V]</b> beeps, \"Today everything is free!\""))
-		for (var/i = 1 to 14)
-			addtimer(new Callback(V, TYPE_PROC_REF(/obj/machinery/vending, cyber_gift)), i * 5 + rand(0, 3))
-
-/obj/machinery/vending/proc/cyber_gift()
-	if (operable() && throw_item())
-		playsound(src, 'sound/effects/metalhit.ogg', 30, TRUE)
 
 
 // ---------------------------------------------------------------------------
@@ -325,78 +255,6 @@ for (d = doors; *d; d++) { slam(*d); bolt(*d); }"}
 
 
 // ---------------------------------------------------------------------------
-// CHOIR
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/choir
-	name = "CHOIR"
-	desc = "Protocol. Needs a hacked intercom. Every intercom within twelve metres screams in resonance: deafens and staggers whoever is near one."
-	command = "choir"
-	hand = "hand_choir"
-	usage = "choir &lt;NID&gt;"
-	title = "ALL TOGETHER NOW"
-	hosts = list(/obj/item/device/radio/intercom)
-	host_name = "an intercom"
-	hand_color = "#c24dff"
-	source = {"/* CHOIR - protocol, one-shot.
- *   choir <NID>       hacked intercom
- * Intercoms within twelve metres sing one note together.
- * Three metres from a speaker: deaf, dizzy, on the floor.
- */
-tone(ALL_SPEAKERS, 3150, 140 /* dB */);"}
-
-/singleton/cyber_script/protocol/choir/fire(obj/O, turf/T, area/A)
-	var/list/hit = list()
-	for (var/obj/item/device/radio/intercom/I in range(12, T))
-		if (!I.on)
-			continue
-		cyber_malfunction_fx(I, hand_color, FALSE)
-		playsound(I, 'sound/voice/shriek1.ogg', 90, FALSE)
-		for (var/mob/living/carbon/M in hearers(3, get_turf(I)))
-			hit |= M
-	for (var/mob/living/carbon/M in hit)
-		if (M.get_sound_volume_multiplier() < 0.2)
-			to_chat(M, SPAN_WARNING("The intercoms scream; you feel it in your teeth."))
-			continue
-		to_chat(M, SPAN_DANGER("The intercoms scream in one voice. Something in your ears gives way!"))
-		M.ear_damage += rand(10, 18)
-		M.ear_deaf = max(M.ear_deaf, 20)
-		M.mod_confused(12)
-		M.Weaken(3)
-		if (M.client)
-			shake_camera(M, 15, 1)
-
-
-// ---------------------------------------------------------------------------
-// PARANOIA
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/paranoia
-	name = "PARANOIA"
-	desc = "Protocol. Needs a hacked camera. Whoever the camera sees starts seeing things too, for a minute and a half."
-	command = "paranoia"
-	hand = "hand_paranoia"
-	usage = "paranoia &lt;NID&gt;"
-	title = "WHAT WAS THAT"
-	hosts = list(/obj/machinery/camera)
-	host_name = "a camera"
-	hand_color = "#a8b0ff"
-	source = {"/* PARANOIA - protocol, one-shot.
- *   paranoia <NID>    hacked camera
- * The status lamp strobes on a frequency the brain cannot ignore.
- * Everyone in the frame hallucinates. The blind are safe.
- */
-lamp->hz = 11.4; for (;;) blink(lamp);"}
-
-/singleton/cyber_script/protocol/paranoia/fire(obj/O, turf/T, area/A)
-	cyber_malfunction_fx(O, hand_color, FALSE)
-	for (var/mob/living/carbon/M in viewers(7, T))
-		if (M.stat || M.is_blind())
-			continue
-		to_chat(M, SPAN_WARNING("The little lamp on \the [O] blinks. You cannot look away for a second."))
-		M.adjust_hallucination(90, 90)
-		M.eye_blurry = max(M.eye_blurry, 5)
-
-
-// ---------------------------------------------------------------------------
 // WINTER
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/winter
@@ -435,42 +293,6 @@ setpoint = -45; while (temp > setpoint) pump(HEAT, OUT);"}
 		if (iscarbon(M))
 			M.bodytemperature = max(M.bodytemperature - 40, 200)
 
-
-// ---------------------------------------------------------------------------
-// APPLAUSE
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/applause
-	name = "APPLAUSE"
-	desc = "Protocol. Needs a hacked console. The screens of the compartment burst one after another, starting with it. Bad place to sit."
-	command = "applause"
-	hand = "hand_applause"
-	usage = "applause &lt;NID&gt;"
-	title = "THANK YOU, THANK YOU"
-	hosts = list(/obj/machinery/computer)
-	host_name = "a console"
-	hand_color = "#ff4a6a"
-	source = {"/* APPLAUSE - protocol, one-shot.
- *   applause <NID>    hacked console
- * Screens of the compartment burst in a wave from the target.
- * Glass flies one metre. The consoles need new screens afterwards.
- */
-for (d = 0; d < MAX; d++) clap(consoles_at(d));"}
-
-/singleton/cyber_script/protocol/applause/fire(obj/O, turf/T, area/A)
-	for (var/obj/machinery/computer/C in A)
-		if (C.operable())
-			addtimer(new Callback(C, TYPE_PROC_REF(/obj/machinery/computer, cyber_burst)), 1 + get_dist(T, C) * 3)
-
-/obj/machinery/computer/proc/cyber_burst()
-	if (QDELETED(src) || !operable())
-		return
-	visible_message(SPAN_DANGER("The screen of \the [src] bursts!"))
-	playsound(src, 'sound/effects/Glassbr1.ogg', 80, TRUE)
-	cyber_sparks(src, 5)
-	set_broken(TRUE)
-	for (var/mob/living/M in range(1, get_turf(src)))
-		M.apply_damage(rand(12, 20), DAMAGE_BRUTE, pick(BP_ALL_LIMBS), DAMAGE_FLAG_SHARP)
-		M.flash_eyes()
 
 #undef CYBER_PROTOCOL_WINDUP
 #undef CYBER_FLASH_RANGE

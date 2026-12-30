@@ -7,10 +7,7 @@
 // стоит новая. Копии собирает ботнет: программа "botctl" (botnet_ctl.dm). Сборка идёт и после
 // отключения кабеля, но встаёт, пока дека компилирует схематику.
 //   PROXY, HARD BREACH -- взлом;
-//   COOLANT    -- сбросить жар;           HOTPATCH -- снять все перезарядки и оцепенение;
-//   LOGIC BOMB -- взрыв на тайле;         DECOY    -- двойник, за которым уходят охотники;
-//   SKELETON   -- червь-отмычка: вскрывает все файрволы вокруг;
-//   DEBUGGER   -- снимает мины, смолу и личины ложных ядер.
+//   LOGIC BOMB -- взрыв на тайле.
 // Новый код: подтип /singleton/cyber_script с stock_max > 0. Стартовый запас -- default_code деки.
 // ---------------------------------------------------------------------------
 #define CYBER_BREW_STEP       (3 SECONDS)
@@ -18,11 +15,6 @@
 #define CYBER_BOMB_RADIUS     2
 #define CYBER_BOMB_DAMAGE     12
 #define CYBER_BOMB_FUSE       8
-#define CYBER_DECOY_TIME      (14 SECONDS)
-#define CYBER_DECOY_BITES     3
-#define CYBER_SKELETON_RANGE  4
-#define CYBER_SKELETON_MAX    6
-#define CYBER_DEBUG_RANGE     6
 
 /singleton/cyber_script
 	/// 0 -- скрипт; больше -- код: столько копий помещается в деку
@@ -33,7 +25,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck
 	/// /singleton/cyber_script -> сколько копий осталось
 	var/list/code
-	var/list/default_code = list(/singleton/cyber_script/proxy = 3, /singleton/cyber_script/hard_breach = 1, /singleton/cyber_script/coolant = 1, /singleton/cyber_script/logic_bomb = 1)
+	var/list/default_code = list(/singleton/cyber_script/proxy = 3, /singleton/cyber_script/hard_breach = 1, /singleton/cyber_script/logic_bomb = 1)
 	/// сколько TFLOPS дека считает сама, без ботнета
 	var/own_power = 2
 	/// очередь сборки кода и труд, вложенный в первую копию
@@ -42,10 +34,10 @@
 	var/brewing = FALSE
 
 /obj/item/organ/internal/augment/active/cyberdeck/tech
-	default_code = list(/singleton/cyber_script/coolant = 1)
+	default_code = list()
 	own_power = 15                 // корпоративный кластер
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
-	default_code = list(/singleton/cyber_script/coolant = 1)
+	default_code = list()
 	own_power = 25
 /obj/item/organ/internal/augment/active/cyberdeck/admin
 	own_power = 100000
@@ -222,59 +214,6 @@ on "breach hard" NID or release(DEVICE):
 
 
 // ---------------------------------------------------------------------------
-// COOLANT, HOTPATCH
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/coolant
-	name = "COOLANT"
-	desc = "One-shot code. Floods the deck and takes sixty points of heat out of it."
-	heat = 0
-	cooldown = 5 SECONDS
-	command = "coolant"
-	usage = "coolant"
-	hand = "hand_coolant"
-	hand_color = "#a0dce4"
-	stock_max = 2
-	build_work = 600
-	source = {"on "coolant" or release(SELF):
-  heat -= 60; free(this)
-// drink responsibly"}
-
-/singleton/cyber_script/coolant/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.deck.heat = max(0, user.deck.heat - 60)
-	user.cyber_ring(user.loc, hand_color, 4, 8)
-	user.ice_shards(user.loc, 10, 30, hand_color)
-	sound_to(user, sound('sound/effects/extinguish.ogg', volume = 30))
-	user.console_print("COOLANT: deck heat [round(user.deck.heat)]/[user.deck.max_heat].", hand_color)
-
-/singleton/cyber_script/hotpatch
-	name = "HOTPATCH"
-	desc = "One-shot code. Every script comes off cooldown and whatever froze your signal lets go."
-	heat = 5
-	cooldown = 10 SECONDS
-	command = "hotpatch"
-	usage = "hotpatch"
-	hand = "hand_patch"
-	hand_color = "#86d8ac"
-	stock_max = 2
-	build_work = 700
-	source = {"on "hotpatch" or release(SELF):
-  foreach script: ready = now
-  unfreeze(self); unstick(self)
-// do not patch the patch"}
-
-/singleton/cyber_script/hotpatch/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.cooldowns.Cut()
-	user.cooldowns["[type]"] = world.time + cooldown   // самого себя не чинит
-	user.stun_until = 0
-	user.mire_until = 0
-	user.next_connect = 0
-	user.data_stream_fx(user.loc, hand_color, 8)
-	user.cyber_ring(user.loc, hand_color, 5, 7)
-	sound_to(user, sound('sound/machines/synth_yes.ogg', volume = 25))
-	user.console_print("HOTPATCH: all threads ready.", hand_color)
-
-
-// ---------------------------------------------------------------------------
 // LOGIC BOMB
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb
@@ -345,197 +284,8 @@ on "breach hard" NID or release(DEVICE):
 			R.refresh_view(TRUE)
 
 
-// ---------------------------------------------------------------------------
-// DECOY
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/decoy
-	name = "DECOY"
-	desc = "One-shot code. Leaves a copy of you behind. For fourteen seconds hunters and entities go for it instead; three bites tear it apart."
-	heat = 10
-	cooldown = 10 SECONDS
-	command = "decoy"
-	usage = "decoy"
-	hand = "hand_decoy"
-	hand_color = "#b072d8"
-	stock_max = 2
-	build_work = 700
-	source = {"on "decoy" or release(SELF):
-  leave(me, 14s); walk away
-// it believes it is the original. be kind"}
-
-/singleton/cyber_script/decoy/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.leave_decoy()
-
-/mob/observer/cyberspace
-	var/turf/decoy_spot
-	var/decoy_until = 0
-	var/decoy_bites = 0
-
-/mob/observer/cyberspace/proc/decoy_alive()
-	return decoy_spot && world.time < decoy_until && decoy_bites > 0
-
-/// Обманывает ли двойник эту сущность.
-/mob/observer/cyberspace/proc/decoy_for(datum/cyber_anomaly/A)
-	return decoy_alive() && A.spot && A.spot.z == decoy_spot.z && get_dist(A.spot, decoy_spot) <= 10
-
-/mob/observer/cyberspace/proc/leave_decoy()
-	decoy_spot = loc
-	decoy_until = world.time + CYBER_DECOY_TIME
-	decoy_bites = CYBER_DECOY_BITES
-	lose_notice(25)
-	for (var/mob/observer/cyberspace/R in onlookers(loc))
-		var/image/I = image(icon, loc, icon_state)
-		I.plane = CYBER_PLANE_WEB
-		I.layer = CYBER_LAYER_AVATAR - 0.1
-		I.color = color
-		I.dir = dir
-		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		R.client.images += I
-		animate(I, pixel_x = 2, alpha = 190, time = 3, loop = -1)
-		animate(pixel_x = -1, alpha = 255, time = 5)
-		R.decoy_images += list(list(I, src))
-		addtimer(new Callback(R, PROC_REF(drop_decoy_image), I), CYBER_DECOY_TIME)
-	cyber_ring(loc, "#b072d8", 4, 8)
-	animate(src, alpha = 90, time = 2)
-	animate(alpha = 255, time = 20)
-	sound_to(src, sound('sound/effects/phasein.ogg', volume = 25))
-	console_print("DECOY: it holds for [CYBER_DECOY_TIME / 10]s. Move.", "#b072d8")
-
-/mob/observer/cyberspace
-	/// чужие и свои двойники на экране: list(image, чей)
-	var/list/decoy_images = list()
-
-/mob/observer/cyberspace/proc/drop_decoy_image(image/I)
-	drop_fx_image(I)
-	for (var/list/entry in decoy_images)
-		if (entry[1] == I)
-			decoy_images -= list(entry)
-			return
-
-/mob/observer/cyberspace/proc/bite_decoy()
-	decoy_bites--
-	cyber_ring(decoy_spot, CYBER_COLOR_BREACHED, 3, 5)
-	sound_to(src, sound('sound/effects/bsd_zap_1.ogg', volume = 20))
-	if (decoy_bites > 0)
-		return
-	fizzle_fx(decoy_spot, "#b072d8")
-	for (var/mob/observer/cyberspace/R in web.runners)
-		for (var/list/entry in R.decoy_images.Copy())
-			if (entry[2] == src)
-				R.drop_decoy_image(entry[1])
-	decoy_spot = null
-	console_error("DECOY torn apart.")
-
-/// Охотник идёт к двойнику, рвёт его и на этом выдыхается.
-/datum/cyber_entity/sentry/tick()
-	if (finished || turned_until || !runner || !runner.client || runner.leaving || runner.web_suspended || world.time > expire || !spot || !runner.decoy_alive() || runner.decoy_spot.z != spot.z)
-		return ..()
-	if (get_dist(spot, runner.decoy_spot) > 1)
-		walk_to_turf(runner.decoy_spot)
-		return
-	runner.bite_decoy()
-	fade()
-
-
-// ---------------------------------------------------------------------------
-// SKELETON
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/skeleton
-	name = "SKELETON"
-	desc = "One-shot code. A worm made of master keys: drops the firewall of every console, handheld and APC within four tiles, up to six of them, without a miss."
-	heat = 25
-	cooldown = 10 SECONDS
-	command = "skeleton"
-	usage = "skeleton"
-	hand = "hand_unlock"
-	hand_color = "#e6bc46"
-	stock_max = 1
-	build_work = 1600
-	source = {"on "skeleton" or release(SELF):
-  foreach wall within 4 tiles, max 6: open()
-  then it eats itself
-// quiet it is not"}
-
-/singleton/cyber_script/skeleton/proc/doors(mob/observer/cyberspace/user)
-	. = list()
-	for (var/obj/O in range(CYBER_SKELETON_RANGE, user.loc))
-		var/singleton/cyber_node/N = user.web.node_for(O)
-		if (!N || !N.proxy_host || N.is_dead(O) || user.web.is_breached(O) || user.web.proxy_on(O))
-			continue
-		. += O
-		if (length(.) >= CYBER_SKELETON_MAX)
-			return
-
-/singleton/cyber_script/skeleton/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return length(doors(user)) ? null : "SKELETON: no firewall within [CYBER_SKELETON_RANGE] tiles."
-
-/singleton/cyber_script/skeleton/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	. = list()
-	for (var/obj/O in doors(user))
-		. |= get_turf(O)
-
-/singleton/cyber_script/skeleton/use(mob/observer/cyberspace/user, atom/target, mode)
-	for (var/obj/O in doors(user))
-		user.shot_fx(user.loc, get_turf(O), hand_color, 4)
-		user.web.reveal(O, world.time, world.time + CYBER_DETECT_TIME)
-		user.breach_success(O, user.web.node_for(O))
-	sound_to(user, sound('sound/effects/cascade.ogg', volume = 30))
-
-
-// ---------------------------------------------------------------------------
-// DEBUGGER
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/debugger
-	name = "DEBUGGER"
-	desc = "One-shot code. Steps through everything within six tiles: logic mines are disarmed without a sound, tar dissolves, false cores show what they are."
-	heat = 8
-	cooldown = 5 SECONDS
-	command = "debug"
-	usage = "debug"
-	hand = "hand_debug"
-	hand_color = "#86dc7c"
-	stock_max = 2
-	build_work = 600
-	source = {"on "debug" or release(SELF):
-  within 6 tiles: mines sleep, tar thins, liars confess
-// whoever left the mine finds out later. or never"}
-
-/singleton/cyber_script/debugger/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	. = list()
-	for (var/turf/T in range(CYBER_DEBUG_RANGE, user.loc))
-		if (user.web.defense_at(T))
-			. += T
-
-/singleton/cyber_script/debugger/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/cleared = 0
-	var/key = "\ref[user]"
-	for (var/turf/T in range(CYBER_DEBUG_RANGE, user.loc))
-		var/datum/cyber_defense/D = user.web.defense_at(T)
-		var/datum/cyber_defense/decoy/Y = D
-		if (istype(Y))
-			if (!Y.exposed_to[key])
-				Y.exposed_to[key] = TRUE
-				user.console_print("DEBUG: the core [get_dist(user, T)]m [dir2text(get_dir(user, T))] is a decoy.", "#ff6a6a")
-				var/image/old = user.shown_defenses[Y]
-				if (old)                       // перерисовать подпись
-					user.client?.images -= old
-					user.shown_defenses -= Y
-		else if (D)
-			qdel(D)
-			cleared++
-	user.defusing = null
-	user.cyber_ring(user.loc, hand_color, CYBER_DEBUG_RANGE * 2, 10)
-	user.console_print("DEBUG: [cleared] trap\s stepped over.", hand_color)
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		R.refresh_view(TRUE)
-
 #undef CYBER_BREW_STEP
 #undef CYBER_BREW_QUEUE
 #undef CYBER_BOMB_RADIUS
 #undef CYBER_BOMB_DAMAGE
 #undef CYBER_BOMB_FUSE
-#undef CYBER_DECOY_TIME
-#undef CYBER_DECOY_BITES
-#undef CYBER_SKELETON_RANGE
-#undef CYBER_SKELETON_MAX
-#undef CYBER_DEBUG_RANGE

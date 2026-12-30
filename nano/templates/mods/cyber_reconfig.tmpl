@@ -53,13 +53,16 @@
 			<tr><th>Hardware</th><th>State</th><th>{{if data.tuning || data.load}}Overclock{{/if}}</th><th>{{if data.remote || data.tunes}}Fine tuning{{/if}}</th><th></th></tr>
 			{{for data.parts}}
 				<tr>
-					<td>{{:value.name}}</td>
+					<td>{{:value.name}}{{if value.mark}} <i>{{:value.mark}}</i>{{/if}}{{if value.foreign}} <span class="bad">foreign code</span>{{/if}}</td>
 					<td>{{if value.off}}<span class="bad">offline</span>{{else}}{{:value.health}}%{{/if}}</td>
 					<td>{{if value.oc}}<span class="average">{{:value.profile}}</span>: {{:value.gain}}{{else data.tuning && value.profile}}{{:value.profile}}: {{:value.gain}}{{/if}}</td>
 					<td>{{if value.tuned}}<span class="good">{{:value.tune}}</span>: {{:value.tune_desc}}{{else data.remote && value.tune}}{{:value.tune}}: {{:value.tune_desc}}{{/if}}</td>
 					<td style="white-space: nowrap; width: 110px">
 						{{if value.off}}
 							{{:helper.link('Restart', 'power', {'act' : 'boot', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
+						{{/if}}
+						{{if value.foreign}}
+							{{:helper.link('Cut out', 'trash', {'act' : 'purge', 'part' : value.ref}, data.busy ? 'disabled' : null)}}
 						{{/if}}
 						{{if value.oc}}
 							{{:helper.link('Restore', 'arrowreturnthick-1-w', {'act' : 'stock', 'part' : value.ref}, data.busy ? 'disabled' : null)}}

@@ -85,15 +85,15 @@
 			web.bodies_seen -= old
 	var/turf/T = get_turf(src)
 	var/found = 0
-	for (var/mob/living/carbon/human/H in range(CYBER_PING_RANGE, T))
-		if (H == body || !isturf(H.loc) || !cyber_is_augmented(H))
+	for (var/mob/living/carbon/human/H in get_area(src))
+		if (!ping_covers(H.loc) || H == body || !isturf(H.loc) || !cyber_is_augmented(H))
 			continue
 		var/start = world.time + get_dist(T, H)
 		web.bodies_seen[H] = list(start, start + CYBER_DETECT_TIME)
 		found++
 	// киборгов видно, но взломать их нельзя; оболочки и ботов показывает puppets.dm
-	for (var/mob/living/silicon/robot/R in range(CYBER_PING_RANGE, T))
-		if (isturf(R.loc) && !cyber_puppet_kind(R))
+	for (var/mob/living/silicon/robot/R in get_area(src))
+		if (ping_covers(R.loc) && !cyber_puppet_kind(R))
 			var/start = world.time + get_dist(T, R)
 			web.bodies_seen[R] = list(start, start + CYBER_DETECT_TIME)
 	if (found)
@@ -248,7 +248,7 @@
 	var/list/acts = list()
 	for (var/path in subtypesof(/singleton/cyber_implant_act))
 		var/singleton/cyber_implant_act/A = GET_SINGLETON(path)
-		if (A.fits(O))
+		if (A.fits(O) && A.allowed(src))
 			acts[A.name] = A
 	if (length(acts) == 1)
 		implant_act(H, O, acts[acts[1]])
@@ -279,7 +279,7 @@
 	return !denial
 
 /mob/observer/cyberspace/proc/implant_act(mob/living/carbon/human/H, obj/item/organ/O, singleton/cyber_implant_act/A)
-	if (!implant_ok(H, O) || !A.fits(O))
+	if (!implant_ok(H, O) || !A.fits(O) || !A.allowed(src))
 		return
 	if (world.time < next_hack)
 		console_error("Your intrusion routines are still cooling down.")

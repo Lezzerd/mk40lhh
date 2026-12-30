@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// КРЕПОСТИ ДАННЫХ И ГУСАР.
+// КРЕПОСТИ ДАННЫХ.
 //
 // У блоков льда есть прочность: обычный -- CYBER_ICE_HP_1 ударов, укреплённый -- _2,
 // чёрный лёд крепости -- _3. Трещины затягиваются, если долго не бить; разбитый лёд
@@ -11,7 +11,7 @@
 // Тревогу поднимают мины, ложное ядро и ACCESS: из ядра выходят стражи (охотятся на
 // раннера, жгут деку), по радио отдела проходит сигнал, а информационный техник
 // получает громкое предупреждение (он -- защитник крепостей).
-// ГУСАР (команда HUSSAR) -- защитник раннера: рубит стражей и отвлекает их на себя.
+// Отбиваются от стражей оружием и защитой деки (combat.dm, duel.dm).
 // ACCESS изнутри крепости рядом с ядром открывает корневой доступ. Операции
 // (влияние на реальный мир) подключаются через /datum/cyber_fortress/proc/operations().
 // ---------------------------------------------------------------------------
@@ -350,15 +350,16 @@
 		fade()
 		return
 	var/turf/R = get_turf(runner)
-	// гусар отвлекает: если он не сильно дальше раннера, страж бросается на него
-	var/datum/cyber_entity/hussar/H = runner.hussar
-	if (H && !grudge && !H.finished && H.spot && H.spot.z == spot.z && get_dist(spot, H.spot) <= get_dist(spot, R) + 3)
-		if (get_dist(spot, H.spot) <= 1)
-			H.die(src)
-			return
-		R = H.spot
-	else if (get_dist(spot, R) <= 1)
-		strike()
+	if (get_dist(spot, R) <= 1)
+		switch (runner.deflects(spot))
+			if ("parry")
+				cut_down()
+			if ("aegis")                         // отлетает от щита
+				var/turf/back = get_step_away(spot, R)
+				if (back)
+					glide(back)
+			else
+				strike()
 		return
 	// жадный шаг к цели по проходимому Вебу (чёрный лёд стражу не помеха)
 	walk_to_turf(R)
@@ -395,7 +396,7 @@
 	C.console_error("SENTRY TRACE HOOK: it is inside your deck.")
 	C.defense_burn(CYBER_SENTRY_HEAT, CYBER_SENTRY_DAMAGE, "SENTRY", 10)
 
-/// Срублен гусаром.
+/// Срублен.
 /datum/cyber_entity/sentry/proc/cut_down()
 	finished = TRUE
 	var/mob/observer/cyberspace/C = runner
@@ -423,8 +424,6 @@
 		S.tick()
 
 /mob/observer/cyberspace/proc/drop_sentries()
-	if (hussar)
-		QDEL_NULL(hussar)
 	for (var/datum/cyber_entity/sentry/S in sentries.Copy())
 		qdel(S)
 	sentries.Cut()
@@ -454,144 +453,3 @@
 		return
 	for (var/op in ops)
 		console_print("  [op]", "#a0dce4")
-
-
-// ---------------------------------------------------------------------------
-// ГУСАР: защитник раннера. Держится рядом, а завидев стражей крепости -- скачет на
-// них и рубит по одному. Стражи отвлекаются на него. Один удар стража -- и гусар пал.
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace
-	var/datum/cyber_entity/hussar/hussar
-
-/datum/cyber_entity/hussar
-	var/image/body
-	var/turf/spot
-	var/expire = 0
-
-/datum/cyber_entity/hussar/Destroy()
-	if (runner)
-		if (runner.hussar == src)
-			runner.hussar = null
-		if (runner.client && body)
-			runner.client.images -= body
-	body = null
-	spot = null
-	return ..()
-
-/datum/cyber_entity/hussar/start()
-	if (!runner || !runner.client)
-		return FALSE
-	spot = get_turf(runner)
-	expire = world.time + CYBER_HUSSAR_LIFE
-	body = image(CYBER_ICON, spot, "avatar")
-	body.plane = CYBER_PLANE_WEB
-	body.layer = CYBER_LAYER_ACTOR + 0.1
-	body.color = "#e6bc46"
-	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	// "крылья": два золотых знака за спиной
-	for (var/side in list(-7, 7))
-		var/image/W = image(CYBER_ICON, "mine")
-		W.color = "#ffe9a0"
-		W.alpha = 170
-		W.pixel_x = side
-		W.pixel_y = 4
-		W.transform = matrix(0.6, 0, 0, 0, 1.1, 0)
-		body.underlays += W
-	body.transform = matrix(0.2, 0, 0, 0, 2, 0)
-	body.alpha = 0
-	runner.client.images += body
-	animate(body, transform = matrix(), alpha = 255, time = 4, easing = BACK_EASING | EASE_OUT)
-	sound_to(runner, sound('sound/effects/phasein.ogg', volume = 35))
-	sound_to(runner, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
-	return TRUE
-
-/datum/cyber_entity/hussar/tick()
-	if (finished)
-		return
-	if (!runner || !runner.client || runner.leaving || runner.web_suspended || world.time > expire)
-		dismiss()
-		return
-	var/turf/R = get_turf(runner)
-	if (!spot || spot.z != R.z)
-		spot = R
-		body.loc = R
-	// ближайший страж в поле зрения
-	var/datum/cyber_entity/sentry/target
-	var/best = CYBER_HUSSAR_SIGHT + 1
-	for (var/datum/cyber_entity/sentry/S in runner.sentries)
-		if (S.finished || S.turned_until || !S.spot || S.spot.z != spot.z)
-			continue
-		var/d = get_dist(spot, S.spot)
-		if (d < best)
-			best = d
-			target = S
-	if (target)
-		if (best <= 1)
-			charge(target)
-			return
-		// скачет: два шага за тик
-		step_toward(target.spot)
-		if (get_dist(spot, target.spot) <= 1)
-			charge(target)
-		else
-			step_toward(target.spot)
-		return
-	if (get_dist(spot, R) > CYBER_HUSSAR_LEASH)
-		step_toward(R)
-
-/datum/cyber_entity/hussar/proc/step_toward(turf/goal)
-	var/d = get_dir(spot, goal)
-	if (!d)
-		return
-	for (var/try_dir in list(d, turn(d, 45), turn(d, -45), turn(d, 90), turn(d, -90)))
-		var/turf/N = get_step(spot, try_dir)
-		if (N && (runner.web.can_enter(N) || runner.web.fortress_of(N)))
-			var/dx = (spot.x - N.x) * world.icon_size
-			var/dy = (spot.y - N.y) * world.icon_size
-			spot = N
-			body.loc = N
-			body.dir = try_dir
-			body.pixel_x = dx
-			body.pixel_y = dy
-			animate(body, pixel_x = 0, pixel_y = 0, time = 2, flags = ANIMATION_PARALLEL)
-			return
-
-/// Удар саблей: выпад к стражу и обратно, страж рассыпается.
-/datum/cyber_entity/hussar/proc/charge(datum/cyber_entity/sentry/S)
-	var/dx = (S.spot.x - spot.x) * world.icon_size
-	var/dy = (S.spot.y - spot.y) * world.icon_size
-	body.dir = get_dir(spot, S.spot)
-	animate(body, pixel_x = dx * 0.7, pixel_y = dy * 0.7, color = "#ffffff", time = 1, flags = ANIMATION_PARALLEL)
-	animate(pixel_x = 0, pixel_y = 0, color = "#e6bc46", time = 2)
-	S.cut_down()
-	sound_to(runner, sound('sound/effects/bsd_zap_2.ogg', volume = 35))
-	runner.console_print("HUSSAR: sentry cut down.", "#e6bc46")
-
-/// Один удар стража -- гусар пал.
-/datum/cyber_entity/hussar/proc/die(datum/cyber_entity/sentry/killer)
-	finished = TRUE
-	animate(body, transform = matrix(1.5, 0, 0, 0, 0.1, 0), color = CYBER_COLOR_BREACHED, alpha = 0, time = 4)
-	runner.ice_shards(spot, 12, 24)
-	runner.cyber_shake(2, 3)
-	sound_to(runner, sound('sound/effects/bsd_zap_1.ogg', volume = 40))
-	runner.console_error("HUSSAR has fallen.")
-	QDEL_IN(src, 5)
-
-/datum/cyber_entity/hussar/proc/dismiss()
-	finished = TRUE
-	if (body)
-		animate(body, alpha = 0, transform = matrix(0.2, 0, 0, 0, 2, 0), time = 4)
-	QDEL_IN(src, 5)
-
-/mob/observer/cyberspace/proc/summon_hussar()
-	if (hussar)
-		qdel(hussar)
-	hussar = new (src)
-	if (!hussar.start())
-		QDEL_NULL(hussar)
-		return
-	console_print("HUSSAR deployed. It rides against fortress sentries for [round(CYBER_HUSSAR_LIFE / 10)]s.", "#e6bc46")
-
-/mob/observer/cyberspace/proc/hussar_tick()
-	if (hussar)
-		hussar.tick()

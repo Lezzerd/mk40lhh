@@ -82,8 +82,7 @@
 	cyber_give(null)
 	if (QDELETED(src))
 		return
-	if (cyber_war_until <= world.time)
-		cyber_close_doors()
+	cyber_close_doors()
 	resetTarget()
 	if (on)
 		set_light(light_strength, 0.5, null)
@@ -107,7 +106,7 @@
 		cyber_dismiss()
 		return
 	addtimer(new Callback(src, PROC_REF(cyber_unit_step)), CYBER_ARMY_STEP)
-	if (cyber_session || cyber_war_until > world.time || buckled || !isturf(loc))
+	if (cyber_session || buckled || !isturf(loc))
 		return
 	if (cyber_order && cyber_order != "move" && cyber_order != "patrol" && QDELETED(cyber_order_at))
 		cyber_give(null)

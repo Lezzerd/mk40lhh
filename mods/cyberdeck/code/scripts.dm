@@ -35,7 +35,7 @@
 // PING: расходящаяся волна раскрывает устройства вокруг на 10 секунд (видно ВСЕМ раннерам)
 /singleton/cyber_script/ping
 	name = "PING"
-	desc = "Sweeps the area and reveals every networked device in reach for ten seconds."
+	desc = "Lights up every networked device in the compartment you stand in, whatever its size, and the implants of everyone inside. Everybody in the Web sees the wave."
 	glyph = "btn_ping"
 	chip_state = "chip_ping"
 	heat = 8
@@ -45,21 +45,6 @@
 
 /singleton/cyber_script/ping/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.do_ping()
-
-
-// HUSSAR: защитник. Рубит стражей крепостей и отвлекает их на себя; гибнет от одного удара
-/singleton/cyber_script/hussar
-	name = "HUSSAR"
-	desc = "Summons a winged guardian program. It rides at your side and charges fortress sentries, cutting them down one by one and drawing their attention away from you. One hit destroys it."
-	glyph = "btn_script"
-	chip_state = "chip"
-	heat = 20
-	cooldown = 45 SECONDS
-	command = "hussar"
-	usage = "hussar"
-
-/singleton/cyber_script/hussar/use(mob/observer/cyberspace/user, atom/target, mode)
-	user.summon_hussar()
 
 
 // PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения
@@ -160,12 +145,32 @@
 // ---------------------------------------------------------------------------
 // PING (аватар): волну видят все раннеры поблизости
 // ---------------------------------------------------------------------------
+/// PING раскрывает отсек целиком, а не круг: стены соседей ему мешают, размер комнаты -- нет.
+/mob/observer/cyberspace/proc/ping_covers(turf/T)
+	return T && T.z == z && T.loc == get_area(src)
+
+/// Всё, что отзовётся: техника отсека и шлюзы на его границе.
+/mob/observer/cyberspace/proc/ping_objects()
+	. = list()
+	var/area/room = get_area(src)
+	for (var/obj/O in room)
+		if (O.z == z && isturf(O.loc) && web.node_for(O))
+			. += O
+	for (var/turf/T in room)
+		if (T.z != z)
+			continue
+		for (var/d in GLOB.cardinal)
+			var/turf/N = get_step(T, d)
+			if (!N || N.loc == room)
+				continue
+			for (var/obj/machinery/door/D in N)
+				if (web.node_for(D))
+					. |= D
+
 /mob/observer/cyberspace/proc/do_ping()
 	var/turf/T = get_turf(src)
 	var/found = 0
-	for (var/obj/O in range(CYBER_PING_RANGE, T))
-		if (!isturf(O.loc) || !web.node_for(O))
-			continue
+	for (var/obj/O in ping_objects())
 		var/delay = get_dist(src, O)   // узлы проявляются, когда до них доходит волна
 		web.reveal(O, world.time + delay, world.time + delay + CYBER_DETECT_TIME)
 		found++
@@ -174,7 +179,7 @@
 		if (isturf(H.loc))
 			continue
 		var/turf/HT = get_turf(H)
-		if (!HT || HT.z != T.z || get_dist(T, HT) > CYBER_PING_RANGE)
+		if (!HT || !ping_covers(HT))
 			continue
 		var/hdelay = get_dist(T, HT)
 		web.reveal(H, world.time + hdelay, world.time + hdelay + CYBER_DETECT_TIME)
@@ -215,4 +220,3 @@
 	if (QDELETED(target))
 		return
 	sparks(amount, 1, get_turf(target))
-

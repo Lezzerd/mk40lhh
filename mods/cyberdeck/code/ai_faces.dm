@@ -34,18 +34,8 @@
 	ai_face = CYBER_FACE_HALO
 /singleton/cyber_script/ai/entropy
 	ai_face = CYBER_FACE_SPLIT
-/singleton/cyber_script/ai/warcry
-	ai_face = CYBER_FACE_SCREAM
-/singleton/cyber_script/ai/devour
-	ai_face = CYBER_FACE_SKULL
-/singleton/cyber_script/ai/panopticon
-	ai_face = CYBER_FACE_SWARM
-/singleton/cyber_script/ai/migraine
-	ai_face = CYBER_FACE_BLIND
 /singleton/cyber_script/ai/nightfall
 	ai_face = CYBER_FACE_SLEEP
-/singleton/cyber_script/protocol/ai/zeroth
-	ai_face = CYBER_FACE_SKULL
 /singleton/cyber_script/protocol/ai/critical
 	ai_face = CYBER_FACE_SCREAM
 

@@ -132,7 +132,10 @@
 /datum/cyber_anomaly/order/burn(mob/observer/cyberspace/R)
 	return
 
-/datum/cyber_anomaly/order/provoke(mob/observer/cyberspace/R)
+/datum/cyber_anomaly/order
+	bursts = FALSE
+
+/datum/cyber_anomaly/order/provoke(mob/observer/cyberspace/R, called = FALSE)
 	return
 
 /// Адресату он не по руке.

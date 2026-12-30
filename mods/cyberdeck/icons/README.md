@@ -30,6 +30,7 @@
 | Чипы навыков | `neurochip` `neurochip_blank` |
 | Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): для каждого лица 0..8 — `face_N` (цикл), `in_N` (сборка) и `out_N` (распад), по 6 кадров без повтора; номера лиц — в `code/ai_faces.dm` |
 | Курьер приказа, запал ядра | `ent_order` (белый), `fuse` (предмет, цвет запечён) |
+| Минное поле | `cyber_field.dmi`: `shut` `open` `flag` `mine` (ячейка 18x18 в центре кадра) |
 | NetWizard | `ent_wizard` `fireball` (цвет запечён) |
 | Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |

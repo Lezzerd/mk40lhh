@@ -41,9 +41,6 @@
 /singleton/cyber_script/ping
 	hand = "hand_ping"
 	hand_color = CYBER_COLOR_PING
-/singleton/cyber_script/hussar
-	hand = "hand_hussar"
-	hand_color = "#fff0b0"
 /singleton/cyber_script/proxy
 	hand = "hand_seed"
 	hand_color = CYBER_COLOR_PROXY
@@ -60,12 +57,6 @@
 	hand = "hand_needle"
 	hand_color = "#e6bc46"
 	aim = "device"
-/singleton/cyber_script/cryo
-	hand = "hand_cryo"
-	hand_color = "#a0dce4"
-/singleton/cyber_script/veil
-	hand = "hand_veil"
-	hand_color = "#b072d8"
 /singleton/cyber_script/tech
 	hand_color = "#6cd8b8"
 /singleton/cyber_script/tech/mend
@@ -75,28 +66,12 @@
 /singleton/cyber_script/tech/trace
 	hand = "hand_trace"
 	aim = "any"
-/singleton/cyber_script/tech/sever
-	hand = "hand_sever"
-	aim = "any"
 /singleton/cyber_script/tech/quarantine
 	hand = "hand_cage"
 	aim = "any"
-/singleton/cyber_script/tech/decrypt
-	hand = "hand_key"
-	aim = "any"
-/singleton/cyber_script/sysop_wall
-	hand = "hand_wall"
-	hand_color = CYBER_COLOR_ICE_HARD
-	aim = "dir"
 /singleton/cyber_script/sysop_lift
 	hand = "hand_lift"
 	hand_color = CYBER_COLOR_PAD
-/singleton/cyber_script/sysop_trap
-	hand = "hand_trap"
-	hand_color = CYBER_COLOR_PURGE
-/singleton/cyber_script/sysop_warden
-	hand = "hand_warden"
-	hand_color = "#86dc7c"
 
 /// Скрипт долетел до тайла T. charged -- глиф был заряжен. TRUE, если сработал.
 /singleton/cyber_script/proc/cast(mob/observer/cyberspace/user, turf/T, charged)
@@ -115,15 +90,8 @@
 /singleton/cyber_script/tapeworm/cast(mob/observer/cyberspace/user, turf/T, charged)
 	return user.run_script(src, get_step(user, user.cast_dir))
 
-/singleton/cyber_script/sysop_trap/cast(mob/observer/cyberspace/user, turf/T, charged)
-	return T == user.loc && user.run_script(src, null, charged ? "tar" : "mine")
 
-/singleton/cyber_script/tech/decrypt/cast(mob/observer/cyberspace/user, turf/T, charged)
-	if (user.cast_dir)
-		user.set_dir(user.cast_dir)
-	return ..()
-
-/// Брошенный SEVER бьёт только того, кто стоит на тайле: замах видно, от него можно уйти.
+/// Брошенный скрипт берёт только того, кто стоит на тайле: замах видно, от него можно уйти.
 /mob/observer/cyberspace/foreign_runners(range)
 	. = ..()
 	if (!cast_turf)
@@ -629,10 +597,6 @@
 /mob/observer/cyberspace/proc/grip_wheel(object, step)
 	if (!client || leaving)
 		return
-	var/obj/screen/cyber_petal/P = object
-	if (istype(P) && P.digit)
-		P.spin(step)
-		return
 	if (device_kind == "bot")
 		cycle_phrase(step)
 		return
@@ -708,7 +672,7 @@
 			return
 		land_script(S, T, charged, direction)
 		return
-	if (T == loc)
+	if (T == loc || S.direct)
 		land_script(S, T, charged, direction)
 		return
 	var/flight = clamp(round(get_dist(src, T) / 2), 1, 5)
@@ -782,7 +746,8 @@
 		var/list/off = cursor_offset(mods)
 		if (off && !mods["ctrl"] && !mods["alt"])
 			var/singleton/cyber_script/S = hand_entry
-			put_away()
+			if (!S.stays)
+				put_away()
 			throw_entry(S, off, FALSE)
 			return
 	if (choose_target(A, params))

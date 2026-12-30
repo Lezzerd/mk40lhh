@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // СЛЕД СКРИПТА В СЕТИ. Там, где скрипт сработал, картинку на миг рвёт маленький глитч: полосы помех
 // в пределах одного тайла. Ни символов, ни текста; скрипты различаются цветом и тем, как помехи
-// движутся: PING проходит снизу вверх, BREACH рвёт в стороны, TRAP смыкается, VEIL осыпается.
+// движутся: PING проходит снизу вверх, BREACH рвёт в стороны.
 //
 // PING, SCRUB, MEND и другие задевают несколько целей -- глитч на каждой, волной от раннера.
 // Пока идёт BREACH или PROXY, помехи на цели не гаснут и густеют (mark_work в presence.dm).
@@ -21,32 +21,18 @@
 
 /singleton/cyber_script/ping/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	. = list()
-	for (var/obj/O in range(CYBER_PING_RANGE, user.loc))
-		if (isturf(O.loc) && user.web.node_for(O))
-			. |= O.loc
+	for (var/obj/O in user.ping_objects())
+		. |= O.loc
 
 /singleton/cyber_script/turncoat/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = get_turf(target)
 	var/datum/cyber_entity/sentry/S = user.sentry_near(T || user.loc, T ? 1 : 8)
 	return S ? list(S.spot) : null
 
-/singleton/cyber_script/rosetta/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	return list(user.web.milbase.core)
-
-/singleton/cyber_script/sysop_wall/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	. = list()
-	var/turf/C = get_step(user, mode)
-	for (var/turf/T in list(C, get_step(C, turn(mode, 90)), get_step(C, turn(mode, -90))))
-		if (!user.web.ice_level(T) && user.web.can_enter(T))
-			. += T
-
-/singleton/cyber_script/sysop_warden/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	. = list()
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		if (R != user && !R.sysop && !R.leaving && R.z == user.z && get_dist(R, user) <= 10)
-			. |= R.loc
 
 /singleton/cyber_script/tech/mend/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
+	if (isturf(target))
+		return list(target)
 	. = list()
 	for (var/turf/T in range(6, user.loc))
 		if (user.web.ice_damage[T] || user.web.ice_melted[T] > world.time)
@@ -62,18 +48,16 @@
 			. |= T
 
 /singleton/cyber_script/tech/quarantine/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	var/datum/cyber_anomaly/A = user.web.nearest_anomaly(get_turf(user), 6)
-	return A ? list(A.spot) : ..()
+	var/datum/cyber_anomaly/A = prey(user)
+	if (istype(A))
+		return list(A.spot)
+	var/mob/observer/cyberspace/R = A
+	return istype(R) ? list(R.loc) : ..()
 
 /singleton/cyber_script/tech/trace/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	var/mob/observer/cyberspace/R = user.nearest_foreign(14)
 	return R ? list(R.loc) : ..()
 
-/singleton/cyber_script/tech/decrypt/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	var/datum/cyber_fortress/military/M = user.web.milbase
-	if (M.contains(user) && get_dist(user, M.core) <= CYBER_ACCESS_RANGE)
-		return list(M.core)
-	return list(ice_block(user))
 
 /mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
 	// отказ проверяем заранее: искать цель у скрипта, который не сработает, незачем

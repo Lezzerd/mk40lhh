@@ -139,7 +139,7 @@
 		return ..()
 	if (mode == "hard")
 		user.deck.heat = min(user.deck.max_heat, user.deck.heat + CYBER_BREACH_HARD_HEAT)
-		cyber_sparks(target, 3)
+		cyber_hard_echo(target)
 	user.strike_body_ice(target, mode == "hard" ? 3 : 2)
 
 

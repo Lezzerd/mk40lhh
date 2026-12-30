@@ -8,12 +8,17 @@
 //  * всё время работы греет деку -- на чёрный лёд уходит почти весь запас;
 //  * дыра затягивается за CYBER_WORM_HOLE;
 //  * его видно всем в Сети, а MEND, сброс антивируса и тревога крепости его убивают.
+//
+// СЛЕД. Дыра затянется, а шрам на льду останется до конца смены. Щёлкнув по нему, кибертехник или сисоп читает
+// подпись деки, которая кормила червя. С чем сравнить: подпись стоит на самой деке (осмотр вынутой деки, строка
+// деки на столе реконфигурации). Шрам убирает только MEND, брошенный точно в него.
 // ---------------------------------------------------------------------------
 #define CYBER_WORM_BITE   (4 SECONDS)
 #define CYBER_WORM_LEASH  4
 #define CYBER_WORM_HEAT   1.7                // за CYBER_TICK; дека за это время остывает на 1
 #define CYBER_WORM_HOLE   (40 SECONDS)
 #define CYBER_WORM_COLOR  "#acd850"
+#define CYBER_SCAR_MAX    60
 
 /singleton/cyber_script/tapeworm
 	name = "TAPEWORM"
@@ -35,6 +40,8 @@
 	user.run_script(src, get_step(user, direction))
 
 /singleton/cyber_script/tapeworm/can_use(mob/observer/cyberspace/user, atom/target, mode)
+	if (!isturf(target) || get_dist(user, target) > 1)
+		return "TAPEWORM: stand right next to the ICE."
 	if (user.tapeworm)
 		return "A worm is already feeding. It must finish or die first."
 	if (!user.web.ice_level(target))
@@ -108,7 +115,8 @@
 	if (progress >= need)
 		web.ice_damage -= spot
 		web.melt_ice(spot, CYBER_WORM_HOLE)
-		runner.console_print("TAPEWORM: through. The hole closes in [CYBER_WORM_HOLE / 10]s. Nobody heard it.", CYBER_COLOR_LINKED)
+		web.leave_scar(spot, runner.deck)
+		runner.console_print("TAPEWORM: through. The hole closes in [CYBER_WORM_HOLE / 10]s.", CYBER_COLOR_LINKED)
 		for (var/mob/observer/cyberspace/R in web.runners)
 			R.ice_shatter_fx(spot)
 		sound_to(runner, sound('sound/effects/phasein.ogg', volume = 25))
@@ -171,12 +179,107 @@
 		client.images += I
 	prune(shown_worms, keep)
 
-/// MEND заращивает лёд вместе с червём.
+// ---------------------------------------------------------------------------
+// Шрам
+// ---------------------------------------------------------------------------
+/obj/item/organ/internal/augment/active/cyberdeck
+	var/deck_mark
+
+/// Подпись деки: одна на всю её жизнь.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/signature()
+	if (!deck_mark)
+		deck_mark = uppertext("[copytext(md5("\ref[src][world.time][rand(1, 99999)]"), 1, 4)]-[rand(10, 99)]")
+	return deck_mark
+
+/obj/item/organ/internal/augment/active/cyberdeck/examine(mob/user, distance)
+	. = ..()
+	if (distance <= 1)
+		to_chat(user, SPAN_NOTICE("A line of tiny characters is etched next to the contacts: <b>[signature()]</b>."))
+
+/datum/cyber_scar
+	var/turf/spot
+	var/mark
+	var/when
+
+/singleton/cyber_web
+	var/list/scars = list()
+
+/singleton/cyber_web/proc/leave_scar(turf/T, obj/item/organ/internal/augment/active/cyberdeck/D)
+	if (!T || !D)
+		return
+	heal_scar(T)
+	var/datum/cyber_scar/S = new
+	S.spot = T
+	S.mark = D.signature()
+	S.when = stationtime2text()
+	scars += S
+	if (length(scars) > CYBER_SCAR_MAX)
+		scars.Cut(1, 2)
+
+/singleton/cyber_web/proc/scar_at(turf/T)
+	for (var/datum/cyber_scar/S in scars)
+		if (S.spot == T)
+			return S
+
+/singleton/cyber_web/proc/heal_scar(turf/T)
+	var/datum/cyber_scar/S = scar_at(T)
+	if (!S)
+		return FALSE
+	scars -= S
+	return TRUE
+
+/mob/observer/cyberspace
+	var/list/shown_scars = list()
+
+/mob/observer/cyberspace/all_stores()
+	. = ..()
+	. += list(shown_scars)
+
+/mob/observer/cyberspace/sync_fortresses()
+	. = ..()
+	if (!client)
+		return
+	var/list/keep = list()
+	for (var/datum/cyber_scar/S in web.scars)
+		if (S.spot.z != z || !visible[S.spot])
+			continue
+		var/key = "\ref[S]"
+		keep[key] = TRUE
+		if (shown_scars[key])
+			continue
+		var/image/I = image(CYBER_ICON, S.spot, "wormhole")
+		I.plane = CYBER_PLANE_WEB
+		I.layer = CYBER_LAYER_ICE + 0.5
+		I.color = CYBER_WORM_COLOR
+		I.alpha = 170
+		I.transform = matrix(0.7, 0, 0, 0, 0.7, 0)
+		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		shown_scars[key] = I
+		client.images += I
+	prune(shown_scars, keep)
+
+/mob/observer/cyberspace/click_scenery(atom/A, params)
+	. = ..()
+	if (. || !client || leaving || web_suspended || !A)
+		return
+	var/turf/T = get_turf(A)
+	var/datum/cyber_scar/S = (T && T.z == z) ? web.scar_at(T) : null
+	if (!S || get_dist(src, T) > 2)
+		return
+	if (is_cybertech())
+		console_print("Gnawed from the outside, [S.when]. Saliva: <b>[S.mark]</b>.", CYBER_WORM_COLOR)
+	else
+		console_print("Something ate its way through here.", CYBER_WORM_COLOR)
+	cyber_ring(T, CYBER_WORM_COLOR, 2, 5)
+	return TRUE
+
+/// MEND заращивает лёд вместе с червём. Брошенный точно в шрам -- убирает и его.
 /singleton/cyber_script/tech/mend/use(mob/observer/cyberspace/user, atom/target, mode)
+	var/turf/T = isturf(target) ? target : null
 	for (var/datum/cyber_tapeworm/W in user.web.tapeworms.Copy())
-		if (W.spot.z == user.z && get_dist(user, W.spot) <= 6)
-			W.die("a cybertech mended the ICE around it.")
-			user.console_print("MEND: a worm was crushed in the ICE.", CYBER_COLOR_LINKED)
+		if (T ? (W.spot == T) : (W.spot.z == user.z && get_dist(user, W.spot) <= 6))
+			W.die("the ICE closed on it.")
+			user.console_print("MEND: something was crushed in the ICE.", CYBER_COLOR_LINKED)
 	return ..()
 
 /singleton/cyber_web/purge_entities(datum/cyber_purge/P)
@@ -190,3 +293,4 @@
 #undef CYBER_WORM_HEAT
 #undef CYBER_WORM_HOLE
 #undef CYBER_WORM_COLOR
+#undef CYBER_SCAR_MAX

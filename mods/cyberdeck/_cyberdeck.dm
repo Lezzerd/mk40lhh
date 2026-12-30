@@ -27,40 +27,46 @@
  *   code/style.dm         стиль: ЭЛТ-экран, анимации, переходы, голос системы, звук
  *   code/fortress_ops.dm операции корня: ивенты билда и базы данных по отделам
  *   code/spectacle.dm    общие эффекты крупных событий: надписи, кольца, потоки данных
- *   code/milbase.dm      военные сегменты: шифр, охотники, кража чертежей
+ *   code/milbase.dm      военные сегменты: охотники, кража чертежей
  *   code/anomaly.dm      сетевые сущности и QUARANTINE
  *   code/infestation.dm  повадки сущностей: охота, гнёзда, укусы имплантов
  *   code/perception.dm   рыбий глаз, перегрузка восприятия, обрывки чужой памяти
  *   code/immune.dm       иммунитет Сети: заметность, обход, демоны, ликвидация
  *   code/network.dm      покрытие NTNet, полёт над пустотой, портативная нет-станция
- *   code/tapeworm.dm     червь: тихая дыра во льду
+ *   code/tapeworm.dm     червь: тихая дыра во льду и шрам с подписью деки
  *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
+ *   code/backdoor_flesh.dm бэкдор в чужом протезе; ключ .KEY -- передача бэкдора другой деке
  *   code/schematics.dm   схематики скриптов, ботнет, сборка
  *   code/puppets.dm      перехват машин: боты, борги-оболочки, экзокостюмы
  *   code/hands.dm        орбита скриптов, бросок, скрипт в ладони, шнур выхода
  *   code/castfx.dm       маленький глитч там, где скрипт сработал
  *   code/quirks.dm       эксперименты: заряд, реакции, знаки (жребий раунда)
- *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; шифр; портал
+ *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; портал
+ *   code/minefield.dm     сапёр на ядре военного сегмента
  *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
  *   code/deckware.dm      дека за компьютером: гнёзда, дискеты, сборка; программа NTOS и кабель нейропорта
  *   code/targets.dm       выбор цели, если на тайле их несколько
  *   code/signal.dm        плохой сигнал и ионная аномалия
- *   code/combat.dm        бой с сущностями: их удары, SHIV и VULCAN
+ *   code/combat.dm        бой с сущностями: повадки и удары; VULCAN
+ *   code/duel.dm          оружие и защита раннера: SHIV, PARRY, AEGIS, HOOK, LANCE; летящие снаряды
  *   code/core_room.dm     ключ от ядер, убранство крепостей, блэкаут отдела
  *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
  *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
  *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, SUDO, коды отделов и программа "sudoc"
  *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
  *   code/protocols.dm     протоколы: сильный одноразовый код для взломанных устройств
+ *   code/aimed.dm         протоколы с прицелом: FRIENDSHIP и LIMELIGHT
  *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
  *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
  *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
  *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ, орбита ИИ и что он чует сам
+ *   code/ai_seize.dm      SEIZE: ИИ захватывает машины и работает ими по-своему; окно
+ *   code/ai_trojan.dm     закладки ИИ в том, что он дарит экипажу
  *   code/ai_orders.dm     приказы глав ядру: курьер, запал, программа "corectl"
  *   code/wards.dm         стационарные протоколы: ECLIPSE
  *   code/netwizard.dm     платный антивирус и волшебник
  *   code/ai_faces.dm      девять лиц ИИ и их смена
- *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
+ *   code/countersec.dm    против охраны баз данных: TURNCOAT
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
@@ -104,10 +110,10 @@
 #define CYBER_VIEW_RANGE        9    // радиус линии зрения (пол, лёд, декор)
 #define CYBER_INTERACT_RANGE    9    // дальность клика по людям/линиям
 #define CYBER_NODE_VIEW         11   // на каком расстоянии рисуются узлы
-#define CYBER_PING_RANGE        14   // радиус пинга
+#define CYBER_PING_RANGE        14   // волна пинга; раскрывает он весь отсек (ping_covers)
 #define CYBER_PROXY_RANGE       13   // макс. дистанция до цели установки прокси
 #define CYBER_SESSION_LIMIT     (20 MINUTES)
-#define CYBER_DETECT_TIME       (10 SECONDS)  // сколько узел остаётся виден после пинга
+#define CYBER_DETECT_TIME       (45 SECONDS)  // сколько узел остаётся виден после пинга
 #define CYBER_PROXY_TIME        (4 MINUTES)   // жизнь прокси
 #define CYBER_PROXY_RADIUS      5    // радиус прокси на консоли (APC -- весь отсек)
 #define CYBER_PROXY_STEPS       6    // шагов установки по CYBER_TICK (= 3 сек)
@@ -119,7 +125,6 @@
 #define CYBER_KEY_TIME          (10 MINUTES)    // срок ключа канала, вскрытого на магистрали
 #define CYBER_HACK_COOLDOWN     30
 #define CYBER_SCRIPT_SLOTS      7
-#define CYBER_DIAL_MAX          6    // цифры военного шифра: 1..6
 #define CYBER_LOOT_MAX          3    // файлов в кэше деки: чертежи и схематики вместе
 
 // Отрисовка: Веб рисуется на весь экран клиента (+запас), а не кругом CYBER_VIEW_RANGE
@@ -260,8 +265,4 @@
 #define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
 #define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)
 
-// Гусар: защитный скрипт
-#define CYBER_HUSSAR_LIFE       (60 SECONDS)
-#define CYBER_HUSSAR_LEASH      2               // держится в стольких тайлах от раннера
-#define CYBER_HUSSAR_SIGHT      10              // с какого расстояния видит стражей
 #define CYBER_PING_SOUND        'sound/machines/sensors/contactgeneric.ogg'   // звук пинга; поменять -- здесь

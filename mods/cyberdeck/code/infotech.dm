@@ -8,17 +8,13 @@
 //    крепостей проходим, выход -- откуда угодно (связь держит кресло);
 //  * ACCESS даёт корень всех крепостей сразу -- только служебные операции;
 //  * NETSTAT -- кто сейчас в Сети, откуда подключён и насколько горяча его дека;
-//  * скрипты деки сисопа: WALL (временный лёд), UPLIFT (временный лифт),
-//    TRAP (мина или смола), WARDEN (страж против чужих раннеров), PING.
+//  * скрипты деки сисопа те же, что у деки кибертехника, и UPLIFT (временный лифт).
 // Сессия длиннее обычной, но тело в кресле беззащитно: встал или кресло
 // сдвинули -- связь рвётся.
 // ---------------------------------------------------------------------------
 
 #define CYBER_SYSOP_SESSION      (60 MINUTES)
-#define CYBER_SYSOP_WALL_TIME    (3 MINUTES)
 #define CYBER_SYSOP_LIFT_TIME    (2 MINUTES)
-#define CYBER_SYSOP_TRAP_TIME    (10 MINUTES)
-#define CYBER_SYSOP_TRAP_MAX     6
 #define CYBER_SYSOP_ACCESS       access_tcomsat
 
 // ---------------------------------------------------------------------------
@@ -27,7 +23,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
 	name = "sysop deck"
 	desc = "A console-grade deck built into a netrunner chair."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/sysop_wall, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sysop_trap, /singleton/cyber_script/sysop_warden, /singleton/cyber_script/tech/sever, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/tech/decrypt, /singleton/cyber_script/sudo)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/aegis, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/sysop_lift, /singleton/cyber_script/sudo)
 	max_heat = 150
 	script_bays = 10
 	sealed = TRUE
@@ -151,13 +147,11 @@
 	return TRUE
 
 
-
 // ---------------------------------------------------------------------------
 // Сессия сисопа
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
 	var/obj/structure/bed/chair/office/netrunner/sysop_chair
-	var/list/sysop_traps = list()
 
 /mob/observer/cyberspace/proc/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	body = H
@@ -203,10 +197,6 @@
 		sysop_chair.session = null
 		sysop_chair.update_icon()
 		sysop_chair = null
-	for (var/datum/cyber_defense/D in sysop_traps)
-		if (!QDELETED(D))
-			D.placed_by = null   // ловушки остаются в Сети до своего срока
-	sysop_traps.Cut()
 	return ..()
 
 /// Сисоп выходит откуда угодно: связь держит кресло.
@@ -267,12 +257,21 @@
 	/// turf -> world.time: лифты, поднятые сисопом
 	var/list/temp_lifts = list()
 
-/singleton/cyber_web/proc/raise_temp_ice(turf/T, duration)
-	if (!T || guards[T] || ice_level(T) || !can_enter(T))
+/// Никого ли на этом тайле нет: лёд не растёт сквозь тех, кто в Сети.
+/singleton/cyber_web/proc/ice_fits(turf/T)
+	if (!T || istype(T, /turf/space) || istype(T, /turf/simulated/open))
 		return FALSE
 	for (var/mob/observer/cyberspace/R in runners)
 		if (R.loc == T)
 			return FALSE
+	for (var/datum/cyber_anomaly/A in anomalies)
+		if (A.spot == T && !A.dead)
+			return FALSE
+	return TRUE
+
+/singleton/cyber_web/proc/raise_temp_ice(turf/T, duration)
+	if (!T || guards[T] || ice_level(T) || !can_enter(T) || !ice_fits(T))
+		return FALSE
 	guards[T] = 2
 	temp_ice[T] = world.time + duration
 	addtimer(new Callback(src, PROC_REF(drop_temp_ice), T), duration)
@@ -307,35 +306,7 @@
 // ---------------------------------------------------------------------------
 // Скрипты деки сисопа
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/sysop_wall
-	name = "WALL"
-	desc = "Sysop only. Raises hardened ICE across a corridor: three blocks in a line, facing the given direction, for three minutes."
-	heat = 15
-	cooldown = 10 SECONDS
-	command = "wall"
-	usage = "wall \[north|south|east|west\]"
 
-/singleton/cyber_script/sysop_wall/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.sysop_rights() ? null : "WALL answers only to sysop credentials."
-
-/singleton/cyber_script/sysop_wall/console(mob/observer/cyberspace/user, list/args_list)
-	var/direction = user.dir
-	if (length(args_list))
-		direction = text2dir(lowertext(args_list[1]))
-	if (!(direction in GLOB.cardinal))
-		user.console_error("Usage: wall \[north|south|east|west\]")
-		return
-	user.run_script(src, null, direction)
-
-/singleton/cyber_script/sysop_wall/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/turf/C = get_step(user, mode)
-	var/n = 0
-	for (var/turf/T in list(C, get_step(C, turn(mode, 90)), get_step(C, turn(mode, -90))))
-		if (user.web.raise_temp_ice(T, CYBER_SYSOP_WALL_TIME))
-			n++
-	user.console_print("WALL: [n] block\s of ICE raised for [CYBER_SYSOP_WALL_TIME / (1 MINUTE)] min.", CYBER_COLOR_ICE)
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		R.refresh_view(TRUE)
 
 /singleton/cyber_script/sysop_lift
 	name = "UPLIFT"
@@ -355,89 +326,7 @@
 	user.console_print("UPLIFT: lift pad open here for [CYBER_SYSOP_LIFT_TIME / (1 MINUTE)] min. LIFT UP/DOWN to ride.", CYBER_COLOR_PAD)
 	user.refresh_view(TRUE)
 
-/singleton/cyber_script/sysop_trap
-	name = "TRAP"
-	desc = "Sysop only. Lays a hidden logic mine (default) or a patch of tar code under you for ten minutes."
-	heat = 10
-	cooldown = 5 SECONDS
-	command = "trap"
-	usage = "trap \[mine|tar\]"
 
-/singleton/cyber_script/sysop_trap/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	if (!user.sysop_rights())
-		return "TRAP answers only to sysop credentials."
-	if (length(user.sysop_traps) >= CYBER_SYSOP_TRAP_MAX)
-		return "You already keep [CYBER_SYSOP_TRAP_MAX] traps in the Web."
-	return null
-
-/singleton/cyber_script/sysop_trap/console(mob/observer/cyberspace/user, list/args_list)
-	var/kind = length(args_list) ? lowertext(args_list[1]) : "mine"
-	if (!(kind in list("mine", "tar")))
-		user.console_error("Usage: trap \[mine|tar\]")
-		return
-	user.run_script(src, null, kind)
-
-/singleton/cyber_script/sysop_trap/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/turf/T = get_turf(user)
-	var/path = (mode == "tar") ? /datum/cyber_defense/tar : /datum/cyber_defense/mine
-	var/datum/cyber_fortress/F
-	for (var/datum/cyber_fortress/X in user.web.fortresses)
-		if (X.contains(T))
-			F = X
-	var/datum/cyber_defense/D = user.web.add_defense(path, T, F, user.ckey, CYBER_SYSOP_TRAP_TIME)
-	if (!D)
-		user.console_error("Something is already set on this tile.")
-		return
-	user.sysop_traps += D
-	for (var/datum/cyber_defense/old in user.sysop_traps.Copy())
-		if (QDELETED(old))
-			user.sysop_traps -= old
-	user.console_print("TRAP: [D.name] set here for [CYBER_SYSOP_TRAP_TIME / (1 MINUTE)] min ([length(user.sysop_traps)]/[CYBER_SYSOP_TRAP_MAX]).", CYBER_COLOR_PURGE)
-	user.refresh_view(TRUE)
-
-/singleton/cyber_script/sysop_warden
-	name = "WARDEN"
-	desc = "Sysop only. Releases a warden against every foreign runner within ten tiles: it hunts them like a fortress sentry."
-	heat = 30
-	cooldown = 40 SECONDS
-	command = "warden"
-	usage = "warden"
-
-/singleton/cyber_script/sysop_warden/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.sysop_rights() ? null : "WARDEN answers only to sysop credentials."
-
-/singleton/cyber_script/sysop_warden/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/n = 0
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		if (R == user || R.sysop || R.leaving || R.z != user.z || get_dist(R, user) > 10)
-			continue
-		var/datum/cyber_entity/sentry/warden/W = new (R)
-		W.from = get_turf(user)
-		if (!W.start())
-			qdel(W)
-			continue
-		R.sentries += W
-		R.console_error("A SYSOP WARDEN is hunting you!")
-		n++
-	user.console_print(n ? "WARDEN released against [n] runner\s." : "No foreign runners within reach.", n ? CYBER_COLOR_LINKED : CYBER_COLOR_DEAD)
-
-/// Страж сисопа: выходит из точки сисопа, без крепости.
-/datum/cyber_entity/sentry/warden
-	var/turf/from
-
-/datum/cyber_entity/sentry/warden/start()
-	if (!runner || !runner.client || !from)
-		return FALSE
-	var/datum/cyber_fortress/stub = new
-	stub.core = from
-	stub.color = "#86dc7c"
-	stub.name = "SYSOP WARDEN"
-	fortress = stub
-	. = ..()
-
-/datum/cyber_entity/sentry/warden/Destroy()
-	if (fortress && !fortress.area)
-		QDEL_NULL(fortress)
-	return ..()
-
+#undef CYBER_SYSOP_SESSION
+#undef CYBER_SYSOP_LIFT_TIME
 #undef CYBER_SYSOP_ACCESS

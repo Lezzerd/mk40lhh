@@ -3,7 +3,7 @@
 // своя, не та, что у разгона (overclock.dm). Человек так не умеет: это не снятый ограничитель, а тысячи
 // мелких поправок под одно конкретное тело. Чудес тут нет, только очень точно подогнанный протез.
 //
-// Как: стол уже взломан ИИ, GIFT -> TUNE открывает ему то же окно, что видит специалист с датаджеком.
+// Как: стол захвачен ИИ (SEIZE), TUNE открывает ему то же окно, что видит специалист с датаджеком.
 // Льду и разгону настройка не мешает, цены у неё для человека нет, но на одного -- не больше
 // CYBER_TUNE_MAX. Сбросить может кто угодно за столом; вынутый орган теряет её сам.
 //
@@ -344,19 +344,6 @@
 	playsound(src, 'sound/machines/ping.ogg', 30, TRUE)
 	SSnano.update_uis(src)
 
-/singleton/cyber_gift/tune
-	name = "TUNE"
-	petal = "petal_organ"
-	heat = 0
-
-/singleton/cyber_gift/tune/fits(mob/observer/cyberspace/user, atom/A)
-	return istype(A, /obj/machinery/optable/cyber_reconfig) && istype(user, /mob/observer/cyberspace/ai)
-
-/singleton/cyber_gift/tune/give(mob/observer/cyberspace/user, atom/A)
-	var/obj/machinery/optable/cyber_reconfig/T = A
-	if (T.remote_ai(user))
-		T.ui_interact(user)
-	return FALSE                       // платят за настройку, а не за окно
 
 #undef CYBER_TUNE_MAX
 #undef CYBER_TUNE_TIME

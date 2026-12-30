@@ -11,7 +11,7 @@
 //  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
 //
 // Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
-// отсека), QUARANTINE, VULCAN и SEVER кибертехника, SHIV и LOGIC BOMB раннера. Прикоснуться к
+// отсека), QUARANTINE, VULCAN кибертехника, оружие раннера (duel.dm) и LOGIC BOMB. Прикоснуться к
 // сущности в Сети -- ожог деки, а подойдёшь близко -- бросится сама (combat.dm). Убивший сущность раннер остужает деку.
 // ---------------------------------------------------------------------------
 #define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
@@ -27,6 +27,7 @@
 #define CYBER_ANOM_HP         20
 #define CYBER_ANOM_CAGE_TIME  (20 SECONDS)
 #define CYBER_ANOM_CAGE_RANGE 6
+#define CYBER_ANOM_WALL_TIME  (90 SECONDS)   // сколько стоит лёд у чужой точки входа
 
 /datum/cyber_anomaly
 	var/name = "ANOMALY"
@@ -533,32 +534,152 @@
 
 
 // ---------------------------------------------------------------------------
-// QUARANTINE: клетка. Сущность замирает, перестаёт ломать технику и получает двойной урон
+// QUARANTINE (кибертехник, сисоп и ИИ)
+//   сущность           клетка: замирает, перестаёт ломать технику, получает двойной урон;
+//   сущность в клетке  ещё раз -- архив: она уходит в кэш деки файлом. Файл пишется на дискету, как любая добыча,
+//                      и выпускается с любого компьютера (deckware, Release) -- живой и злой;
+//   чужой раннер       лёд вокруг его точки входа: обратно в тело дорога закрыта, пока лёд не разбит.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/tech/quarantine
 	name = "QUARANTINE"
-	desc = "Cybertech only. Cages the nearest network entity within six tiles for twenty seconds: it stops moving and breaking equipment, and takes double damage."
+	desc = "Cages a network entity for twenty seconds: it stops moving and breaking equipment, and takes double damage. Cast it on a caged entity to archive it in the deck. On a foreign runner, it walls up the place they came in through."
 	heat = 15
-	cooldown = 25 SECONDS
+	cooldown = 12 SECONDS
 	command = "quarantine"
 	usage = "quarantine"
 
+/singleton/cyber_script/tech/quarantine/proc/prey(mob/observer/cyberspace/user)
+	var/turf/at = user.cast_turf
+	var/datum/cyber_anomaly/A = user.web.nearest_anomaly(at || user.loc, at ? 1 : CYBER_ANOM_CAGE_RANGE)
+	if (A && get_dist(user, A.spot) <= CYBER_ANOM_CAGE_RANGE + 3)
+		return A
+	for (var/mob/observer/cyberspace/R in user.web.runners)
+		if (R != user && !R.leaving && R.entry_turf && !R.is_cybertech() && R.z == user.z && get_dist(user, R) <= CYBER_ANOM_CAGE_RANGE + 3 && (!at || get_dist(R, at) <= 1))
+			return R
+
 /singleton/cyber_script/tech/quarantine/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	. = ..()
-	if (!. && !user.web.nearest_anomaly(get_turf(user), CYBER_ANOM_CAGE_RANGE))
-		return "QUARANTINE: no network entity within [CYBER_ANOM_CAGE_RANGE] tiles."
+	if (!istype(user, /mob/observer/cyberspace/ai))
+		. = ..()
+	if (.)
+		return
+	var/datum/cyber_anomaly/A = prey(user)
+	if (!A)
+		return "QUARANTINE: nothing there to lock up."
+	if (istype(A) && A.caged_until > world.time)
+		if (!A.file_type)
+			return "QUARANTINE: [A.name] does not fit into a file."
+		if (length(user.deck.loot) >= user.deck.loot_max)
+			return "QUARANTINE: the deck cache is full."
 
 /singleton/cyber_script/tech/quarantine/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/datum/cyber_anomaly/A = user.web.nearest_anomaly(get_turf(user), CYBER_ANOM_CAGE_RANGE)
-	if (!A)
+	var/datum/cyber_anomaly/A = prey(user)
+	if (!istype(A))
+		if (A)
+			wall_up(user, A)
+		return
+	for (var/mob/observer/cyberspace/R in user.web.runners)
+		R.cyber_ring(A.spot, "#6cd8b8", 4, 7)
+	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
+	if (A.caged_until > world.time)
+		A.archive(user)
 		return
 	A.caged_until = world.time + CYBER_ANOM_CAGE_TIME
 	A.was_caged = TRUE
 	A.redraw()
-	for (var/mob/observer/cyberspace/R in user.web.runners)
-		R.cyber_ring(A.spot, "#6cd8b8", 4, 7)
-	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
 	user.console_print("QUARANTINE: [A.name] caged.", "#6cd8b8")
+
+/singleton/cyber_script/tech/quarantine/proc/wall_up(mob/observer/cyberspace/user, mob/observer/cyberspace/R)
+	var/count = 0
+	for (var/turf/T in range(1, R.entry_turf))
+		if (user.web.raise_temp_ice(T, CYBER_ANOM_WALL_TIME))
+			count++
+	user.console_print("QUARANTINE: [R.runner_tag()], entry in [cyber_area_name(R.entry_turf)], [count] block\s of ICE.", "#6cd8b8")
+	user.data_stream_fx(R.loc, "#6cd8b8", 6)
+	R.console_error("Something heavy closes over the way you came in.")
+	sound_to(R, sound('sound/machines/BoltsDown.ogg', volume = 45))
+	for (var/mob/observer/cyberspace/V in user.web.runners)
+		V.refresh_view(TRUE)
+
+/datum/cyber_anomaly
+	/// каким файлом она становится в архиве; null -- в файл не лезет
+	var/file_type
+
+/datum/cyber_anomaly/polter
+	file_type = /singleton/cyber_specimen/polter
+/datum/cyber_anomaly/leech
+	file_type = /singleton/cyber_specimen/leech
+/datum/cyber_anomaly/screamer
+	file_type = /singleton/cyber_specimen/screamer
+/datum/cyber_anomaly/worm
+	file_type = /singleton/cyber_specimen/worm
+
+/datum/cyber_anomaly/proc/archive(mob/observer/cyberspace/user)
+	user.deck.loot += GET_SINGLETON(file_type)
+	cyber_log("archived a network entity ([name]).", user, spot)
+	user.console_print("[name] archived. It is still moving in there.", color)
+	sound_to(user, sound(cry, volume = 30))
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.ice_shards(spot, 10, 24, color)
+	vanish()
+
+/// Пойманная сущность в кэше деки и на дискете.
+/singleton/cyber_specimen
+	var/name
+	var/id
+	var/path
+
+/singleton/cyber_specimen/polter
+	name = "POLTERGEIST"
+	id = "poltergeist"
+	path = /datum/cyber_anomaly/polter
+/singleton/cyber_specimen/leech
+	name = "LEECH"
+	id = "leech"
+	path = /datum/cyber_anomaly/leech
+/singleton/cyber_specimen/screamer
+	name = "SCREAMER"
+	id = "screamer"
+	path = /datum/cyber_anomaly/screamer
+/singleton/cyber_specimen/worm
+	name = "WORM"
+	id = "worm"
+	path = /datum/cyber_anomaly/worm
+
+/datum/computer_file/data/cyber_specimen
+	filetype = "ENT"
+	size = 16
+	read_only = TRUE
+	do_not_edit = TRUE
+	var/specimen
+
+/// Одна сущность -- один файл: копия пуста.
+/datum/computer_file/data/cyber_specimen/clone(rename = 0)
+	return null
+
+/datum/computer_file/data/cyber_specimen/calculate_size()
+	size = initial(size)
+
+/datum/computer_file/data/cyber_specimen/proc/setup(singleton/cyber_specimen/S)
+	specimen = S.type
+	filename = "[S.id]_[rand(100, 999)]"
+	stored_data = "\[b\]ARCHIVE\[/b\]\[br\]The contents change every time you look."
+
+/// Выпустить с этого компьютера. Текст отказа или null.
+/datum/computer_file/data/cyber_specimen/proc/release(atom/host, mob/user)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/singleton/cyber_specimen/S = GET_SINGLETON(specimen)
+	var/turf/T = get_turf(host)
+	if (!S || !T || !web.ntnet_on(T.z))
+		return "No NTNet: there is nowhere to let it out."
+	if (!web.anomaly_turf_ok(T))
+		return "This compartment has no power grid to live in."
+	if (!web.spawn_anomaly(S.path, T))
+		return "It does not want to come out."
+	cyber_malfunction_fx(host, CYBER_COLOR_BREACHED)
+	playsound(host, 'sound/machines/buzz-two.ogg', 50, FALSE)
+	host.visible_message(SPAN_WARNING("The screen of \the [host] goes black, and something moves across it."))
+	cyber_log("released an archived entity ([S.name]).", user, T)
 
 
 // ---------------------------------------------------------------------------
@@ -600,6 +721,7 @@
 	var/built = web.spawn_milbase(T.z, T)
 	to_chat(user, built ? SPAN_NOTICE("Summoned.") : SPAN_WARNING("No room here (7x7 without fortresses, space or runners nearby), or a segment already exists."))
 
+#undef CYBER_ANOM_WALL_TIME
 #undef CYBER_ANOM_FIRST_MIN
 #undef CYBER_ANOM_FIRST_MAX
 #undef CYBER_ANOM_GAP_MIN

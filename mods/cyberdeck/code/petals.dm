@@ -3,7 +3,7 @@
 // картинка на цели, в её vis_contents лежат обычные экранные кнопки, поэтому видит и
 // нажимает их только хозяин (тот же приём, что у радиального меню ядра).
 //
-// Здесь же всё, что раннер трогает в Сети руками: узлы, лифты, ядра, шифр военного
+// Здесь же всё, что раннер трогает в Сети руками: узлы, лифты, ядра, замок военного
 // сегмента, дискеты, мины, обрывки исходников -- и шнур возврата из машин.
 // ---------------------------------------------------------------------------
 #define CYBER_PETAL_LIFE  (8 SECONDS)
@@ -20,10 +20,8 @@
 	var/mob/user
 	var/payload
 	var/datum/callback/on_click
-	/// цифра шифра (1..CYBER_DIAL_MAX); 0 -- обычный лепесток
-	var/digit = 0
-	/// цифры, которых в шифре нет (ROSETTA): диск их перескакивает
-	var/list/skip
+	/// вырастает ли под курсором
+	var/swells = TRUE
 
 /obj/screen/cyber_petal/Destroy()
 	user = null
@@ -34,26 +32,21 @@
 /obj/screen/cyber_petal/Click(location, control, params)
 	if (usr != user)
 		return TRUE
-	if (digit)
-		spin(1)
-	else if (on_click)
+	if (on_click)
 		invoke_async(on_click, payload, params2list(params))
 	return TRUE
 
 /obj/screen/cyber_petal/MouseEntered(location, control, params)
+	if (!swells)
+		alpha = 255
+		return
 	animate(src, transform = matrix(1.25, 0, 0, 0, 1.25, 0), time = 1)
 
 /obj/screen/cyber_petal/MouseExited(location, control, params)
+	if (!swells)
+		alpha = 235
+		return
 	animate(src, transform = matrix(), time = 1)
-
-/obj/screen/cyber_petal/proc/spin(step)
-	for (var/i = 1 to CYBER_DIAL_MAX)
-		digit = (digit - 1 + step + CYBER_DIAL_MAX) % CYBER_DIAL_MAX + 1
-		if (!(digit in skip))
-			break
-	icon_state = "[digit]"
-	if (user)
-		sound_to(user, sound('sound/machines/click.ogg', volume = 25))
 
 /obj/screen/cyber_petal/proc/fly_to(px, py, delay = 0)
 	alpha = 0
@@ -274,7 +267,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Военное ядро: кольца шифра, затем дискеты
+// Военное ядро: минное поле (minefield.dm), затем дискеты
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/click_milcore(datum/cyber_fortress/military/M)
 	if (!M.contains(src) || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
@@ -282,69 +275,7 @@
 	if (M.unlocked)
 		console_access()
 		return
-	open_dial(M)
-
-/// Вращающиеся цифры (щелчок или колесо) и ключ, который их проверяет. known -- уже известные (0 -- нет),
-/// absent -- цифры, которых в шифре нет, digits -- прошлая попытка: над диском загорятся огоньки ответа.
-/mob/observer/cyberspace/proc/draw_dial(turf/at, list/code, list/known, list/absent, list/digits, col, datum/callback/cb)
-	if (!begin_petals(at))
-		return
-	petals_until = world.time + 60 SECONDS
-	var/n = length(code)
-	for (var/i = 1 to n)
-		var/value = known[i] || (digits ? digits[i] : 1)
-		var/obj/screen/cyber_petal/P = add_petal("[value]", known[i] ? CYBER_COLOR_LINKED : col, i, null, round((i - (n + 1) / 2) * 20) + 10, 40)
-		P.icon = cyber_font_icon()
-		P.digit = value
-		P.skip = absent
-		if (value in absent)
-			P.spin(1)
-	add_petal("hand_key", "#ffffff", null, cb, 0, -30)
-	if (digits)
-		// зелёные -- цифра на месте, остальные -- не на месте
-		var/list/score = code_score(code, digits)
-		var/total = score[1] + score[2]
-		for (var/i = 1 to total)
-			var/image/P = image(CYBER_ICON, "mote")
-			P.color = (i <= score[1]) ? CYBER_COLOR_LINKED : col
-			P.pixel_x = round((i - (total + 1) / 2) * 14)
-			P.pixel_y = 62
-			P.transform = matrix(2, 0, 0, 0, 2, 0)
-			petal_holder.overlays += P
-
-/mob/observer/cyberspace/proc/open_dial(datum/cyber_fortress/military/M, list/digits)
-	draw_dial(M.core, M.code, M.known, M.absent, digits, "#e6bc46", new Callback(src, PROC_REF(dial_try), M))
-
-/mob/observer/cyberspace/proc/dial_digits()
-	. = list()
-	for (var/obj/screen/cyber_petal/P in petals)
-		if (P.digit)
-			. += P.digit
-
-/// list(на месте, не на месте)
-/proc/code_score(list/code, list/digits)
-	var/locked = 0
-	var/common = 0
-	for (var/i = 1 to length(code))
-		if (digits[i] == code[i])
-			locked++
-	for (var/n = 1 to CYBER_DIAL_MAX)
-		var/a = 0
-		var/b = 0
-		for (var/i = 1 to length(code))
-			a += (digits[i] == n)
-			b += (code[i] == n)
-		common += min(a, b)
-	return list(locked, common - locked)
-
-/mob/observer/cyberspace/proc/dial_try(datum/cyber_fortress/military/M)
-	var/list/digits = dial_digits()
-	close_petals()
-	if (leaving || M != web.milbase || length(digits) != length(M.code))
-		return
-	console_crack(jointext(digits, ""))
-	if (web.milbase == M && !M.unlocked && !M.collapsed && !leaving)
-		open_dial(M, digits)
+	open_field(M)
 
 /// Номер дискеты под курсором (висят в ряд под ядром, картинка ядра слегка дышит).
 /mob/observer/cyberspace/proc/floppy_at(datum/cyber_fortress/military/M, params)

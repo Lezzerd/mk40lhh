@@ -150,10 +150,9 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/do_ping()
 	. = ..()
-	var/turf/T = get_turf(src)
 	var/found = 0
-	for (var/mob/living/M in range(CYBER_PING_RANGE, T))
-		if (!cyber_puppet_kind(M))
+	for (var/mob/living/M in get_area(src))
+		if (!ping_covers(M.loc) || !cyber_puppet_kind(M))
 			continue
 		web.puppets_seen[M] = world.time + CYBER_DETECT_TIME
 		found++

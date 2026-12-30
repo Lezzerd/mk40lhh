@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // ТЕЛО ИИ В СЕТИ: его оружие, что лежит на его орбите и что он чует сам.
-// Всё, что относится к одной вещи (DOMINION, протоколы, дары, WARCRY), -- в меню этой вещи (actions.dm).
+// Всё, что относится к одной вещи (DOMINION, протоколы, захват машин), -- в меню этой вещи (actions.dm).
 //
 // COLLAPSE -- ОБРУШЕНИЕ СЕТИ. Пространство вокруг цели стягивается в точку вместе со всем, что в нём есть:
 // цель не может двинуться, соседей волочёт к ней, лёд лопается. Потом точка схлопывается.
@@ -186,8 +186,8 @@ while (dist(you, you)) dist--;"}
 	var/static/list/kept = list(
 		/singleton/cyber_script/ai/collapse,
 		/singleton/cyber_script/logic_bomb,
-		/singleton/cyber_script/decoy,
-		/singleton/cyber_script/ai/panopticon,
+		/singleton/cyber_script/tech/quarantine,
+		/singleton/cyber_script/ai/conscript,
 		/singleton/cyber_script/ai/window
 	)
 	. = list()
@@ -216,6 +216,10 @@ while (dist(you, you)) dist--;"}
 			sensed -= O
 	for (var/obj/O in range(CYBER_NODE_VIEW, src))
 		if ((istype(O, /obj/machinery) || istype(O, /obj/item/device/radio/intercom) || istype(O, /obj/item/modular_computer)) && covers(get_turf(O)) && web.node_for(O))
+			sensed[O] = until
+	var/area/room = get_area(src)              // свой отсек виден целиком, как бы велик он ни был
+	for (var/obj/machinery/O in room)
+		if (O.z == z && covers(O.loc) && web.node_for(O))
 			sensed[O] = until
 	felt_puppets.Cut()
 	for (var/mob/living/M in range(CYBER_NODE_VIEW, src))

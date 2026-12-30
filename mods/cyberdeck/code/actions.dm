@@ -27,10 +27,6 @@
 	menu_only = TRUE
 /singleton/cyber_script/sudo
 	menu_only = TRUE
-/singleton/cyber_script/rosetta
-	menu_only = TRUE
-/singleton/cyber_script/tech/decrypt
-	menu_only = TRUE
 /singleton/cyber_script/breach
 	menu_only = TRUE
 	menu_mode = "soft"
@@ -50,21 +46,6 @@
 		return FALSE
 	var/obj/machinery/door/airlock/D = pick_gate(user, A)
 	return D && user.web.gate_shut(get_turf(D)) && D.z == user.z && get_dist(user, D) <= CYBER_GATE_RANGE
-
-/singleton/cyber_script/rosetta/menu_fits(mob/observer/cyberspace/user, atom/A)
-	var/datum/cyber_fortress/military/M = user.web.milbase
-	return M && A == M.core && !can_use(user, A)
-
-/singleton/cyber_script/tech/decrypt/menu_fits(mob/observer/cyberspace/user, atom/A)
-	var/datum/cyber_fortress/military/M = user.web.milbase
-	if (!M || !isturf(A))
-		return FALSE
-	if (A != M.core)
-		// военный лёд берётся вплотную, лицом к нему
-		if (!user.web.ice_level(A) || get_dist(user, A) != 1 || !(get_dir(user, A) in GLOB.cardinal))
-			return FALSE
-		user.set_dir(get_dir(user, A))
-	return !can_use(user, A)
 
 
 // ---------------------------------------------------------------------------
@@ -165,12 +146,8 @@
 	var/worked = run_script(S, A, S.menu_mode)
 	cast_turf = null
 	cast_dir = 0
-	if (QDELETED(src) || leaving)
-		return
-	cast_done(S, T, FALSE, worked)
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (worked && M && T == M.core && !M.unlocked && !leaving)
-		open_dial(M)
+	if (!QDELETED(src) && !leaving)
+		cast_done(S, T, FALSE, worked)
 
 
 // ---------------------------------------------------------------------------
@@ -234,16 +211,6 @@
 		start_hijack(M)
 	else
 		extra_act(M, action)
-
-/mob/observer/cyberspace/click_milcore(datum/cyber_fortress/military/M)
-	var/list/scripts = M.unlocked ? null : menu_scripts(M.core)
-	if (!length(scripts) || !M.contains(src) || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
-		return ..()
-	open_actions(M.core, M.core, list("cipher" = "hand_key"), scripts, "#e6bc46", new Callback(src, PROC_REF(milcore_action), M))
-
-/mob/observer/cyberspace/proc/milcore_action(datum/cyber_fortress/military/M, action)
-	if (M == web.milbase && !M.unlocked && !M.collapsed)
-		open_dial(M)
 
 /// Чужой раннер или живое существо, которое видят только машины ИИ.
 /mob/observer/cyberspace/proc/click_someone(mob/M)

@@ -99,6 +99,8 @@
 		return
 	job_steps++
 	if (job_kind == "breach")
+		if (job_steps % 3 == 1)                // тихо -- не значит незаметно: железо в отсеке искрит
+			cyber_sparks(O, 1)
 		if (job_steps >= CYBER_BREACH_STEPS)
 			finish_breach()
 	else if (job_steps >= CYBER_PROXY_STEPS)
@@ -153,13 +155,30 @@
 		console_error("The firewall of [web.nid_of(O)] bites the probe off and follows it back to you.")
 		defense_burn(8, rand(1, 3), "FIREWALL", 4)
 
+/// Жёсткий взлом слышит и видит весь отсек: устройство бьёт искрами, лампы мигают, часть из них искрит.
+/proc/cyber_hard_echo(atom/A)
+	var/turf/T = get_turf(A)
+	if (!T)
+		return
+	cyber_sparks(A, 6)
+	cyber_malfunction_fx(A, CYBER_COLOR_BREACHED, FALSE)
+	playsound(T, 'sound/effects/bang.ogg', 35, TRUE)
+	var/struck = 0
+	for (var/obj/machinery/light/L in T.loc)
+		if (L.z != T.z || !L.operable())
+			continue
+		L.flicker(rand(4, 9))
+		if (struck < 6 && prob(45))
+			struck++
+			addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_sparks), L, 2), rand(1, 12))
+
 /// Жёсткий: мгновенно и почти наверняка, но греет деку.
 /mob/observer/cyberspace/proc/hard_breach(obj/O)
 	var/singleton/cyber_node/N = web.node_for(O)
 	if (!N)
 		return
 	deck.heat = min(deck.max_heat, deck.heat + CYBER_BREACH_HARD_HEAT)
-	cyber_sparks(O, 4)
+	cyber_hard_echo(O)
 	cyber_shake(2, 4)
 	system_voice("brute")
 	var/chance = clamp(round((97 - N.security * 4) * deck.hack_power), 60, 98)
