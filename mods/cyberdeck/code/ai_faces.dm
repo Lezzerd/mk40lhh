@@ -38,8 +38,6 @@
 	ai_face = CYBER_FACE_SCREAM
 /singleton/cyber_script/ai/devour
 	ai_face = CYBER_FACE_SKULL
-/singleton/cyber_script/ai/manifold
-	ai_face = CYBER_FACE_TRIO
 /singleton/cyber_script/ai/panopticon
 	ai_face = CYBER_FACE_SWARM
 /singleton/cyber_script/ai/migraine
@@ -128,8 +126,9 @@
 	if (.)
 		wear_face(S.ai_face)
 
+/// Чужое оружие греет его вполсилы; настоящему ЭМИ по ядру всё равно, кто он.
 /mob/observer/cyberspace/ai/defense_burn(heat, damage, source, exposure = 0)
-	. = ..()
+	. = ..(source == "EMP" ? heat : heat * 0.5, damage, source, exposure)
 	wear_face(CYBER_FACE_SCREAM)
 
 #undef CYBER_FACES

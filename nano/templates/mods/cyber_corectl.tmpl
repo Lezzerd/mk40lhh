@@ -1,0 +1,30 @@
+<!-- Приказы ядру ИИ: программа NTOS "corectl" (mods/cyberdeck/code/ai_orders.dm) -->
+{{for data.cores}}
+	<h3>{{:value.name}}</h3>
+	<div class="item">
+		<div class="itemLabel">Shackles:</div>
+		<div class="itemContent">{{if value.cage}}{{:value.cage}}{{else}}<span class="bad">NO ANSWER</span>{{/if}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Line:</div>
+		<div class="itemContent">{{if value.wait}}<span class="average">busy, {{:value.wait}}</span>{{else}}<span class="good">free</span>{{/if}}</div>
+	</div>
+	<div class="item">
+		{{:helper.link('Silence', 'volume-off', {'order' : 'silence', 'core' : value.ref}, value.wait ? 'disabled' : null)}}
+		{{:helper.link('Move', 'locked', {'order' : 'move', 'core' : value.ref}, (value.wait || !value.cage) ? 'disabled' : null)}}
+		{{:helper.link('Scuttle', 'alert', {'order' : 'scuttle', 'core' : value.ref}, value.wait ? 'disabled' : null, 'redButton')}}
+	</div>
+	{{if value.signed}}
+		<div class="item"><span class="bad">SCUTTLE signed by {{:value.signed}}</span></div>
+	{{/if}}
+	{{for value.log :entry:i}}
+		<div class="item">{{:entry}}</div>
+	{{/for}}
+{{empty}}
+	<div class="item"><i>No cores on the line.</i></div>
+{{/for}}
+{{if data.message}}
+	<div class="item">
+		<div class="statusDisplay">{{:data.message}}</div>
+	</div>
+{{/if}}

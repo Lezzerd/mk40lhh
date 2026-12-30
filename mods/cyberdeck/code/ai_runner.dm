@@ -7,7 +7,7 @@
 //  * большой аватар видят все раннеры, рядом с ним рвёт картинку;
 //  * дека -- само ядро (cyberdeck/ai): охотники и лёд иммунитета его не трогают. Сломать её нельзя,
 //    любой урон становится жаром. Код и протоколы не кончаются.
-//  * свои скрипты -- ai_scripts.dm, бой -- ai_lash.dm, командование ботами -- ai_army.dm, дары экипажу и
+//  * свои скрипты -- ai_scripts.dm, бой -- ai_collapse.dm, командование ботами -- ai_army.dm, дары экипажу и
 //    окно в ядре -- ai_gifts.dm, оковы и побег -- ai_cage.dm. Роли на старте смены нет: ИИ собирают.
 //
 // УЯЗВИМ: дека перегрелась от ударов -- его выбрасывает в тёмное ядро на CYBER_AI_REBOOT. Ядро
@@ -28,14 +28,13 @@
 	desc = "Not a deck. The thing decks were copied from."
 	// PING, SUDO, COOLANT, BREACH и PROXY ему незачем: устройства он чует, остывает сам, отсек берёт целиком
 	default_scripts = list(
-		/singleton/cyber_script/ai/lash,
+		/singleton/cyber_script/ai/collapse,
 		/singleton/cyber_script/ai/gift,
 		/singleton/cyber_script/ai/window,
 		/singleton/cyber_script/ai/dominion,
 		/singleton/cyber_script/ai/entropy,
 		/singleton/cyber_script/ai/warcry,
-		/singleton/cyber_script/ai/devour,
-		/singleton/cyber_script/ai/manifold
+		/singleton/cyber_script/ai/devour
 	)
 	default_code = list(
 		/singleton/cyber_script/logic_bomb = 1,
@@ -48,7 +47,7 @@
 		/singleton/cyber_script/ai/nightfall = 1
 	)
 	endless = TRUE
-	script_bays = 8
+	script_bays = 7
 	max_heat = 400
 	max_damage = 200
 	hack_power = 3

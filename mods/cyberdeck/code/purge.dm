@@ -5,12 +5,12 @@
 // Веба (демоны, ICE-конструкты...) добавлять в purge_entities().
 //
 // Кто запускает:
-//  - программа NTOS "antivirus" на консоли: зона = радиус, который консоль даёт
-//    для прокси-соединения (CYBER_PROXY_RADIUS);
+//  - программа NTOS NTcleaner: стоит на каждом компьютере с завода; зона = радиус, который консоль даёт
+//    для прокси-соединения (CYBER_PROXY_RADIUS). Платный NetWizard -- netwizard.dm;
 //  - кнопка на APC, взломанном нетраннером (на нём стоит прокси), нажатая другим
 //    игроком: зона = весь отсек (area) этого APC.
 //
-// Перед сбросом CYBER_PURGE_WARNING предупреждения -- только в Вебе: пульсирующая красная зона, мигающая
+// Перед сбросом CYBER_PURGE_WARNING (или сколько задаст запуск) предупреждения -- только в Вебе: пульсирующая красная зона, мигающая
 // плашка с отсчётом и вспышка экрана у тех, кого накроет.
 // ---------------------------------------------------------------------------
 /datum/cyber_purge
@@ -19,15 +19,21 @@
 	var/list/turfs = list()
 	var/fire_at = 0
 	var/label = "antivirus"
+	/// сколько раннеров предупреждают до удара
+	var/warning = CYBER_PURGE_WARNING
+	/// оставляет за собой волшебника (netwizard.dm)
+	var/wizard = FALSE
 
-/datum/cyber_purge/New(atom/new_source, list/zone, new_label)
+/datum/cyber_purge/New(atom/new_source, list/zone, new_label, time)
 	..()
 	source = new_source
 	if (new_label)
 		label = new_label
 	for (var/turf/T in zone)
 		turfs[T] = TRUE
-	fire_at = world.time + CYBER_PURGE_WARNING
+	if (time)
+		warning = time
+	fire_at = world.time + warning
 
 /datum/cyber_purge/Destroy()
 	source = null
@@ -55,7 +61,7 @@
 		if (C.leaving)
 			continue
 		if (threatens(C))
-			to_chat(C, SPAN_DANGER("<b>ANTIVIRUS PURGE INCOMING</b> from [source ? "\the [source]" : "the network"]: [CYBER_PURGE_WARNING / 10] seconds until the sweep. Get out of the red zone[(C.entry_apc && (C.entry_apc == source || has_turf(C.entry_apc))) ? " - it is sweeping your own entry point, too" : ""]!"))
+			to_chat(C, SPAN_DANGER("<b>ANTIVIRUS PURGE INCOMING</b> from [source ? "\the [source]" : "the network"]: [warning / 10] seconds until the sweep. Get out of the red zone[(C.entry_apc && (C.entry_apc == source || has_turf(C.entry_apc))) ? " - it is sweeping your own entry point, too" : ""]!"))
 			C.purge_flash()
 			C.cyber_shake(2, 8)
 			sound_to(C, sound('sound/machines/warning-buzzer.ogg', volume = 40))
@@ -79,14 +85,14 @@
 	return best
 
 
-/singleton/cyber_web/proc/start_purge(atom/source, list/zone, label)
+/singleton/cyber_web/proc/start_purge(atom/source, list/zone, label, time)
 	if (!source || !length(zone))
 		return null
-	var/datum/cyber_purge/P = new (source, zone, label)
+	var/datum/cyber_purge/P = new (source, zone, label, time)
 	purges += P
 	purge_cooldowns["\ref[source]"] = world.time + CYBER_PURGE_COOLDOWN
 	P.warn(src)
-	addtimer(new Callback(src, PROC_REF(fire_purge), P), CYBER_PURGE_WARNING)
+	addtimer(new Callback(src, PROC_REF(fire_purge), P), P.warning)
 	return P
 
 
@@ -231,35 +237,53 @@
 
 
 // ---------------------------------------------------------------------------
-// Консоль: программа NTOS "antivirus". Зона = радиус прокси консоли.
+// NTcleaner: стоит на каждом жёстком диске с завода. Зона = радиус прокси консоли.
 // ---------------------------------------------------------------------------
 /datum/computer_file/program/cyber_antivirus
-	filename = "antivirus"
-	filedesc = "NTNet Antivirus Sweep"
-	extended_desc = "Emergency countermeasure against netrunner intrusions. Broadcasts a purge through every link this device could proxy, severing hostile connections within that radius."
+	filename = "ntcleaner"
+	filedesc = "NTcleaner"
+	extended_desc = "The antivirus that came with your computer. Sweeps everything unsigned out of the network around this device."
 	program_icon_state = "comm_monitor"
 	program_key_state = "generic_key"
 	program_menu_icon = "alert"
-	size = 4
+	size = 2
 	requires_ntnet = FALSE
 	available_on_ntnet = TRUE
+	usage_flags = PROGRAM_ALL
 	nanomodule_path = /datum/nano_module/program/cyber_antivirus
 	category = PROG_UTIL
 
+/obj/item/stock_parts/computer/hard_drive/install_default_programs()
+	. = ..()
+	create_file(new /datum/computer_file/program/cyber_antivirus)
 
 /datum/nano_module/program/cyber_antivirus
-	name = "NTNet Antivirus Sweep"
+	name = "NTcleaner"
+	var/radius = CYBER_PROXY_RADIUS
+	var/warning = CYBER_PURGE_WARNING
 	var/message
 
 /datum/nano_module/program/cyber_antivirus/proc/get_source()
 	var/datum/extension/interactive/ntos/os = (program && program.computer) ? program.computer : get_extension(nano_host(), /datum/extension/interactive/ntos)
 	return os ? os.get_physical_host() : null
 
+/// Чего не хватает для запуска: текст или null.
+/datum/nano_module/program/cyber_antivirus/proc/locked_reason()
+	return null
+
+/// Подтип дополняет данные окна и сам сброс.
+/datum/nano_module/program/cyber_antivirus/proc/fill(list/data)
+	return
+
+/datum/nano_module/program/cyber_antivirus/proc/armed(datum/cyber_purge/P)
+	return
+
 /datum/nano_module/program/cyber_antivirus/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1, datum/topic_state/state = GLOB.default_state)
 	var/list/data = host.initial_data(program)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/atom/S = get_source()
-	data["radius"] = CYBER_PROXY_RADIUS
+	data["product"] = name
+	data["radius"] = radius
 	data["cooldown"] = S ? round(web.purge_cooldown_left(S) / 10) : 0
 	var/active = FALSE
 	for (var/datum/cyber_purge/P as anything in web.purges)
@@ -268,10 +292,11 @@
 			break
 	data["active"] = active
 	data["message"] = message
+	fill(data)
 
 	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
 	if (!ui)
-		ui = new(user, src, ui_key, "mods-cyber_antivirus.tmpl", name, 440, 280, state = state)
+		ui = new(user, src, ui_key, "mods-cyber_antivirus.tmpl", name, 440, 300, state = state)
 		if (host.update_layout())
 			ui.auto_update_layout = 1
 		ui.set_initial_data(data)
@@ -288,15 +313,19 @@
 		if (!T)
 			message = "Error: unable to locate the host device."
 			return TOPIC_REFRESH
+		message = locked_reason()
+		if (message)
+			return TOPIC_REFRESH
 		var/left = web.purge_cooldown_left(S)
 		if (left > 0)
-			message = "Antivirus is re-arming: [round(left / 10)] s."
+			message = "Re-arming: [round(left / 10)] s."
 			return TOPIC_REFRESH
 		var/list/zone = list()
-		for (var/turf/X in range(CYBER_PROXY_RADIUS, T))
+		for (var/turf/X in range(radius, T))
 			zone += X
-		web.start_purge(S, zone, "console antivirus")
-		cyber_log("triggered a console antivirus purge.", usr, T)
-		message = "Purge armed. Sweep radius: [CYBER_PROXY_RADIUS] m."
+		var/datum/cyber_purge/P = web.start_purge(S, zone, name, warning)
+		if (P)
+			armed(P)
+		cyber_log("triggered a console purge ([name]).", usr, T)
 		return TOPIC_REFRESH
 	return TOPIC_NOACTION

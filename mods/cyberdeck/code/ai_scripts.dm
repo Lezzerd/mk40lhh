@@ -7,7 +7,7 @@
 //   ENTROPY    любой лёд вокруг точки: стены, крепости, военный, лёд имплантов у людей; MUTEX открыты;
 //   WARCRY     все боты вокруг идут убивать; брошен в человека -- идут за ним;
 //   DEVOUR     выжечь чужого раннера и остыть за его счёт;
-//   MANIFOLD   оказаться в другом месте, минуя лёд и двери.
+//   COLLAPSE   сжать саму Сеть вокруг цели (ai_collapse.dm).
 //  КОД
 //   PANOPTICON все устройства палубы и все раннеры;
 //   MIGRAINE   каждый, у кого есть импланты, платит за них;
@@ -362,54 +362,6 @@ memcpy(me, you, sizeof(*you)); bzero(you, sizeof(*you));"}
 	R.cyber_title("DEVOURED", "", hand_color, 14)
 	sound_to(R, sound('sound/effects/ghost.ogg', volume = 60))
 	R.defense_burn(60, rand(10, 18), "SOMETHING VAST", 0)      // может выбросить жертву
-
-
-// ---------------------------------------------------------------------------
-// MANIFOLD
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/ai/manifold
-	name = "MANIFOLD"
-	desc = "You are simply somewhere else. Ice and gates in between are not consulted."
-	heat = 25
-	cooldown = 4 SECONDS
-	command = "manifold"
-	hand = "hand_manifold"
-	usage = "manifold"
-	source = {"/* MANIFOLD - not written by anyone.
- *   throw it where you want to be, up to ten metres
- *   manifold      ten metres the way you face
- */
-goto anywhere;"}
-
-/singleton/cyber_script/ai/manifold/proc/landing(mob/observer/cyberspace/user, atom/target)
-	var/turf/T = get_turf(target)
-	if (!T)
-		T = get_ranged_target_turf(user, user.dir, CYBER_AI_REACH)
-	T = T ? user.web.nearest_enterable(T) : null
-	return (T && user.covers(T)) ? T : null
-
-/singleton/cyber_script/ai/manifold/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	. = ..()
-	if (.)
-		return
-	var/turf/T = landing(user, target)
-	if (!T || T == user.loc)
-		return "MANIFOLD: there is no place there."
-
-/singleton/cyber_script/ai/manifold/menu_fits(mob/observer/cyberspace/user, atom/A)
-	return isturf(A) && A != user.loc && user.web.can_enter(A) && !can_use(user, A)
-
-/singleton/cyber_script/ai/manifold/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/turf/T = landing(user, target)
-	var/turf/old = user.loc
-	for (var/mob/observer/cyberspace/R in user.onlookers(old))
-		R.cyber_ring(old, hand_color, 5, 8)
-	user.avatar_trail(old)
-	user.forceMove(T)
-	for (var/mob/observer/cyberspace/R in user.onlookers(T))
-		R.cyber_ring(T, hand_color, 7, 9)
-	user.lens_kick(2, 6)
-	user.refresh_view(TRUE)
 
 
 // ---------------------------------------------------------------------------

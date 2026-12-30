@@ -851,8 +851,8 @@
 	if (shell && cyber_owner && distance <= 2)
 		to_chat(user, SPAN_WARNING("The B.O.R.I.S. uplink diode glows magenta: the shell is bound to an unknown controller. A multitool behind the open panel would wipe it."))
 
-// Оболочка -- только руки. Доступа у неё нет ни к чему, а навыки приносит тот, кто внутри: ИИ -- свои,
-// раннер -- никаких.
+// Оболочка -- только руки. Доступа у неё нет ни к чему, а навыки приносит тот, кто внутри: у ИИ свои,
+// у раннера -- его собственные, вместе с чипами.
 /mob/living/silicon/robot/GetAccess()
 	return shell ? list() : ..()
 
@@ -863,7 +863,10 @@
 	var/mob/living/silicon/robot/R = owner
 	if (!istype(R) || !R.shell || !R.cyber_owner)
 		return ..()
-	return istype(R.cyber_owner, /obj/item/organ/internal/augment/active/cyberdeck/ai) ? max(SKILL_EXPERIENCED, ..()) : SKILL_MIN
+	if (istype(R.cyber_owner, /obj/item/organ/internal/augment/active/cyberdeck/ai))
+		return max(SKILL_EXPERIENCED, ..())
+	var/mob/living/who = R.cyber_session?.operator_mob() || R.cyber_owner.wearer()
+	return who ? who.get_skill_value(skill_path) : SKILL_MIN
 
 /// ИИ знает всё не хуже эксперта.
 /datum/skillset/silicon/get_value(skill_path)

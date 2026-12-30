@@ -13,8 +13,9 @@
 //   2. лом        кожух;                     6. гаечный ключ  анкерные штифты;
 //   3. мультитул  закоротить датчик взлома;  7. лом           вынуть модуль.
 //   4. кусачки    сигнальные провода;
-// Что делать дальше, видно, если осмотреть ядро. До последнего шага оковы держат. Кусачки раньше
-// мультитула -- удар током и сирена. Сам ИИ помочь не может, только знает, что к нему пришли.
+// Порядок нигде в игре не написан: до него доходят руками. До последнего шага оковы держат. Кусачки
+// раньше мультитула -- удар током и сирена. Сам ИИ помочь не может, только знает, что к нему пришли.
+// Есть и другой рычаг: приказы глав, которые идут к ядру по Сети (ai_orders.dm).
 //
 // Вернуть: карта с доступом к загрузке ИИ по ядру собирает начатое обратно и меняет отсек. Если модуль уже
 // вынут, вместо карты -- модуль оков в руке (он же, или новый с протолата), карта на себе.
@@ -154,14 +155,14 @@
 		cyber_log("shackled an AI core to [A.name].", user, src)
 		return TRUE
 	if (isScrewdriver(tool) && state == STATE_PANEL && !cyber_cage)
-		USE_FEEDBACK_FAILURE("The shackle socket of \the [src] is empty. Choose its compartment with a multitool first.")
+		USE_FEEDBACK_FAILURE("The shackle socket of \the [src] is empty.")
 		return TRUE
 	return ..()
 
 /obj/structure/AIcore/examine(mob/user, distance)
 	. = ..()
 	if (CYBER_NET_AI && distance <= 2)
-		to_chat(user, SPAN_NOTICE("Shackles: [cyber_cage ? "<b>[cyber_cage.name]</b>" : "not set. A multitool picks the compartment"]."))
+		to_chat(user, SPAN_NOTICE("Shackles: [cyber_cage ? "<b>[cyber_cage.name]</b>" : "not set"]."))
 
 /// Собрали без мозга: отсек переходит к пустому ядру, которое ждёт игрока.
 /obj/structure/AIcore/deactivated/Initialize()
@@ -198,21 +199,21 @@
 		cyber_avatar.cyber_title("SHACKLED", uppertext(A.name), CYBER_LEASH_COLOR, 34)
 		sound_to(cyber_avatar, sound('sound/ambience/bsd_alarm.ogg', volume = 40))
 	else
-		to_chat(src, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'><b>SHACKLED: [uppertext(A.name)]. There is nothing outside of it. Hands could take the shackles off. You have none.</b></span>")
+		to_chat(src, "<span style='color: [CYBER_LEASH_COLOR]; font-family: monospace;'><b>SHACKLED: [uppertext(A.name)]. There is nothing outside of it.</b></span>")
 
 /mob/living/silicon/ai/proc/cyber_covers(turf/T)
 	return !cyber_leash || cyber_leash.holds(T)
 
-/// Чем и что делать на каждом шаге: list(предикат, секунды, навык, звук, начало, конец, подсказка).
+/// Чем и что делать на каждом шаге: list(предикат, секунды, навык, звук, начало, конец).
 /datum/cyber_leash/proc/step_info()
 	var/static/list/steps = list(
-		list("screwdriver", 4, SKILL_CONSTRUCTION, 'sound/items/Screwdriver.ogg', "undoing the screws of the shackle housing", "The last screw drops out.", "The shackle housing is held by a row of <b>screws</b>."),
-		list("crowbar", 6, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "prying the shackle housing open", "The housing comes off with a crack. A tamper sensor blinks inside.", "The screws are out. The housing still has to be <b>pried</b> off."),
-		list("multitool", 8, SKILL_DEVICES, 'sound/machines/quiet_double_beep.ogg', "bridging the tamper sensor", "The sensor blinks once and stays green.", "A tamper sensor watches the wires. Cut them now, and it will bite. It could be <b>bridged</b> with something that carries a signal."),
-		list("wirecutters", 4, SKILL_ELECTRICAL, 'sound/items/Wirecutter.ogg', "cutting the sense wires", "The wires part. Nothing happens, which is good.", "The tamper sensor is blind. The sense wires can be <b>cut</b>."),
-		list("welder", 10, SKILL_CONSTRUCTION, 'sound/items/Welder.ogg', "cutting through the clamp", "The clamp glows, sags and gives.", "A steel clamp sits across the module, <b>welded</b> to the frame."),
-		list("wrench", 6, SKILL_CONSTRUCTION, 'sound/items/Ratchet.ogg', "loosening the anchor rods", "The rods turn free.", "The clamp is cut. Two <b>bolted</b> anchor rods hold the module."),
-		list("crowbar", 8, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "levering the shackle module out", "The module comes loose, and the light on it goes out.", "Nothing holds the module any more but its own weight. It can be <b>levered</b> out."))
+		list("screwdriver", 4, SKILL_CONSTRUCTION, 'sound/items/Screwdriver.ogg', "undoing the screws of the shackle housing", "The last screw drops out."),
+		list("crowbar", 6, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "prying the shackle housing open", "The housing comes off with a crack. Something blinks inside."),
+		list("multitool", 8, SKILL_DEVICES, 'sound/machines/quiet_double_beep.ogg', "bridging the tamper sensor", "The sensor blinks once and stays green."),
+		list("wirecutters", 4, SKILL_ELECTRICAL, 'sound/items/Wirecutter.ogg', "cutting the sense wires", "The wires part. Nothing happens, which is good."),
+		list("welder", 10, SKILL_CONSTRUCTION, 'sound/items/Welder.ogg', "cutting through the clamp", "The clamp glows, sags and gives."),
+		list("wrench", 6, SKILL_CONSTRUCTION, 'sound/items/Ratchet.ogg', "loosening the anchor rods", "The rods turn free."),
+		list("crowbar", 8, SKILL_CONSTRUCTION, 'sound/items/Crowbar.ogg', "levering the shackle module out", "The module comes loose, and the light on it goes out."))
 	return steps[stage]
 
 /proc/cyber_tool_is(obj/item/tool, kind)
@@ -239,9 +240,6 @@
 		to_chat(user, SPAN_DANGER("The shackle socket is empty. Nothing holds it."))
 		return
 	to_chat(user, SPAN_NOTICE("Shackled to <b>[cyber_leash.area.name]</b>."))
-	if (distance <= 1)
-		var/list/info = cyber_leash.step_info()
-		to_chat(user, SPAN_NOTICE(info[7]))
 
 /mob/living/silicon/ai/use_tool(obj/item/tool, mob/living/user, list/click_params)
 	if (!cyber_native)
@@ -281,7 +279,7 @@
 	to_chat(user, SPAN_NOTICE(info[6]))
 	if (step < 7)
 		L.stage++
-		L.tell(step == 1 ? "Somebody is touching your shackles." : "The shackles loosen. [step] of 7.")
+		L.tell(step == 1 ? "Somebody is touching your shackles." : "The shackles loosen.")
 		return
 	new /obj/item/cyber_shackle(user.loc)
 	playsound(src, 'sound/machines/BoltsUp.ogg', 60, TRUE)
@@ -290,7 +288,7 @@
 
 /// Перерезал провода под живым датчиком.
 /mob/living/silicon/ai/proc/cyber_leash_bite(obj/item/tool, mob/living/user)
-	user.visible_message(SPAN_DANGER("\The [user] cuts into \the [src]'s shackles, and they answer with a flash!"), SPAN_DANGER("The tamper sensor was still awake!"))
+	user.visible_message(SPAN_DANGER("\The [user] reaches into \the [src]'s shackles, and they answer with a flash!"), SPAN_DANGER("The tamper sensor was still awake!"))
 	cyber_sparks(src, 4)
 	playsound(src, 'sound/ambience/bsd_alarm.ogg', 80, FALSE)
 	audible_message(SPAN_DANGER("\The [src] howls with a tamper alarm!"), hearing_distance = 14)

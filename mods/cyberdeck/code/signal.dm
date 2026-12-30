@@ -103,7 +103,7 @@
 
 /singleton/cyber_web/proc/ion_spawn()
 	var/turf/at = (length(runners) && prob(CYBER_ION_NEAR)) ? ion_spot(pick(runners)) : null
-	var/datum/cyber_anomaly/A = spawn_anomaly(null, at, TRUE)
+	var/datum/cyber_anomaly/A = spawn_anomaly(pick(cyber_wild_anomalies(TRUE)), at, TRUE)
 	if (!A)
 		return
 	A.ion_born = TRUE

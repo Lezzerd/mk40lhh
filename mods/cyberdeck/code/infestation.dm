@@ -492,7 +492,7 @@
 /obj/examine(mob/user)
 	. = ..()
 	if (cyber_nest)
-		to_chat(user, SPAN_DANGER("Coloured static crawls under its casing, as if something were growing in there. Cutting its power or running an antivirus nearby might help."))
+		to_chat(user, SPAN_DANGER("Coloured static crawls under its casing, as if something were growing in there."))
 
 /mob/living/carbon/human/examine(mob/user, distance)
 	. = ..()
@@ -536,7 +536,7 @@
 		var/turf/T = get_turf(N.host)
 		if (!T || (reach && (T.z != z || get_dist(src, T) > reach)))
 			continue
-		console_print("[N.name] NEST  \the [N.host]  [T.z == z ? "[cyber_bearing(src, T)]" : "another deck, [cyber_area_name(T)]"]  hatches in [cyber_clock(max(0, N.hatch_at - world.time))]", N.color)
+		console_print("[N.name] NEST  \the [N.host]  [T.z == z ? "[cyber_bearing(src, T)]" : "another deck, [cyber_area_name(T)]"]", N.color)
 
 #undef CYBER_WEAK_ICE
 #undef CYBER_HUNT_HUMAN

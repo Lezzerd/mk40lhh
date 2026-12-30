@@ -334,6 +334,10 @@
 		if (R != src && !(is_cybertech() && R.is_cybertech()))
 			all += R
 	for (var/datum/D in all.Copy())
+		var/datum/cyber_anomaly/A = D
+		if (istype(A) && A.signed && is_cybertech())
+			all -= D
+			continue
 		var/turf/T = shot_turf(D)
 		if (!T || T.z != z || get_dist(src, T) > reach)
 			all -= D
@@ -378,7 +382,7 @@
 	if (!istype(R) || !R.deck)
 		return
 	if (quiet)
-		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + amount * 3)
+		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + amount * (istype(R, /mob/observer/cyberspace/ai) ? 1.5 : 3))
 		R.cyber_shake(2, 2)
 	else
 		R.defense_burn(amount * 3, 1, weapon)
@@ -598,7 +602,6 @@
 		A.redraw()
 		A.provoke(src)
 		cyber_ring(T, A.color, 3, 5)
-		console_print("VULCAN: [gun_hits] hit\s. [A.name] integrity [ceil(A.hp)].", CYBER_GUN_COLOR)
 	else if (istype(R) && gun_hits)
 		R.defense_burn(3, 3, "VULCAN")
 		console_print("VULCAN: [gun_hits] hit\s on [R.runner_tag()].", CYBER_GUN_COLOR)

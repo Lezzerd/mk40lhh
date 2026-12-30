@@ -55,6 +55,11 @@
  *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
  *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
  *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
+ *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ, орбита ИИ и что он чует сам
+ *   code/ai_orders.dm     приказы глав ядру: курьер, запал, программа "corectl"
+ *   code/wards.dm         стационарные протоколы: ECLIPSE, HOTEL, CONFESSION, DOORBELL, TITHE
+ *   code/oddities.dm      ECHO, MAGPIE и METRONOME
+ *   code/netwizard.dm     платный антивирус и волшебник
  *   code/ai_faces.dm      девять лиц ИИ и их смена
  *   code/countersec.dm    скрипты против охраны баз данных: TURNCOAT и ROSETTA
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами

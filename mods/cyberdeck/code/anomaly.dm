@@ -8,7 +8,8 @@
 //  * ПОЛТЕРГЕЙСТ -- хлопает шлюзами и клинит их, мигает светом;
 //  * ПИЯВКА      -- пьёт заряд APC и крепнет от него, иногда роняет питание отсека;
 //  * КРИКУН      -- говорит голосами интеркомов, автоматов и пожарных датчиков;
-//  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
+//  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры;
+//  * ЭХО, СОРОКА и МЕТРОНОМ -- oddities.dm.
 //
 // Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
 // отсека), QUARANTINE, VULCAN и SEVER кибертехника, SHIV и LOGIC BOMB раннера. Прикоснуться к
@@ -43,6 +44,12 @@
 	var/next_fault = 0
 	var/next_report = 0
 	var/dead = FALSE
+	/// FALSE -- сама в Сети не заводится: её кто-то присылает
+	var/wild = TRUE
+	/// приходит ли с ионной бурей
+	var/storms = TRUE
+	/// подписана антивирусом: ни сброс, ни инфотехник её не тронут
+	var/signed = FALSE
 	/// "\ref раннера" -> когда его снова можно обжечь
 	var/list/burned = list()
 	/// APC отсека, на котором сейчас горит кнопка антивируса
@@ -191,8 +198,6 @@
 			sound_to(R, sound('sound/effects/bsd_zap_2.ogg', volume = 30))
 	if (hp > 0)
 		redraw()
-		if (source)
-			source.console_print("[name] hit: integrity [ceil(hp)].", color)
 		return
 	dead = TRUE
 	for (var/mob/observer/cyberspace/R in web.runners)
@@ -209,7 +214,7 @@
 	if (source)
 		if (source.deck)
 			source.deck.heat = max(0, source.deck.heat - 40)
-		source.console_print("[name] erased. Its cycles cool your deck.", CYBER_COLOR_LINKED)
+		source.console_print("[name] erased.", CYBER_COLOR_LINKED)
 	QDEL_IN(src, 8)
 
 
@@ -347,6 +352,18 @@
 	var/area/A = T.loc
 	return A && !istype(A, /area/space) && A.apc
 
+/// Виды, которые заводятся сами.
+/proc/cyber_wild_anomalies(storm = FALSE)
+	. = list()
+	for (var/path in subtypesof(/datum/cyber_anomaly))
+		var/datum/cyber_anomaly/A = path
+		if (initial(A.wild) && (!storm || initial(A.storms)))
+			. += path
+
+/// Сущность встала на место.
+/datum/cyber_anomaly/proc/settled()
+	return
+
 /// Выпустить сущность. Без места -- случайный пол станции, без типа -- случайный вид. quiet -- без
 /// объявлений: в ионную бурю их слишком много (signal.dm).
 /singleton/cyber_web/proc/spawn_anomaly(path, turf/at, quiet = FALSE)
@@ -359,7 +376,7 @@
 	if (!at || !anomaly_turf_ok(at))
 		return null
 	if (!path)
-		path = pick(subtypesof(/datum/cyber_anomaly))
+		path = pick(cyber_wild_anomalies())
 	var/datum/cyber_anomaly/A = new path
 	A.spot = at
 	A.expire = world.time + CYBER_ANOM_LIFE
@@ -367,6 +384,7 @@
 	anomalies += A
 	var/area/AR = at.loc
 	A.light_apc(AR.apc)
+	A.settled()
 	if (quiet)
 		for (var/mob/observer/cyberspace/R in runners)
 			R.refresh_view(TRUE)
@@ -506,7 +524,7 @@
 		var/same = A.spot.z == z
 		if (reach && (!same || get_dist(src, A.spot) > reach))
 			continue
-		console_print("[A.name]  integrity [ceil(A.hp)]  [same ? "[cyber_bearing(src, A.spot)]" : "another deck, [cyber_area_name(A.spot)]"][A.caged_until > world.time ? "  QUARANTINED" : ""]", A.color)
+		console_print("[A.name]  [same ? "[cyber_bearing(src, A.spot)]" : "another deck, [cyber_area_name(A.spot)]"][A.caged_until > world.time ? "  QUARANTINED" : ""]", A.color)
 
 /mob/observer/cyberspace/do_ping()
 	. = ..()
@@ -543,7 +561,7 @@
 	for (var/mob/observer/cyberspace/R in user.web.runners)
 		R.cyber_ring(A.spot, "#6cd8b8", 4, 7)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 40))
-	user.console_print("QUARANTINE: [A.name] caged for [CYBER_ANOM_CAGE_TIME / 10]s. Everything hurts it twice.", "#6cd8b8")
+	user.console_print("QUARANTINE: [A.name] caged.", "#6cd8b8")
 
 
 // ---------------------------------------------------------------------------
@@ -559,7 +577,7 @@
 
 /obj/item/device/cyber_test_beacon/attack_self(mob/user)
 	var/list/options = list("Military segment" = "mil", "Script schematic" = "schem", "Ion storm" = "ion")
-	for (var/path in subtypesof(/datum/cyber_anomaly))
+	for (var/path in cyber_wild_anomalies())
 		var/datum/cyber_anomaly/A = path
 		options["Entity: [initial(A.name)]"] = path
 	var/choice = input(user, "Summon what?", name) as null | anything in options

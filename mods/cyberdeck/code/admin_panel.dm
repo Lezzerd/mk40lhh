@@ -63,7 +63,7 @@
 	else
 		out += "Become a ghost first (Aghost)."
 	out += "<hr><b>SPAWN</b> at [here ? "[cyber_area_name(here)] ([here.x], [here.y], [here.z])" : "nowhere"]<br>"
-	for (var/path in subtypesof(/datum/cyber_anomaly))
+	for (var/path in cyber_wild_anomalies() + /datum/cyber_anomaly/wizard)
 		var/datum/cyber_anomaly/A = path
 		out += "[act_link(initial(A.name), "anomaly_[path]")] "
 	out += "<br>[act_link("Source fragment", "schematic")] [act_link("Military segment", "milbase")] [act_link("Purge here", "purge")]"
