@@ -100,3 +100,4 @@
 #include "code\airgap.dm"
 #include "code\cargo.dm"
 #include "code\lastcall.dm"
+#include "code\intellect.dm"
