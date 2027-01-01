@@ -55,6 +55,7 @@
  *   code/core_room.dm     ключ от ядер, убранство крепостей, блэкаут отдела
  *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
  *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
+ *   code/botnet_hands.dm  бот без Сети: через датаджек и с флешки
  *   code/desk.dm          взлом с терминала модульного компьютера без деки: команда rsh
  *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, SUDO, коды отделов и программа "sudoc"
  *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
@@ -93,6 +94,7 @@
 #define CYBER_ICON 'mods/cyberdeck/icons/cyberweb.dmi'
 /// скрипт брошен, но раннер ещё выбирает, в какую из целей тайла (targets.dm)
 #define CYBER_CAST_PENDING "pending"
+#define CYBER_BOT_HEAT     12            // жар деки за одного бота
 // Экранная глитч-рамка (из GIF: tools/gif_to_dmi.py). Размер КАДРА в пикселях -- нужен для подгонки под вид.
 #define CYBER_GLITCH_ICON 'mods/cyberdeck/icons/glitch_border.dmi'
 #define CYBER_GLITCH_W 640

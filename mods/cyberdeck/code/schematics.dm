@@ -27,7 +27,6 @@
 #define CYBER_SCHEM_COLOR      "#6cd8b8"
 #define CYBER_BOT_CONSOLE      10            // TFLOPS с консоли
 #define CYBER_BOT_HANDHELD     5
-#define CYBER_BOT_HEAT         12
 #define CYBER_COMPILE_TIME     (90 SECONDS)
 #define CYBER_COMPILE_STEP     (3 SECONDS)
 
@@ -422,10 +421,7 @@
 		console_error("The deck is overheating. Wait for it to cool.")
 		return
 	deck.add_heat(CYBER_BOT_HEAT)
-	var/datum/cyber_bot/B = new (O, deck)
-	var/obj/machinery/computer/C = O
-	if (istype(C))
-		LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - unknown background process, processor load 80%")
+	var/datum/cyber_bot/B = deck.plant_bot(O)          // botnet_hands.dm
 	console_print("BOT online on [web.nid_of(O)]: +[B.power()] TFLOPS. Botnet total: [web.bot_power(deck)] TFLOPS.", CYBER_COLOR_LINKED)
 	cyber_ring(OT, CYBER_SCHEM_COLOR, 4, 7)
 	data_stream_fx(OT, CYBER_SCHEM_COLOR, 5)
@@ -540,6 +536,5 @@
 #undef CYBER_SCHEM_COLOR
 #undef CYBER_BOT_CONSOLE
 #undef CYBER_BOT_HANDHELD
-#undef CYBER_BOT_HEAT
 #undef CYBER_COMPILE_TIME
 #undef CYBER_COMPILE_STEP

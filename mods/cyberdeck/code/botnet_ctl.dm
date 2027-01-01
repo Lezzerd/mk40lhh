@@ -39,6 +39,12 @@
 			online++
 		nodes += list(list("ref" = "\ref[B]", "id" = web.nid_of(B.target), "name" = B.target.name, "area" = cyber_area_name(B.target), "power" = tflops))
 	data["nodes"] = nodes
+	var/obj/host = get_host()
+	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(host)
+	data["disk"] = drive ? drive.name : null
+	data["here"] = host ? host.name : null
+	data["can_seed"] = host && !deck.seeding && !deck.bot_denial(host)
+	data["seeding"] = deck.seeding
 	data["online"] = online
 
 	var/list/queued = list()
@@ -78,6 +84,14 @@
 
 /datum/nano_module/program/cyber_deckware/botctl/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	switch (href_list["act"])
+		if ("seed")                 // botnet_hands.dm
+			seed_host(deck, H)
+		if ("seeder")
+			var/denial = deck.write_seeder(H.cyber_data_disk(get_host()))
+			if (denial)
+				to_chat(H, SPAN_WARNING(denial))
+			else
+				playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
 		if ("build")
 			var/path = text2path(href_list["code"])
 			var/singleton/cyber_script/S = ispath(path, /singleton/cyber_script) ? GET_SINGLETON(path) : null

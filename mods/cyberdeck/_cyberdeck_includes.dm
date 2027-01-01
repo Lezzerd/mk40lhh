@@ -57,6 +57,7 @@
 #include "code\core_room.dm"
 #include "code\payloads.dm"
 #include "code\botnet_ctl.dm"
+#include "code\botnet_hands.dm"
 #include "code\gates.dm"
 #include "code\listen.dm"
 #include "code\protocols.dm"

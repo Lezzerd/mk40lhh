@@ -83,4 +83,18 @@
 			<tr><td><i>no remote nodes: the deck works alone</i></td></tr>
 		{{/for}}
 	</table>
+	<div class="item">
+		<div class="itemLabel">This machine:</div>
+		<div class="itemContent">
+			{{:data.here}}
+			{{:helper.link(data.seeding ? 'Installing...' : 'Install node', 'signal-diag', {'act' : 'seed'}, data.can_seed ? null : 'disabled')}}
+		</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Crystal:</div>
+		<div class="itemContent">
+			{{:data.disk ? data.disk : 'none'}}
+			{{:helper.link('Write installer', 'disk', {'act' : 'seeder'}, data.disk ? null : 'disabled')}}
+		</div>
+	</div>
 {{/if}}

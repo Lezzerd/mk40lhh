@@ -35,6 +35,7 @@ code burns after use. "botctl" on any wired computer bakes more; the more machin
   grow roots; console: 5 tiles. power node: the whole room
   then "connect" NID, "open" NID, "stop"
   "install botnet" NID: teach it to think for you. "botnet": roll call
+  no dive needed: "botctl" does it over the cable, or puts it on a flash for a friend to carry
 // one copy, one seed. who takes and leaves is a leech. you seen them
 // three impatient handshakes in a row are a knock with a boot"}
 
