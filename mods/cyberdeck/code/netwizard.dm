@@ -210,7 +210,7 @@
 		return get_turf(N.host)
 	var/datum/cyber_ward/W = D
 	if (istype(W))
-		return istype(W.deck, /obj/item/organ/internal/augment/active/cyberdeck/sysop) ? null : W.spot
+		return (istype(W.deck, /obj/item/organ/internal/augment/active/cyberdeck/sysop) || W.deck?.chair_deck()) ? null : W.spot
 
 /datum/cyber_anomaly/wizard/proc/choose(singleton/cyber_web/web)
 	var/turf/G = spot_of(grudge)

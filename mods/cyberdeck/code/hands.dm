@@ -293,7 +293,7 @@
 	var/singleton/cyber_script/S = entry
 	var/text = istype(S) ? S.name : (entry == CYBER_CORD ? "EXIT" : null)
 	if (istype(S) && S.stock_max && !deck?.endless)   // у кода виден остаток
-		text += " X[deck?.code[S]]"
+		text += " X[deck?.copies(S)]"
 	if (!text)
 		if (ring_name)
 			drop_fx_image(ring_name)

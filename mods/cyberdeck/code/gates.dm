@@ -260,7 +260,7 @@ var/global/list/cyber_gates = list()
 	var/next_gate_bump = 0
 
 /mob/observer/cyberspace/proc/gate_key(id)
-	return id == CYBER_GATE_UNSIGNED || has_admin_deck() || (deck && deck.gate_keys[id])
+	return id == CYBER_GATE_UNSIGNED || has_admin_deck() || (deck && deck.gate_signed(id))
 
 /// null -- подписей раннера хватает; иначе отделы, которых не хватает.
 /mob/observer/cyberspace/proc/gate_denial(obj/machinery/door/airlock/D)

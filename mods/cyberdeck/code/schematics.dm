@@ -421,7 +421,7 @@
 	. = ..()
 	var/count = 0
 	for (var/datum/cyber_bot/B in user.web.botnet.Copy())
-		if (!QDELETED(B) && B.deck != user.deck && get_z(B.target) == user.z && get_dist(user, get_turf(B.target)) <= 10)
+		if (!QDELETED(B) && B.deck != user.deck && B.deck != user.sysop_chair?.deck && get_z(B.target) == user.z && get_dist(user, get_turf(B.target)) <= 10)
 			B.burn(user, "SCRUB")
 			count++
 	for (var/datum/cyber_backdoor/D in user.web.backdoors.Copy())

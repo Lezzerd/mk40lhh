@@ -812,7 +812,7 @@
 	if (deck)
 		for (var/singleton/cyber_script/S in ring_entries())
 			var/ready = script_ready_at(S)
-			lines += "[S.name][S.stock_max && !deck.endless ? " x[deck.code[S]]" : ""] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
+			lines += "[S.name][S.stock_max && !deck.endless ? " x[deck.copies(S)]" : ""] [ready > world.time ? "[round((ready - world.time) / 10)]s" : "READY"]"
 	if (deck)
 		var/list/keys = deck.live_keys()
 		for (var/singleton/cyber_channel/C in keys)

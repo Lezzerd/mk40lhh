@@ -28,7 +28,7 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/power = deck.total_power()
 	data["deck"] = deck.name
-	data["own"] = deck.own_power
+	data["own"] = deck.base_power()
 	data["power"] = power
 	data["busy"] = deck.compiling ? deck.compiling.name : null
 

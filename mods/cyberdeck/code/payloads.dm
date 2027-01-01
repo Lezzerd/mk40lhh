@@ -62,12 +62,25 @@
 	. = list()
 	for (var/singleton/cyber_script/S in scripts)
 		. += S
+	var/obj/item/organ/internal/augment/active/cyberdeck/C = chair_deck()      // infotech.dm
+	for (var/singleton/cyber_script/S in C?.scripts)
+		if (!has_version(S))
+			. += S
 	for (var/singleton/cyber_script/S in code)
 		if (code[S] > 0)
 			. += S
+	for (var/singleton/cyber_script/S in C?.code)
+		if (C.code[S] > 0)
+			. |= S
 
+/// Сначала свои копии, потом из памяти кресла.
 /obj/item/organ/internal/augment/active/cyberdeck/proc/spend_code(singleton/cyber_script/S)
-	code[S] = max(0, code[S] - 1)
+	if (code[S] > 0)
+		code[S]--
+		return
+	var/obj/item/organ/internal/augment/active/cyberdeck/C = chair_deck()
+	if (C?.code[S] > 0)
+		C.code[S]--
 
 /obj/item/organ/internal/augment/active/cyberdeck/admin/spend_code(singleton/cyber_script/S)
 	return
@@ -101,16 +114,21 @@
 	. = ..()
 	if (. && D && S.stock_max)
 		D.spend_code(S)
-		if (!leaving && !D.code[S])
+		if (!leaving && !D.copies(S))
 			console_print("[S.name]: last copy spent.", CYBER_COLOR_DEAD)
 
 
 // ---------------------------------------------------------------------------
 // Сборка ботнетом
 // ---------------------------------------------------------------------------
+/// Без ботнета. Сидящему в кресле считает и оно.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/base_power()
+	var/obj/item/organ/internal/augment/active/cyberdeck/C = chair_deck(FALSE)
+	return own_power + (C ? C.own_power : 0)
+
 /obj/item/organ/internal/augment/active/cyberdeck/proc/total_power()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	return own_power + web.bot_power(src)
+	return base_power() + web.bot_power(src)
 
 /// Текст отказа или null.
 /obj/item/organ/internal/augment/active/cyberdeck/proc/queue_code(singleton/cyber_script/S)

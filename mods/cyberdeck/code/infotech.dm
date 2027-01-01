@@ -10,6 +10,8 @@
 //  * NETSTAT -- кто сейчас в Сети, откуда подключён и насколько горяча его дека;
 //  * скрипты сисопа (sysop_scripts.dm) и UPLIFT (временный лифт); гнёзда открыты, их меняют
 //    программой deckware с любого компьютера рядом с креслом;
+//  * своя дека не отключается: её скрипты, код, подписи отделов и ботнет работают вместе со скриптами кресла, греется
+//    и получает урон тоже она. Кресло добавляет запас по нагреву и мощность. Сгорела -- сессию держит дека кресла;
 //  * кто сел без своего льда, того на время сессии закрывает лёд кресла.
 // Сессия длиннее обычной, но тело в кресле беззащитно: встал или кресло
 // сдвинули -- связь рвётся.
@@ -18,6 +20,7 @@
 #define CYBER_SYSOP_SESSION      (60 MINUTES)
 #define CYBER_SYSOP_LIFT_TIME    (2 MINUTES)
 #define CYBER_SYSOP_ACCESS       access_tcomsat
+#define CYBER_SYSOP_COOLING      50              // на столько больше держит своя дека, пока её охлаждает кресло
 
 // ---------------------------------------------------------------------------
 // Кресло и встроенная дека
@@ -95,12 +98,32 @@
 	if (!C.begin_sysop(H, src))
 		qdel(C)
 
-/// Человек в кресле "носит" деку кресла; пока идёт сессия, она главнее его собственной.
+/// Своя дека в кресле остаётся главной, кресло её дополняет. Нет своей или сгорела -- работает дека кресла.
 /mob/living/carbon/human/get_cyberdeck()
 	. = ..()
 	var/obj/structure/bed/chair/office/netrunner/N = buckled
-	if (istype(N) && N.deck && !N.deck.is_broken() && (!. || (N.session && N.session.body == src)))
+	if (!. && istype(N) && N.deck && !N.deck.is_broken())
 		return N.deck
+
+/// Дека кресла, в котором сидит хозяин этой. live -- только пока он в Сети через кресло.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/chair_deck(live = TRUE)
+	var/mob/living/carbon/human/H = owner
+	var/obj/structure/bed/chair/office/netrunner/N = istype(H) ? H.buckled : null
+	if (!istype(N) || !N.deck || N.deck == src || N.deck.is_broken())
+		return null
+	if (live && N.session?.body != H)
+		return null
+	return N.deck
+
+/// Сколько копий кода под рукой, вместе с памятью кресла.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/copies(singleton/cyber_script/S)
+	var/obj/item/organ/internal/augment/active/cyberdeck/C = chair_deck()
+	return (code[S] || 0) + (C ? (C.code[S] || 0) : 0)
+
+/// Подпись отдела собрана в этой деке или в кресле.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/gate_signed(id)
+	var/obj/item/organ/internal/augment/active/cyberdeck/C = chair_deck()
+	return gate_keys[id] || C?.gate_keys[id]
 
 /// Свободна ли клетка под кресло: пол без плотных вещей, конструкций и машин (кабели и трубы не мешают).
 /proc/cyber_chair_spot_ok(turf/T)
@@ -154,6 +177,8 @@
 	var/obj/structure/bed/chair/office/netrunner/sysop_chair
 	/// лёд одолжило кресло: с концом сессии он уйдёт
 	var/lent_ice = FALSE
+	/// своя дека, которую охлаждает кресло
+	var/obj/item/organ/internal/augment/active/cyberdeck/docked
 
 /mob/observer/cyberspace/proc/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	body = H
@@ -161,7 +186,7 @@
 	sysop_chair = chair
 	var/area/A = get_area(chair)
 	entry_apc = A ? A.apc : null
-	deck = chair.deck
+	deck = H.get_cyberdeck() || chair.deck
 	if (!deck || !H.ckey)
 		return FALSE
 	entry_turf = web.nearest_enterable(get_turf(chair))
@@ -190,6 +215,9 @@
 		H.cyber_ice = GET_SINGLETON(/singleton/cyber_body_ice/corporate)     // не set_body_ice(): тот ещё и лечит
 		H.cyber_ice_damage = 0
 		H.cyber_ice_open_until = 0
+	if (deck != chair.deck)
+		docked = deck
+		docked.max_heat += CYBER_SYSOP_COOLING
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION.", CYBER_COLOR_LINKED), loading_time + 5)
 	return TRUE
@@ -204,6 +232,10 @@
 		sysop_chair.session = null
 		sysop_chair.update_icon()
 		sysop_chair = null
+	if (docked)
+		docked.max_heat -= CYBER_SYSOP_COOLING
+		docked.heat = min(docked.heat, docked.max_heat)
+		docked = null
 	if (lent_ice)
 		lent_ice = FALSE
 		if (istype(body) && body.cyber_ice && body.cyber_ice.type == /singleton/cyber_body_ice/corporate)
@@ -341,3 +373,4 @@
 #undef CYBER_SYSOP_SESSION
 #undef CYBER_SYSOP_LIFT_TIME
 #undef CYBER_SYSOP_ACCESS
+#undef CYBER_SYSOP_COOLING
