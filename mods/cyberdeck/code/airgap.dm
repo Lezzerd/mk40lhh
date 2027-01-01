@@ -246,31 +246,14 @@
 	desc = "Four clamps, one page of instructions, eleven pages of warnings."
 	startswith = list(/obj/item/device/cyber_isolator = 4)
 
-/obj/structure/closet/secure_closet/engineering_senior/LateInitialize(mapload)
-	..()
-	new /obj/item/storage/box/cyber_isolators (opened ? loc : src)
-
-/obj/structure/closet/secure_closet/engineering_chief_sierra/LateInitialize(mapload)
-	..()
-	new /obj/item/storage/box/cyber_isolators (opened ? loc : src)
-
-/singleton/hierarchy/supply_pack/engineering/cyber_isolators
-	name = "Equipment - Line isolators"
-	contains = list(/obj/item/storage/box/cyber_isolators)
-	cost = 20
-	containername = "line isolator crate"
-
-/datum/design/item/cyber_isolator
-	name = "line isolator"
-	id = "cyber_isolator"
-	req_tech = list(TECH_ENGINEERING = 2, TECH_DATA = 2)
-	materials = list(MATERIAL_STEEL = 2000, MATERIAL_PLASTIC = 1000)
-	build_path = /obj/item/device/cyber_isolator
-
-/datum/technology/telecommunications/New()
-	..()
-	if (id == "ntnet_relay_communications_dais")
-		unlocks_designs = unlocks_designs + "cyber_isolator"
+/// Чертёж всплывает в Сети, обычно у инженеров (schematics.dm).
+/singleton/cyber_script/deck_plan/device/isolator
+	name = "LINE ISOLATOR"
+	maker = "Hephaestus Industries"
+	schematic_weight = 30
+	schematic_home = list("/area/engineering")
+	deck_type = /obj/item/device/cyber_isolator
+	materials = list(MATERIAL_STEEL = 4000, MATERIAL_PLASTIC = 1000, MATERIAL_SILVER = 500)
 
 #undef CYBER_GAP_FIT
 #undef CYBER_GAP_REMOVE

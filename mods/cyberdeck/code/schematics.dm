@@ -19,6 +19,7 @@
 // всплывёт (taken_code, сюда же исходники с военных баз), истлел нетронутым -- вернулся в общую кучу.
 // ---------------------------------------------------------------------------
 #define CYBER_SCHEM_MAX        3
+#define CYBER_SCHEM_HOME       80            // %, что обрывок с родным отделом всплывёт там
 #define CYBER_SCHEM_LIFE       (6 MINUTES)
 #define CYBER_SCHEM_FIRST      (3 MINUTES)
 #define CYBER_SCHEM_GAP_MIN    (3 MINUTES)
@@ -36,6 +37,8 @@
 	var/schematic_weight = 0
 	/// сколько TFLOPS нужно, чтобы собрать скрипт
 	var/schematic_power = 30
+	/// начала путей отсеков, где этот обрывок обычно всплывает; пусто -- где угодно
+	var/list/schematic_home
 
 /// Что выдаёт сборка.
 /singleton/cyber_script/proc/compiled_file()
@@ -125,8 +128,26 @@
 	for (var/datum/cyber_schematic/F in schematics)
 		. -= F.script
 
+/// Пол станции в отсеке, путь которого начинается с одного из prefixes.
+/singleton/cyber_web/proc/home_turf(list/prefixes)
+	for (var/i = 1 to 2000)
+		var/turf/T = locate(rand(8, world.maxx - 8), rand(8, world.maxy - 8), pick(GLOB.using_map.station_levels))
+		if (!istype(T, /turf/simulated/floor))
+			continue
+		var/where = "[T.loc.type]"
+		for (var/prefix in prefixes)
+			if (findtext(where, prefix) == 1 && can_enter(T) && !fortress_turfs[T])
+				return T
+	return null
+
 /// Выбросить обрывок на уровень z (или точно на тайл at).
 /singleton/cyber_web/proc/spawn_schematic(zlevel, turf/at)
+	var/list/pool = loose_code()
+	if (!length(pool))                     // всё уже разобрали
+		return null
+	var/singleton/cyber_script/what = pickweight(pool)
+	if (!at && length(what.schematic_home) && prob(CYBER_SCHEM_HOME))
+		at = home_turf(what.schematic_home)
 	if (!at)
 		for (var/i = 1 to 300)
 			var/turf/T = locate(rand(8, world.maxx - 8), rand(8, world.maxy - 8), zlevel)
@@ -135,12 +156,9 @@
 				break
 	if (!at)
 		return null
-	var/list/pool = loose_code()
-	if (!length(pool))                     // всё уже разобрали
-		return null
 	var/datum/cyber_schematic/F = new
 	F.spot = at
-	F.script = pickweight(pool)
+	F.script = what
 	F.expire = world.time + CYBER_SCHEM_LIFE
 	schematics += F
 	for (var/mob/observer/cyberspace/R in runners)

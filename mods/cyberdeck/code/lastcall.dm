@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// ПОСЛЕДНИЙ ВЫЗОВ (медики). Одноразовый прибор снимает личность целиком. Пациент жив, согласен, мозг органический:
+// ПОСЛЕДНИЙ ВЫЗОВ (медики). Одноразовый прибор снимает личность целиком. Согласия не спрашивает, но берёт только
+// умирающий мозг: урон от CYBER_LAST_DAMAGE (в долях от смертельного; у человека это 175 из 200):
 //   * через шесть секунд он просыпается в Сети прямо там, где лежит, без тела и без выхода;
 //   * у него ровно минута, PING и один DOMINION: весь отсек разом -- его. Дальше пусть кричит интеркомами,
 //     мигает светом, хлопает дверями -- как сумеет;
@@ -8,11 +9,12 @@
 // ---------------------------------------------------------------------------
 #define CYBER_LAST_TIME      (60 SECONDS)
 #define CYBER_LAST_FIT       (6 SECONDS)
+#define CYBER_LAST_DAMAGE    0.875
 #define CYBER_LAST_COLOR     "#e8f4ff"
 
 /obj/item/device/cyber_imager
 	name = "terminal imager"
-	desc = "A Zeng-Hu hospice device: a folded crown of needles and a cartridge that fires once. It reads a living mind out of its skull in one pass and holds it up for about a minute. Nothing it has read has ever been put back."
+	desc = "A Zeng-Hu hospice device: a folded crown of needles and a cartridge that fires once. It reads a dying mind out of its skull in one pass and holds it up for about a minute. Nothing it has read has ever been put back."
 	icon = CYBER_ITEM_ICON
 	icon_state = "imager"
 	w_class = ITEM_SIZE_SMALL
@@ -42,9 +44,11 @@
 		return "There is nobody left to read."
 	if (!istype(H.internal_organs_by_name[BP_BRAIN], /obj/item/organ/internal/brain))
 		return "The needles find nothing they were made for."
+	if (H.getBrainLoss() < H.species.total_health * CYBER_LAST_DAMAGE)
+		return "The needles will not go in. There is still too much holding that mind where it is."
 	if (!T || !web.ntnet_on(T.z) || web.cut_off(T) || !web.nearest_enterable(T))
 		return "The crown blinks red: NO CARRIER."
-	if (!H.client)
+	if (!H.client || H.cyber_rider)
 		return "The needles shiver and lie flat. Nobody answers."
 
 /obj/item/device/cyber_imager/proc/read_mind(mob/living/carbon/human/H, mob/living/user)
@@ -58,14 +62,7 @@
 		to_chat(user, SPAN_WARNING(reason))
 		return
 	working = TRUE
-	user.visible_message(SPAN_WARNING("\The [user] lowers \the [src] over [H]'s head."), SPAN_NOTICE("You lower \the [src] over [H]'s head and wait for an answer."))
-	var/answer = H == user ? alert(H, "One minute outside of your body. Then you die, and nothing will stop it.", "Terminal imager", "Read me", "No") : alert(H, "[user] wants to read your mind out of your head. One minute outside of your body. Then you die, and nothing will stop it.", "Terminal imager", "Read me", "No")
-	if (QDELETED(src) || QDELETED(H) || QDELETED(user))
-		return
-	if (answer != "Read me")
-		working = FALSE
-		to_chat(user, SPAN_WARNING("The needles lie flat. The answer is no."))
-		return
+	user.visible_message(SPAN_WARNING("\The [user] lowers \the [src] over [H]'s head."), SPAN_NOTICE("You lower \the [src] over [H]'s head."))
 	if (!user.use_sanity_check(H, src) || !do_after(user, CYBER_LAST_FIT, H, DO_MEDICAL) || QDELETED(src) || QDELETED(H) || !user.use_sanity_check(H, src))
 		working = FALSE
 		return
@@ -264,18 +261,16 @@ me = NULL;"}
 // ---------------------------------------------------------------------------
 // Где взять
 // ---------------------------------------------------------------------------
-/obj/structure/closet/secure_closet/medical_sierrasenior/LateInitialize(mapload)
-	..()
-	new /obj/item/device/cyber_imager (opened ? loc : src)
-
-/singleton/hierarchy/supply_pack/medical/cyber_imager
-	name = "Equipment - Terminal imagers"
-	contains = list(/obj/item/device/cyber_imager = 2)
-	containertype = /obj/structure/closet/crate/secure
-	cost = 50
-	containername = "terminal imager crate"
-	access = access_medical_equip
+/// Чертёж всплывает в Сети, обычно у медиков (schematics.dm).
+/singleton/cyber_script/deck_plan/device/imager
+	name = "TERMINAL IMAGER"
+	maker = "Zeng-Hu Pharmaceuticals"
+	schematic_weight = 30
+	schematic_home = list("/area/medical")
+	deck_type = /obj/item/device/cyber_imager
+	materials = list(MATERIAL_STEEL = 2000, MATERIAL_GLASS = 3000, MATERIAL_SILVER = 2000, MATERIAL_GOLD = 500)
 
 #undef CYBER_LAST_TIME
 #undef CYBER_LAST_FIT
+#undef CYBER_LAST_DAMAGE
 #undef CYBER_LAST_COLOR

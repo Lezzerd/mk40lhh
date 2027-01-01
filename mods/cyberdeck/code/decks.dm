@@ -472,6 +472,8 @@
 	schematic_power = 40
 	source = "// mechanical drawing, 41 sheets. bring it to a robotics fabricator"
 	var/deck_type
+	var/build_type = ROBOTFAB
+	var/category = "Cyberdecks"
 	var/list/materials = list(MATERIAL_STEEL = 6000, MATERIAL_GLASS = 4000, MATERIAL_SILVER = 2000, MATERIAL_GOLD = 2000)
 	var/datum/design/design
 
@@ -488,9 +490,9 @@
 		design.desc = initial(I.desc)
 		design.id = "deck_[ckey(design.name)]"
 		design.build_path = deck_type
-		design.build_type = ROBOTFAB
+		design.build_type = build_type
 		design.materials = materials
-		design.category = list("Cyberdecks")
+		design.category = list(category)
 		design.time = 30
 		design.AssembleDesignUIData()
 		var/datum/computer_file/binary/design/F = new
@@ -499,6 +501,17 @@
 		F.size = 4
 		design.file = F
 	return design.file.clone()
+
+/// Чертёж прибора: печатает протолат.
+/singleton/cyber_script/deck_plan/device
+	hand_color = "#6cd8b8"
+	schematic_power = 30
+	build_type = PROTOLATHE
+	category = "Recovered"
+	source = "// mechanical drawing, 12 sheets. bring it to a protolathe"
+
+/singleton/cyber_script/deck_plan/device/nfo()
+	return "[name]\n(c) [maker]. Production drawing.\n----------------\n[source]"
 
 /singleton/cyber_script/deck_plan/nanotrasen
 	name = "NT-7X DECK"
