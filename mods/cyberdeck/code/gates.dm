@@ -122,6 +122,10 @@ var/global/list/cyber_gates = list()
 		. += T
 		T = get_step(T, step)
 
+/// Дверца стоит на краю тайла, а не на нём: блокировки в Сети она не даёт.
+/obj/machinery/door/window/cyber_gate_tiles()
+	return list()
+
 /obj/machinery/door/airlock/proc/cyber_gate_sync()
 	var/list/now = QDELETED(src) ? list() : cyber_gate_tiles()
 	for (var/turf/T in cyber_gate_turfs)

@@ -68,7 +68,7 @@
 
 /datum/cyber_anomaly/polter/wants(obj/O)
 	var/obj/machinery/door/airlock/D = O
-	return istype(D) && D.operable() && D.arePowerSystemsOn()
+	return istype(D) && !istype(D, /obj/machinery/door/window) && D.operable() && D.arePowerSystemsOn()
 
 /datum/cyber_anomaly/leech/wants(obj/O)
 	var/obj/machinery/power/apc/P = O

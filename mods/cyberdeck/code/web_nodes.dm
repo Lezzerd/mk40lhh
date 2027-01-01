@@ -74,6 +74,7 @@
 	desc = "A door controller."
 	glyph = "node_door"
 	machine_types = list(/obj/machinery/door/airlock, /obj/machinery/door/blast)
+	exclude_types = list(/obj/machinery/door/window)      // дверца на стойке -- тоже airlock, но в Сети её нет
 	security = 2
 
 /singleton/cyber_node/gateway/status_state(obj/O)

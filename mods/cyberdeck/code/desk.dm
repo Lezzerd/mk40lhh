@@ -102,38 +102,31 @@
 	if (user != cyber_desk.body)
 		return "ACCESS DENIED"
 	cyber_busy = TRUE
-	cyber_desk.run_command(html_decode(text))
+	cyber_desk.run_command(html_decode(sanitize(text)))
 	cyber_busy = FALSE
 	return list()
 
-/// Пока открыта оболочка, строки приходят и сами: их дописывает скрипт, не трогая набранное.
-/datum/terminal/update_content()
-	if (!cyber_desk)
-		return ..()
-	panel.set_content({"<div id='shell'>[jointext(history, "<br>")]</div>
-<form action='byond://'><input type='hidden' name='src' value='\ref[src]'>
-# <input type='text' size='60' name='input' autocomplete='off' autofocus><input type='submit' value='Enter'></form>
-<script>
-function shellLine(t) {
-	var d = document.createElement('div');
-	d.innerHTML = t;
-	document.getElementById('shell').appendChild(d);
-	window.scrollTo(0, document.body.scrollHeight);
-}
-window.scrollTo(0, document.body.scrollHeight);
-</script>"})
+/// Терминал рисует TGUI (NtosTerminal) голым текстом: разметка вылезла бы на экран буквами, а "<NID>" пропал бы вовсе.
+/proc/cyber_plain_line(text)
+	var/static/regex/tags = regex("<\[^>]*>", "g")
+	. = replacetext("[text]", tags, "")
+	. = replacetext(replacetext(., "&lt;", "\["), "&gt;", "]")
+	return html_decode(.)
 
+/// Строки приходят и сами, между командами.
 /datum/terminal/proc/cyber_line(text)
-	history += text
+	history += cyber_plain_line(text)
 	if (length(history) > CYBER_RSH_LINES)
 		history.Cut(1, length(history) - CYBER_RSH_LINES + 1)
-	if (panel && !cyber_busy)
-		send_output(panel.user, list2params(list(text)), "[panel.window_id].browser:shellLine")
+	cyber_redraw()
 
+/// Пока разбирается команда, окно обновит сам терминал. Пачка строк уходит одним обновлением.
 /datum/terminal/proc/cyber_redraw()
-	if (panel && !cyber_busy && !QDELETED(src))
-		update_content()
-		panel.update()
+	if (!cyber_busy && !QDELETED(src))
+		addtimer(new Callback(src, PROC_REF(cyber_push)), 1, TIMER_UNIQUE)
+
+/datum/terminal/proc/cyber_push()
+	SStgui.update_uis(src)
 
 
 // ---------------------------------------------------------------------------

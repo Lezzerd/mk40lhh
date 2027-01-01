@@ -266,7 +266,7 @@
 /datum/cyber_anomaly/polter/fault()
 	cyber_blink_lights(spot, CYBER_ANOM_RADIUS, 3, 4)
 	for (var/obj/machinery/door/airlock/D in machines(/obj/machinery/door/airlock, 2))
-		if (D.locked || D.welded || !D.arePowerSystemsOn())
+		if (istype(D, /obj/machinery/door/window) || D.locked || D.welded || !D.arePowerSystemsOn())
 			continue
 		cyber_malfunction_fx(D, color)
 		if (D.density && prob(70))
