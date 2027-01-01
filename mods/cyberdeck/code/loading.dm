@@ -169,7 +169,7 @@
 	var/hx = round(vs[1] / 2)
 	var/hy = round(vs[2] / 2)
 	var/list/seen = list()
-	for (var/turf/T in view(max(hx, hy), C))
+	for (var/turf/T in dview(max(hx, hy), C))          // обычный view() тёмных тайлов не отдаёт
 		seen[T] = TRUE
 	for (var/dx = -hx to hx)
 		for (var/dy = -hy to hy)
@@ -257,7 +257,7 @@
 	for (var/i = 1 to length(keys))
 		var/list/key = keys[i]
 		if (i == 1)
-			animate(flt, size = key[2], time = key[1])
+			animate(flt, size = key[2], time = key[1], flags = ANIMATION_PARALLEL)     // у объекта несколько таких фильтров
 		else
 			animate(size = key[2], time = key[1] - was)
 		was = key[1]
@@ -266,9 +266,9 @@
 	var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_psy)
 	if (!R)
 		return
-	R.filters += filter(name = "swirl", type = "displace", render_source = "*cyber_psy_swirl", size = 0)
-	R.filters += filter(name = "melt", type = "displace", render_source = "*cyber_psy_melt", size = 0)
-	R.filters += filter(name = "glitch", type = "displace", render_source = "*cyber_psy_glitch", size = 0)
+	R.filters += filter(name = "swirl", type = "displace", render_source = "*cyber_psy_swirl", size = 1)
+	R.filters += filter(name = "melt", type = "displace", render_source = "*cyber_psy_melt", size = 1)
+	R.filters += filter(name = "glitch", type = "displace", render_source = "*cyber_psy_glitch", size = 1)
 	R.filters += filter(name = "slabs", type = "displace", render_source = "*cyber_psy_slabs", size = CYBER_SLAB_REACH)
 	R.filters += filter(name = "holes", type = "alpha", render_source = "*cyber_psy_slabs")
 	cyber_psy_size(R.filters["swirl"], list(list(4, 0), list(12, 12), list(20, 34), list(28, 62), list(34, 85), list(42, 110)))
@@ -302,9 +302,9 @@
 			for (var/n = 1 to length(tint))
 				tint[n] *= key[3]
 			if (!was)
-				animate(F, pixel_x = off, pixel_y = off * 0.2, color = tint, time = key[1])
+				animate(F, transform = matrix(1, 0, off, 0, 1, off * 0.2), color = tint, time = key[1])
 			else
-				animate(pixel_x = off, pixel_y = off * 0.2, color = tint, time = key[1] - was, easing = SINE_EASING)
+				animate(transform = matrix(1, 0, off, 0, 1, off * 0.2), color = tint, time = key[1] - was, easing = SINE_EASING)
 			was = key[1]
 		loading_add(F, plane, i)
 	// контур: картинка минус она же со сдвигом на два пикселя
@@ -314,8 +314,7 @@
 		E.render_source = "*cyber_psy"
 		if (i == 2)
 			E.blend_mode = BLEND_SUBTRACT
-			E.pixel_x = 2
-			E.pixel_y = -2
+			E.transform = matrix(1, 0, 2, 0, 1, -2)     // pixel_x у копии плоскости не действует
 		loading_add(E, CYBER_PLANE_PSY + 5, i)
 	var/list/cold = list(0.2, 1.4, 1.6, 0.3, 2.6, 2.9, 0.1, 0.6, 0.7, 0, 0, 0)
 	var/list/hot = list(1.6, 0.2, 0.5, 2.9, 0.4, 0.9, 0.7, 0.1, 0.2, 0, 0, 0)
