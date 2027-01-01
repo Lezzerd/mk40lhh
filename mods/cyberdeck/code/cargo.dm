@@ -3,10 +3,11 @@
 // не знает никто, а носители не чищены:
 //   * в Сети запертый ящик -- устройство. Связавшись с ним, раннер один раз снимает с него обрывок исходника;
 //   * сущности чуют его издалека и забираются внутрь (до CYBER_CARGO_ROOM штук). Снаружи слышно только стук;
-//   * при вскрытии всё, что внутри, выходит. Один попутчик может приехать и сам.
+//   * при вскрытии всё, что внутри, выходит. Чаще всего кто-то уже приехал, изредка -- двое.
 // Везут его руками. Вскрыть в отрезанном отсеке (airgap.dm) -- и выйти будет некуда.
 // ---------------------------------------------------------------------------
-#define CYBER_CARGO_STOWAWAY 25              // %, что кто-то приехал уже внутри
+#define CYBER_CARGO_STOWAWAY 75              // %, что кто-то приехал уже внутри
+#define CYBER_CARGO_SECOND   25              // %, что приехал не один
 #define CYBER_CARGO_ROOM     3
 #define CYBER_CARGO_SMELL    14              // не дальше, чем сущность держит добычу (infestation.dm)
 #define CYBER_CARGO_COUNT    3
@@ -31,6 +32,8 @@
 	web.cargo += src
 	if (prob(CYBER_CARGO_STOWAWAY))
 		stowaways += pick(cyber_wild_anomalies())
+		if (prob(CYBER_CARGO_SECOND))
+			stowaways += pick(cyber_wild_anomalies())
 
 /obj/structure/closet/crate/large/cyber_cargo/Destroy()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
@@ -167,6 +170,7 @@
 	containername = "sealed augment crate"
 
 #undef CYBER_CARGO_STOWAWAY
+#undef CYBER_CARGO_SECOND
 #undef CYBER_CARGO_ROOM
 #undef CYBER_CARGO_SMELL
 #undef CYBER_CARGO_COUNT
