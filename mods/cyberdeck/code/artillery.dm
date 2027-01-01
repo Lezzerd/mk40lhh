@@ -98,7 +98,7 @@ on "howitzer" or release(PLACE):
 	user.set_dir(get_dir(user, target))
 	user.area_warning(target, CYBER_HOW_RADIUS, hand_color, CYBER_HOW_LOAD)
 	for (var/mob/observer/cyberspace/R in user.onlookers(target) | user.onlookers(user.loc))
-		sound_to(R, sound('sound/machines/defib_charge.ogg', volume = 35, frequency = 0.6))
+		sound_to(R, cyber_tone('sound/machines/defib_charge.ogg', volume = 35, frequency = 0.6))
 	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace, howitzer_fire), target), CYBER_HOW_LOAD)
 
 /// Предупреждение всем, кто видит это место.
@@ -135,7 +135,7 @@ on "howitzer" or release(PLACE):
 	for (var/mob/observer/cyberspace/R in onlookers(T) | src)
 		R.mine_blast_fx(T)
 		R.cyber_shake(4, 4)
-		sound_to(R, sound('sound/effects/Explosion2.ogg', volume = 35, frequency = rand(80, 120) / 100))
+		sound_to(R, cyber_tone('sound/effects/Explosion2.ogg', volume = 35, frequency = rand(80, 120) / 100))
 	sweep_tiles(tiles, "HOWITZER")
 	for (var/turf/N in tiles)
 		if (web.ice_level(N) == 1)
@@ -231,7 +231,7 @@ on "steamroller" or release(DIRECTION):
 		road += row(N)
 	for (var/mob/observer/cyberspace/V in R.onlookers(T))
 		V.tile_warning(road, CYBER_ROLL_COLOR, CYBER_ROLL_LOAD)
-		sound_to(V, sound('sound/machines/defib_charge.ogg', volume = 30, frequency = 0.5))
+		sound_to(V, cyber_tone('sound/machines/defib_charge.ogg', volume = 30, frequency = 0.5))
 	addtimer(new Callback(src, PROC_REF(advance)), CYBER_ROLL_LOAD)
 
 /datum/cyber_roller/Destroy()
@@ -319,7 +319,7 @@ on "steamroller" or release(DIRECTION):
 
 /datum/cyber_roller/proc/draw(list/tiles)
 	for (var/mob/observer/cyberspace/V in master.onlookers(center))
-		sound_to(V, sound('sound/effects/bang.ogg', volume = 12, frequency = 0.5))
+		sound_to(V, cyber_tone('sound/effects/bang.ogg', volume = 12, frequency = 0.5))
 		for (var/turf/T in tiles)
 			var/image/I = image(CYBER_ICON, T, "glitch")
 			I.plane = CYBER_PLANE_WEB

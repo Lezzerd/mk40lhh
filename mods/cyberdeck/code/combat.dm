@@ -324,13 +324,13 @@
 		B.launch(spot, get_turf(foe))
 	else
 		qdel(B)
-	sound_to(foe, sound('sound/weapons/laser3.ogg', volume = 22, frequency = 0.6))
+	sound_to(foe, cyber_tone('sound/weapons/laser3.ogg', volume = 22, frequency = 0.6))
 	if (--volley > 0)
 		addtimer(new Callback(src, PROC_REF(fire_bolt)), 5)
 		return
 	reload_until = world.time + CYBER_BOLT_RELOAD
 	next_strike = reload_until + rand(4, 12)
-	sound_to(foe, sound('sound/weapons/smg_empty_alarm.ogg', volume = 25, frequency = 0.7))
+	sound_to(foe, cyber_tone('sound/weapons/smg_empty_alarm.ogg', volume = 25, frequency = 0.7))
 	redraw()
 	addtimer(new Callback(src, PROC_REF(redraw)), CYBER_BOLT_RELOAD + 1)
 
@@ -462,7 +462,7 @@
 	pulses--
 	for (var/side in list(-3, 3))
 		R.shot_fx(get_turf(R), spot, color, CYBER_LATCH_STEP - 1, side, 2)
-	sound_to(R, sound('sound/effects/sparks2.ogg', volume = 18, frequency = 0.6))
+	sound_to(R, cyber_tone('sound/effects/sparks2.ogg', volume = 18, frequency = 0.6))
 	hp = min(max_hp * 1.5, hp + 1)
 	if (get_dist(spot, R) > 2 && pulses % 2)
 		var/turf/N = get_step(R, get_dir(R, spot))
@@ -519,7 +519,7 @@
 		if (R.z != spot.z || get_dist(R, spot) > 9)
 			continue
 		R.ice_shards(get_step(spot, guard_dir) || spot, broken ? 12 : 3, broken ? 34 : 14, "#c8f2bd")
-		sound_to(R, sound(broken ? 'sound/effects/Glassbr3.ogg' : 'sound/effects/Glasshit.ogg', volume = 35, frequency = 0.7))
+		sound_to(R, cyber_tone(broken ? 'sound/effects/Glassbr3.ogg' : 'sound/effects/Glasshit.ogg', volume = 35, frequency = 0.7))
 	if (!broken)
 		return
 	shell = 0
@@ -604,7 +604,7 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/V in web.runners + web.watchers)
 		if (V.z == spot.z && get_dist(V, spot) <= 12)
-			sound_to(V, sound(cry, volume = 45, frequency = 1.3 - fronts * 0.15))
+			sound_to(V, cyber_tone(cry, volume = 45, frequency = 1.3 - fronts * 0.15))
 			V.cyber_shake(1, 3)
 	front(spot, 1, hush, list())
 	hush += hush_turn * 50
@@ -786,7 +786,7 @@
 			continue
 		R.cyber_ring(T, col, 4, 4)
 		R.ice_shards(T, 12, 44, col)
-		sound_to(R, sound('sound/effects/bamf.ogg', volume = 30, frequency = 0.8))
+		sound_to(R, cyber_tone('sound/effects/bamf.ogg', volume = 30, frequency = 0.8))
 	for (var/datum/cyber_anomaly/A in anomalies.Copy())
 		if (!A.dead && A.spot && A.spot.z == T.z && get_dist(A.spot, T) <= 1)
 			A.hurt(7 / A.armor)
@@ -1077,7 +1077,7 @@
 	for (var/i = 1 to round(rounds / 2))
 		animate(transform = turn(M, 60 + i * 110), time = 2)
 	animate(alpha = 0, transform = matrix(1.3, 0, 0, 0, 1.3, 0), time = 4)
-	sound_to(src, sound('sound/weapons/revolver_spin.ogg', volume = 30, frequency = 1.4))
+	sound_to(src, cyber_tone('sound/weapons/revolver_spin.ogg', volume = 30, frequency = 1.4))
 	addtimer(new Callback(src, PROC_REF(fire_round)), 2)
 
 /mob/observer/cyberspace/proc/fire_round()
@@ -1096,7 +1096,7 @@
 	set_dir(get_dir(src, T) || dir)
 	for (var/mob/observer/cyberspace/R in onlookers(loc) | src)
 		if (gun_rounds % 2 || R == src)
-			sound_to(R, sound('sound/weapons/laser3.ogg', volume = R == src ? 16 : 9, frequency = rand(150, 190) / 100))
+			sound_to(R, cyber_tone('sound/weapons/laser3.ogg', volume = R == src ? 16 : 9, frequency = rand(150, 190) / 100))
 	// отдача: картинку отбрасывает назад и подбрасывает
 	var/kick = get_dir(T, src)
 	animate(client, pixel_x = ((kick & EAST) ? 2 : 0) - ((kick & WEST) ? 2 : 0) + rand(-1, 1), pixel_y = ((kick & NORTH) ? 2 : 0) - ((kick & SOUTH) ? 2 : 0) + rand(-1, 1), time = 0)

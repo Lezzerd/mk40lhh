@@ -71,7 +71,7 @@
 	R.shot_fx(spot, R.loc, color, 3, 0, 2)
 	R.cyber_shake(5, 6)
 	R.command_flash()
-	sound_to(R, sound('sound/effects/EMPulse.ogg', volume = 35, frequency = 0.7))
+	sound_to(R, cyber_tone('sound/effects/EMPulse.ogg', volume = 35, frequency = 0.7))
 	R.defense_burn(12, 1, name, 0)
 
 /datum/cyber_ward/proc/ebb()

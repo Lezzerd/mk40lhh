@@ -207,7 +207,7 @@
 	for (var/mob/observer/cyberspace/R in onlookers(M.core) | src)
 		R.cyber_ring(M.core, CYBER_COLOR_MIL, 5, 6)
 		R.ice_shards(M.core, 10, 40, "#ff5a3a")
-		sound_to(R, sound('sound/effects/bamf.ogg', volume = 40, frequency = 0.7))
+		sound_to(R, cyber_tone('sound/effects/bamf.ogg', volume = 40, frequency = 0.7))
 	if (M.strikes >= CYBER_FIELD_STRIKES)
 		cyber_title("LOCKOUT", "INTRUDER CONFIRMED // ERASING", CYBER_COLOR_MIL)
 		M.collapse("LOCKOUT. ERASING.")

@@ -277,7 +277,7 @@
 		next_cast = world.time + CYBER_WIZARD_TIRED + 6
 		next_blink = world.time + CYBER_WIZARD_TIRED + 6
 		for (var/mob/observer/cyberspace/V in R.onlookers(spot))
-			sound_to(V, sound('sound/weapons/smg_empty_alarm.ogg', volume = 25, frequency = 0.5))
+			sound_to(V, cyber_tone('sound/weapons/smg_empty_alarm.ogg', volume = 25, frequency = 0.5))
 		stagger(CYBER_WIZARD_TIRED)
 		return
 	if (d <= 2 && world.time >= next_blink)
@@ -333,7 +333,7 @@
 			V.cyber_ring(W.spot, CYBER_WIZARD_COLOR, 2, 5)
 			V.cyber_ring(N, "#ffffff", 3, 6)
 			if (W == src && V.z == N.z && get_dist(V, N) <= 12)
-				sound_to(V, sound(cry, volume = 30, frequency = 1.5))
+				sound_to(V, cyber_tone(cry, volume = 30, frequency = 1.5))
 		W.hop_to(web, N, 1)
 		if (W == src)
 			. = TRUE
@@ -480,7 +480,7 @@
 	for (var/mob/observer/cyberspace/V in R.onlookers(spot))
 		V.tile_warning(tiles, CYBER_WIZARD_COLOR, CYBER_WIZARD_RITE)
 		V.cyber_ring(spot, CYBER_WIZARD_COLOR, 11, CYBER_WIZARD_RITE)
-		sound_to(V, sound('sound/effects/EMPulse.ogg', volume = 25, frequency = 0.6))
+		sound_to(V, cyber_tone('sound/effects/EMPulse.ogg', volume = 25, frequency = 0.6))
 	addtimer(new Callback(src, PROC_REF(finish_rite), tiles, rite_id), CYBER_WIZARD_RITE)
 
 /datum/cyber_anomaly/wizard/proc/finish_rite(list/tiles, id)
@@ -498,7 +498,7 @@
 		V.cyber_ring(spot, "#ffffff", 8, 5)
 		V.cyber_ring(spot, CYBER_WIZARD_COLOR, 12, 8)
 		V.cyber_shake(3, 5)
-		sound_to(V, sound('sound/effects/bamf.ogg', volume = 40, frequency = 0.6))
+		sound_to(V, cyber_tone('sound/effects/bamf.ogg', volume = 40, frequency = 0.6))
 	for (var/datum/cyber_anomaly/A in web.anomalies.Copy())
 		if (!A.dead && !A.signed && (A.spot in tiles))
 			A.hurt(9)

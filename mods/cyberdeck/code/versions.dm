@@ -56,7 +56,7 @@
 	B.owner = user
 	user.blade = B
 	user.set_dir(get_dir(user, target))
-	sound_to(user, sound('sound/weapons/slash.ogg', volume = 40, frequency = 0.6))
+	sound_to(user, cyber_tone('sound/weapons/slash.ogg', volume = 40, frequency = 0.6))
 	B.launch(user.loc, target)
 
 /datum/cyber_shot/blade/heavy
@@ -70,7 +70,7 @@
 /datum/cyber_shot/blade/heavy/hit_wall(turf/T)
 	for (var/mob/observer/cyberspace/R in owner.onlookers(spot))
 		R.ice_shards(T || spot, 8, 20)
-		sound_to(R, sound('sound/effects/Glasshit.ogg', volume = 40, frequency = 0.6))
+		sound_to(R, cyber_tone('sound/effects/Glasshit.ogg', volume = 40, frequency = 0.6))
 	spent()
 	return FALSE
 
@@ -81,7 +81,7 @@
 	sound_to(owner, sound('sound/machines/click.ogg', volume = 20))
 
 /datum/cyber_shot/blade/heavy/proc/lift()
-	sound_to(owner, sound('sound/weapons/blade1.ogg', volume = 30, frequency = 0.6))
+	sound_to(owner, cyber_tone('sound/weapons/blade1.ogg', volume = 30, frequency = 0.6))
 	qdel(src)
 
 /datum/cyber_shot/blade/heavy/spent()
@@ -131,7 +131,7 @@
 	var/dy = goal.y - user.y
 	var/far = max(1, sqrt(dx * dx + dy * dy))
 	user.set_dir(get_dir(user, goal))
-	sound_to(user, sound('sound/weapons/slash.ogg', volume = 30, frequency = 1.4))
+	sound_to(user, cyber_tone('sound/weapons/slash.ogg', volume = 30, frequency = 1.4))
 	var/list/group = list()
 	var/list/goals = list()
 	for (var/turn_by in list(0, 20, -20))
@@ -180,7 +180,7 @@
 
 /datum/cyber_shot/blade/trio/caught()
 	if (owner)
-		sound_to(owner, sound('sound/weapons/blade1.ogg', volume = 15, frequency = 1.5))
+		sound_to(owner, cyber_tone('sound/weapons/blade1.ogg', volume = 15, frequency = 1.5))
 	qdel(src)
 
 
@@ -212,7 +212,7 @@
 			continue
 		R.console_print("MK-4 LANCE  [cyber_bearing(R, user)]", hand_color)
 		R.cyber_shake(2, 3)
-		sound_to(R, sound('sound/weapons/lasercannonfire.ogg', volume = 18, frequency = 0.7))
+		sound_to(R, cyber_tone('sound/weapons/lasercannonfire.ogg', volume = 18, frequency = 0.7))
 		var/turf/T = R.loc
 		for (var/i = 1 to 4)
 			T = get_step_towards(T, user) || T
@@ -255,7 +255,7 @@
 	for (var/side in list(-5, 0, 5))
 		shot_fx(loc, last, side ? S.hand_color : "#ffffff", CYBER_BUR_STEP - 1, side, 2)
 	for (var/mob/observer/cyberspace/R in onlookers(loc))
-		sound_to(R, sound('sound/weapons/circsawhit.ogg', volume = 18, frequency = 0.7))
+		sound_to(R, cyber_tone('sound/weapons/circsawhit.ogg', volume = 18, frequency = 0.7))
 	cyber_shake(1, 3)
 	for (var/datum/D in shot_targets(CYBER_BUR_REACH))
 		var/turf/T = shot_turf(D)

@@ -241,7 +241,7 @@
 	animate(alpha = 0, time = 2)
 	addtimer(new Callback(src, PROC_REF(drop_fx_image), I), 23)
 	addtimer(new Callback(src, PROC_REF(void_lunge)), 18)
-	sound_to(src, sound('sound/effects/ghost2.ogg', volume = 45, frequency = 0.6))
+	sound_to(src, cyber_tone('sound/effects/ghost2.ogg', volume = 45, frequency = 0.6))
 
 /mob/observer/cyberspace/proc/void_lunge()
 	if (!client || leaving || web_suspended)
@@ -249,7 +249,7 @@
 	cyber_shake(8, 8)
 	lens_kick(2.6, 8)
 	command_flash()
-	sound_to(src, sound('sound/effects/bamf.ogg', volume = 50, frequency = 0.7))
+	sound_to(src, cyber_tone('sound/effects/bamf.ogg', volume = 50, frequency = 0.7))
 
 #undef CYBER_VOID_ICON
 #undef CYBER_VOID_TIME

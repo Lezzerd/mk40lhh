@@ -370,12 +370,12 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 		return
 	switch (t)
 		if (3)
-			sound_to(watcher, sound('sound/effects/EMPulse.ogg', volume = 25, frequency = 0.4))
+			sound_to(watcher, cyber_tone('sound/effects/EMPulse.ogg', volume = 25, frequency = 0.4))
 		if (29)
 			if (!leaving_web)
-				sound_to(watcher, sound('sound/effects/phasein.ogg', volume = 35, frequency = 0.6))
+				sound_to(watcher, cyber_tone('sound/effects/phasein.ogg', volume = 35, frequency = 0.6))
 		else
-			sound_to(watcher, sound('sound/effects/sparks1.ogg', volume = 14, frequency = 0.4))
+			sound_to(watcher, cyber_tone('sound/effects/sparks1.ogg', volume = 14, frequency = 0.4))
 
 
 // ---------------------------------------------------------------------------

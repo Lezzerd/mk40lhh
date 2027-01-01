@@ -198,7 +198,7 @@
 			R.cyber_ring(loc, "#ffffff", 3, 4)
 			R.spark_fx(loc, "#ffffff", 1.6, 4)
 		cyber_shake(3, 3)
-		sound_to(src, sound('sound/weapons/blade1.ogg', volume = 45, frequency = 1.4))
+		sound_to(src, cyber_tone('sound/weapons/blade1.ogg', volume = 45, frequency = 1.4))
 		return "parry"
 	if (aegis_dir && from && from != loc)
 		var/turned = get_dir(src, from)
@@ -206,7 +206,7 @@
 			deck.add_heat((light ? 1 : CYBER_AEGIS_BLOCK))
 			for (var/mob/observer/cyberspace/R in onlookers(loc))
 				R.spark_fx(get_step(src, aegis_dir) || loc, CYBER_AEGIS_COLOR, 1.4, 8)
-			sound_to(src, sound('sound/effects/Glasshit.ogg', volume = 35, frequency = 0.8))
+			sound_to(src, cyber_tone('sound/effects/Glasshit.ogg', volume = 35, frequency = 0.8))
 			if (!deck.can_take(1))
 				lower_aegis("AEGIS shatters.")
 			return "aegis"
@@ -271,7 +271,7 @@
 			R.client.images += I
 			addtimer(new Callback(R, TYPE_PROC_REF(/mob/observer/cyberspace, drop_fx_image), I), CYBER_PARRY_TIME + 1)
 	animate(I, transform = matrix(0.4, 0, 0, 0, 0.4, 0), time = CYBER_PARRY_TIME)
-	sound_to(user, sound('sound/weapons/punchmiss.ogg', volume = 30, frequency = 1.5))
+	sound_to(user, cyber_tone('sound/weapons/punchmiss.ogg', volume = 30, frequency = 1.5))
 
 
 // ---------------------------------------------------------------------------
@@ -338,7 +338,7 @@
 	drop_aegis_image()
 	aegis_dir = direction
 	aegis_image = cyber_shield_image(src, direction, aegis_with ? aegis_with.hand_color : CYBER_AEGIS_COLOR, aegis_with?.wide ? 3.4 : 1.6)
-	sound_to(src, sound('sound/effects/phasein.ogg', volume = 20, frequency = 1.4))
+	sound_to(src, cyber_tone('sound/effects/phasein.ogg', volume = 20, frequency = 1.4))
 	share_aegis()
 
 /mob/observer/cyberspace/proc/share_aegis()
@@ -450,7 +450,7 @@
 		B.color = BlendRGB(CYBER_BLADE_COLOR, "#ff5a4a", user.blade_streak / CYBER_BLADE_STREAK)
 	user.blade = B
 	user.set_dir(get_dir(user, target))
-	sound_to(user, sound('sound/weapons/slash.ogg', volume = 30, frequency = 1 + user.blade_streak * 0.15))
+	sound_to(user, cyber_tone('sound/weapons/slash.ogg', volume = 30, frequency = 1 + user.blade_streak * 0.15))
 	B.launch(user.loc, target)
 
 /datum/cyber_shot/blade
@@ -502,7 +502,7 @@
 	blooded = TRUE
 	var/turf/T = owner.shot_turf(D)
 	owner.spark_fx(T, color, 1.2 + bounces * 0.3)
-	sound_to(owner, sound('sound/weapons/bladeslice.ogg', volume = 35, frequency = 1 + (owner.blade_streak + bounces) * 0.1))
+	sound_to(owner, cyber_tone('sound/weapons/bladeslice.ogg', volume = 35, frequency = 1 + (owner.blade_streak + bounces) * 0.1))
 	owner.shot_hit(D, amount, FALSE, weapon, from)
 
 /// Всё, что стоит на тайле и ещё не порезано.
@@ -524,7 +524,7 @@
 	for (var/mob/observer/cyberspace/R in owner.onlookers(spot))
 		R.ice_shards(T || spot, 4, 14)
 		R.cyber_ring(spot, color, 1, 3)
-		sound_to(R, sound('sound/effects/Glasshit.ogg', volume = 25, frequency = 1 + bounces * 0.2))
+		sound_to(R, cyber_tone('sound/effects/Glasshit.ogg', volume = 25, frequency = 1 + bounces * 0.2))
 	return TRUE
 
 /datum/cyber_shot/blade/enter(turf/T, turf/old)
@@ -572,7 +572,7 @@
 	host = null
 	phase = "back"
 	owner.shot_fx(owner.loc, spot, color, 2, 0, 0.4)
-	sound_to(owner, sound('sound/weapons/punchmiss.ogg', volume = 25, frequency = 1.3))
+	sound_to(owner, cyber_tone('sound/weapons/punchmiss.ogg', volume = 25, frequency = 1.3))
 	if (D && owner.shot_turf(D))
 		slice(D, get_step_away(spot, owner) || spot, power + 2)
 		if (QDELETED(src) || !owner)
@@ -610,7 +610,7 @@
 		R.cyber_ring(R.loc, BlendRGB(CYBER_BLADE_COLOR, "#ff5a4a", R.blade_streak / CYBER_BLADE_STREAK), 1 + R.blade_streak, 4)
 	else
 		R.blade_streak = 0
-	sound_to(R, sound('sound/weapons/blade1.ogg', volume = 25, frequency = 0.9 + R.blade_streak * 0.2))
+	sound_to(R, cyber_tone('sound/weapons/blade1.ogg', volume = 25, frequency = 0.9 + R.blade_streak * 0.2))
 	qdel(src)
 
 
@@ -752,7 +752,7 @@
 	user.stun_until = max(user.stun_until, world.time + CYBER_LANCE_WINDUP)
 	user.set_dir(get_dir(user, target))
 	user.line_warning(line, hand_color, CYBER_LANCE_WINDUP)
-	sound_to(user, sound('sound/weapons/lasercannonfire.ogg', volume = 12, frequency = 0.5))
+	sound_to(user, cyber_tone('sound/weapons/lasercannonfire.ogg', volume = 12, frequency = 0.5))
 	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace, lance_fire), line, src), CYBER_LANCE_WINDUP)
 
 /// Линия, по которой сейчас что-то пройдёт. Видят все.

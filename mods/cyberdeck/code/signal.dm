@@ -240,7 +240,7 @@
 	if (!I)
 		return
 	var/keep = I.alpha
-	animate(I, time = wait)
+	animate(I, alpha = keep, time = max(wait, 0.1))      // пустой первый шаг BYOND отбрасывает, и цепочка рвётся
 	if (fall)
 		animate(pixel_y = -26, alpha = 0, time = 5, easing = QUAD_EASING | EASE_IN)
 	else

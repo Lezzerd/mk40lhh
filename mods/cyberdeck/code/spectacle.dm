@@ -113,3 +113,9 @@
 /proc/cyber_bearing(atom/origin, atom/goal)
 	var/d = get_dist(origin, goal)
 	return d ? "[d]m [dir2text(get_dir(origin, goal))]" : "right here"
+
+/// Звук с другой скоростью. sound() в BYOND такого аргумента не знает и роняет вызвавший код: частоту ставят после.
+/proc/cyber_tone(sample, volume = 100, frequency = 1)
+	var/sound/S = sound(sample, volume = volume)
+	S.frequency = frequency
+	return S
