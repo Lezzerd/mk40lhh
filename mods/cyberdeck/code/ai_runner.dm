@@ -30,7 +30,6 @@
 	default_scripts = list(
 		/singleton/cyber_script/ai/collapse,
 		/singleton/cyber_script/ai/seize,
-		/singleton/cyber_script/ai/window,
 		/singleton/cyber_script/ping,
 		/singleton/cyber_script/breach,
 		/singleton/cyber_script/proxy,
@@ -114,6 +113,46 @@
 	if (istype(idcard))
 		idcard.access = list()
 	remove_ai_verbs()
+	for (var/kind in silicon_subsystems.Copy())
+		remove_subsystem(kind)
+	cyber_keep_web_verbs(src)
+	if (hud_used)
+		client?.screen -= hud_used.adding
+		client?.screen -= hud_used.other
+		hud_used.adding = list()
+		hud_used.other = list()
+
+/// Ни кнопок, ни прицела, ни рук: у ядра пустой экран.
+/datum/hud/ai/FinalizeInstantiation()
+	var/mob/living/silicon/ai/A = mymob
+	if (!istype(A) || !A.cyber_native)
+		return ..()
+	adding = list()
+	other = list()
+	A.client.screen = list()
+
+/// Так видны поля записей списка verbs.
+/procpath
+	var/category
+
+/// Оставить вкладку Web и общую OOC (она есть у любого клиента); остальные вместе с вербами убрать.
+/proc/cyber_keep_web_verbs(mob/M)
+	var/static/list/gone = list("IC", "Object", "Abilities", "Silicon Commands", "Software")
+	for (var/procpath/V as anything in M.verbs)
+		if (V.category in gone)
+			M.verbs -= V
+	M.verbs -= /mob/living/silicon/ai/verb/wipe_core
+
+// Вкладок состояния у него тоже нет. Администратору остаются его собственные (MC), а с ними и Status.
+/mob/living/silicon/ai/Stat()
+	if (cyber_native && !client?.holder)
+		return FALSE
+	return ..()
+
+/mob/observer/cyberspace/ai/Stat()
+	if (!client?.holder)
+		return FALSE
+	return ..()
 
 /mob/living/silicon/ai/add_ai_verbs()
 	if (!cyber_native)
@@ -294,9 +333,8 @@
 	session_end = world.time + CYBER_SESSION_LIMIT
 	languages = A.languages?.Copy()
 	forceMove(entry_turf)
-	verbs -= /mob/observer/cyberspace/verb/web_jack_out
-	verbs -= /mob/observer/cyberspace/verb/web_emergency_disconnect
 	A.cyber_avatar = src
+	cyber_keep_web_verbs(src)
 	web.register_runner(src)
 	ckey = A.ckey
 	addtimer(new Callback(src, PROC_REF(face_on)), CYBER_FACE_STEP)
@@ -343,8 +381,14 @@
 		sound_to(A, sound('sound/effects/bsd_zap_1.ogg', volume = 40))
 		to_chat(A, "<span style='color: [CYBER_AI_COLOR]; font-family: monospace;'><b>[reason || "SILENCE."]</b></span>")
 
+/// Выход у него -- глаза собственного ядра (ai_seize.dm).
 /mob/observer/cyberspace/ai/request_exit()
-	console_error("There is no outside.")
+	if (leaving || !core)
+		return
+	if (!entry_turf || z != entry_turf.z || get_dist(src, entry_turf) > 1)
+		console_error("There is nothing here to look out of.")
+		return
+	open_window()
 
 /mob/observer/cyberspace/ai/emergency_exit()
 	console_error("There is no outside.")

@@ -274,8 +274,6 @@
 		return
 	if (!QDELETED(G) && !G.key)      // пустой призрак удалил бы себя сам (тот же приём, что у Aghost)
 		G.key = "@[who]"
-	verbs -= /mob/observer/cyberspace/verb/web_jack_out
-	verbs -= /mob/observer/cyberspace/verb/web_emergency_disconnect
 	console_print("WATCHING. Nobody can see you. \"Stop Watching\" in the Web tab takes you back.", CYBER_COLOR_VOICE)
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 

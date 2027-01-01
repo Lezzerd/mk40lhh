@@ -59,6 +59,7 @@
 		turn_on()
 	if (!on)
 		return FALSE
+	cyber_forget_home()
 	cyber_lord = A
 	A.cyber_army |= src
 	resetTarget()
@@ -73,6 +74,10 @@
 		cyber_unit_loop = TRUE
 		cyber_unit_step()
 	return TRUE
+
+/// Большой секьюритрон: выключен -- сидит, включён -- стоит и смотрит, куда идёт.
+/mob/living/bot/secbot/ed209/update_icons()
+	icon_state = "ed209[on ? 1 : 0]"
 
 /mob/living/bot/proc/cyber_dismiss()
 	if (!cyber_lord)
@@ -387,7 +392,7 @@
 	if (device_kind == "bot")
 		return ..()
 	var/turf/T = get_turf(A)
-	if (length(units) && !hand_entry && world.time > no_click_until && T && T.z == z && !petal_anchor && !length(tile_targets(T)))
+	if (length(units) && !hand_entry && world.time > no_click_until && T && T.z == z && T != entry_turf && !petal_anchor && !length(tile_targets(T)))
 		units = list()
 		refresh_view(TRUE)
 		return

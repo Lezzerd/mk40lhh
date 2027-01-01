@@ -336,9 +336,6 @@
 /mob/observer/cyberspace/digital/throw_cord(turf/T, charged)
 	request_exit()
 
-/mob/observer/cyberspace/digital/portal_tick()
-	return
-
 /mob/observer/cyberspace/digital/emergency_exit()
 	if (leaving)
 		return

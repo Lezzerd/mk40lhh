@@ -162,8 +162,8 @@
 	R.console_error("[name]: something warm runs down your face.")
 
 /// Мерзлота: чужой жар уходит в неё. Обидчик вязнет, хозяин мёрзнет.
-/singleton/cyber_body_ice/merzlota
-	name = "MERZLOTA ICE"
+/singleton/cyber_body_ice/permafrost
+	name = "PERMAFROST ICE"
 	maker = "SeptEnergo"
 	desc = "Real cold, piped in. It likes heat and takes it from everyone, the owner included."
 	color = "#cfe8ff"
@@ -171,7 +171,7 @@
 	soak = 30
 	heat = 0
 
-/singleton/cyber_body_ice/merzlota/bite(mob/observer/cyberspace/R, mob/living/carbon/human/H)
+/singleton/cyber_body_ice/permafrost/bite(mob/observer/cyberspace/R, mob/living/carbon/human/H)
 	R.stun_to(world.time + 8)
 	var/obj/item/organ/internal/augment/active/cyberdeck/D = H.deck_in_use()
 	if (D)
@@ -286,13 +286,13 @@
 	schematic_power = 60
 	ice_type = /singleton/cyber_body_ice/wire
 	source = "// let them bleed on their own floor"
-/singleton/cyber_script/ice_image/merzlota
-	name = "MERZLOTA ICE"
+/singleton/cyber_script/ice_image/permafrost
+	name = "PERMAFROST ICE"
 	maker = "SeptEnergo"
 	hand_color = "#cfe8ff"
 	schematic_weight = 3
 	schematic_power = 60
-	ice_type = /singleton/cyber_body_ice/merzlota
+	ice_type = /singleton/cyber_body_ice/permafrost
 	source = "// dress warm. we did not, and now we write this with left hand"
 
 #undef CYBER_PICKET_GAP

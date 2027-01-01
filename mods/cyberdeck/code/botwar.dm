@@ -9,9 +9,9 @@
 //   raid       машины дерутся с чужими в CYBER_RAID_REACH тайлах: чем больше своих рядом, тем вернее. Горят обе стороны;
 //   telemetry  машина докладывает хозяину о каждом чужом аватаре рядом.
 //
-// Чужого бота видно вблизи и после PING. Его бьёт любое оружие (struck), накрывает MATRYOSHKA, а SERIAL переписывает
+// Чужого бота видно вблизи и после PING. Его бьёт любое оружие (struck), накрывает LOGIC BOMB, а SERIAL переписывает
 // на себя. Сгоревший бот отдаёт хозяину жаром. Всё враждебное идёт через burn(): там и GOSTINETS.
-//   FITIL      код: огонь бежит по чужому ботнету с машины на машину, пока соседняя ближе CYBER_FUSE_REACH.
+//   FUSE      код: огонь бежит по чужому ботнету с машины на машину, пока соседняя ближе CYBER_FUSE_REACH.
 //              Хозяин видит, какая следующая, и может её отпустить -- огонь встанет;
 //   GOSTINETS  код: подарок в своей машине. Кто её сожжёт или перепишет -- остаётся без льда и с горячей декой;
 //   PODNOZHKA  скрипт: встать за спиной у чужого раннера и не отходить. Не обернулся -- вылетел из Сети.
@@ -194,7 +194,7 @@
 	for (var/datum/cyber_bot/B in web.botnet.Copy())
 		var/turf/S = QDELETED(B) ? null : B.spot()
 		if (S && S.z == T.z && get_dist(S, T) <= 2)
-			B.burn(B.deck == deck ? null : src, "MATRYOSHKA")
+			B.burn(B.deck == deck ? null : src, "LOGIC BOMB")
 
 // SERIAL по машине с чужим ботом: стена падает, а бот переходит к взломщику.
 /singleton/cyber_script/hard_breach/can_use(mob/observer/cyberspace/user, atom/target, mode)
@@ -484,15 +484,15 @@
 
 
 // ---------------------------------------------------------------------------
-// FITIL
+// FUSE
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/fitil
-	name = "FITIL"
+/singleton/cyber_script/fuse
+	name = "FUSE"
 	desc = "One-shot code. Set it on a foreign bot: the fire walks from machine to machine for as long as the next one stands close enough. The owner sees which one is next."
 	heat = 20
 	cooldown = 20 SECONDS
-	command = "fitil"
-	usage = "fitil"
+	command = "fuse"
+	usage = "fuse"
 	hand = "hand_fitil"
 	hand_color = "#ff9a3c"
 	aim = "any"
@@ -500,13 +500,13 @@
 	build_work = 2500
 	schematic_weight = 6
 	schematic_power = 40
-	source = {"on "fitil" or release(THEIR MACHINE):
+	source = {"on "fuse" or release(THEIR MACHINE):
   wait(2.5); burn(it); next = nearest(same owner, 8 tiles)
   while (next) goto wait; // eight times and out of cord
   owner hears the hiss. "botnet cut" NID -- and there is no next
 // plant your own far from each other. i did not"}
 
-/singleton/cyber_script/fitil/proc/prey(mob/observer/cyberspace/user)
+/singleton/cyber_script/fuse/proc/prey(mob/observer/cyberspace/user)
 	var/turf/at = user.cast_turf
 	var/best = at ? 2 : CYBER_FUSE_REACH + 1
 	for (var/datum/cyber_bot/B in user.web.botnet)
@@ -517,23 +517,23 @@
 			best = d
 			. = B
 
-/singleton/cyber_script/fitil/can_use(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/fuse/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	if (!prey(user))
-		return "FITIL: nothing here burns."
+		return "FUSE: nothing here burns."
 
-/singleton/cyber_script/fitil/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/fuse/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	var/datum/cyber_bot/B = prey(user)
 	return B ? list(B.spot()) : ..()
 
-/singleton/cyber_script/fitil/use(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/fuse/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/datum/cyber_bot/B = prey(user)
 	cyber_log("set a fuse to somebody's botnet.", user, B.spot())
 	hiss(user, B, CYBER_FUSE_HOPS, user.loc)
 
-/singleton/cyber_script/fitil/proc/hiss(mob/observer/cyberspace/user, datum/cyber_bot/B, left, turf/back)
+/singleton/cyber_script/fuse/proc/hiss(mob/observer/cyberspace/user, datum/cyber_bot/B, left, turf/back)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/T = B.spot()
-	B.deck?.tell("FITIL: the fire goes to [web.nid_of(B.target)], [cyber_area_name(T)].", hand_color, 'sound/machines/triple_beep.ogg')
+	B.deck?.tell("FUSE: the fire goes to [web.nid_of(B.target)], [cyber_area_name(T)].", hand_color, 'sound/machines/triple_beep.ogg')
 	if (back && back != T)
 		web.line_fx(back, T, hand_color)
 	for (var/mob/observer/cyberspace/R in web.runners)
@@ -541,7 +541,7 @@
 			R.tile_warning(list(T), hand_color, CYBER_FUSE_TIME)
 	addtimer(new Callback(src, PROC_REF(catch_fire), user, B, B.deck, left, T), CYBER_FUSE_TIME)
 
-/singleton/cyber_script/fitil/proc/catch_fire(mob/observer/cyberspace/user, datum/cyber_bot/B, obj/item/organ/internal/augment/active/cyberdeck/D, left, turf/T)
+/singleton/cyber_script/fuse/proc/catch_fire(mob/observer/cyberspace/user, datum/cyber_bot/B, obj/item/organ/internal/augment/active/cyberdeck/D, left, turf/T)
 	if (QDELETED(B) || B.deck != D)                  // отпустили или перехватили: дальше гореть нечему
 		return
 	var/mob/observer/cyberspace/hand = (QDELETED(user) || user.leaving) ? null : user

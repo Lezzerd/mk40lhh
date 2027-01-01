@@ -289,34 +289,17 @@
 
 
 // ---------------------------------------------------------------------------
-// Портал: вернулся, замер на нём -- и Сеть отпускает
+// Точка входа: щелчок вплотную -- выход
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace
-	var/portal_armed = FALSE
-	var/portal_since = 0
-
-/mob/observer/cyberspace/proc/portal_tick()
-	if (sysop || !entry_turf || web_suspended)
-		return
-	if (loc != entry_turf)
-		portal_since = 0
-		if (z != entry_turf.z || get_dist(src, entry_turf) > 1)
-			portal_armed = TRUE
-		return
-	if (!portal_armed || grip || hand_entry || hijack_target || job_target)
-		portal_since = 0
-		return
-	if (!portal_since)
-		portal_since = world.time
+/mob/observer/cyberspace/proc/click_entry(atom/A, params)
+	if (!client || leaving || web_suspended || !entry_turf || get_turf(A) != entry_turf)
+		return FALSE
+	var/list/mods = params2list(params)
+	if (mods["shift"] || mods["ctrl"] || mods["alt"] || z != entry_turf.z || get_dist(src, entry_turf) > 1)
+		return FALSE
 	cyber_ring(entry_turf, CYBER_COLOR_ENTRY, 3, 5)
-	data_stream_fx(entry_turf, CYBER_COLOR_ENTRY, 3)
-	if (world.time - portal_since >= 2 SECONDS)
-		request_exit()
-
-/mob/observer/cyberspace/tick()
-	. = ..()
-	if (!leaving && !QDELETED(src))
-		portal_tick()
+	request_exit()
+	return TRUE
 
 
 // ---------------------------------------------------------------------------

@@ -183,16 +183,6 @@
 		jack_out(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
 
 
-/mob/observer/cyberspace/verb/web_jack_out()
-	set name = "Jack Out"
-	set category = "Web"
-	request_exit()
-
-/mob/observer/cyberspace/verb/web_emergency_disconnect()
-	set name = "Emergency Disconnect"
-	set category = "Web"
-	emergency_exit()
-
 
 // ---------------------------------------------------------------------------
 // Права и интерфейсы. Раннер -- не силикон: работать можно только с тем, с чем
@@ -1033,7 +1023,7 @@
 	else if (ice)
 		text = (ice > 1) ? "Hardened ICE: a dense barrier. Nothing passes and nothing is visible beyond it." : "ICE: a frozen barrier of defensive code. Nothing passes and nothing is visible beyond it."
 	else if (T == entry_turf)
-		text = "ENTRY POINT: the only way back into your body."
+		text = "ENTRY POINT: the only way back out. Click it from up close."
 	else if (web.elevator_links(T))
 		text = "A lift. It never stays in one place for long."
 	else if (web.stream_index[T])

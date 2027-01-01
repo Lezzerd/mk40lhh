@@ -101,10 +101,6 @@
 		"keygen"     = "sudo",
 		"seed"       = "install proxy",
 		"trainer"    = "install backdoor",
-		"matryoshka" = "bomb",
-		"zatochka"   = "shiv",
-		"shilo"      = "lance",
-		"krysha"     = "aegis",
 		"perekup"    = "turncoat",
 		"friendship" = "druzhba")
 	return releases[cmd]

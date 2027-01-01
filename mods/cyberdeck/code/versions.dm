@@ -1,13 +1,13 @@
 // ---------------------------------------------------------------------------
 // ЧУЖИЕ ВЕРСИИ скриптов, кода и протоколов. Правила -- brands.dm. Все добываются схематиками из Сети.
 //
-//  ZATOCHKA   HI-CLEAVER (Hephaestus), HAT TRICK (Кибер-Джекс)     SHILO   MK-4 LANCE (Флот ЦПСС), ROCKHOUND 200 (Grayson)
+//  SHIV   HI-CLEAVER (Hephaestus), HAT TRICK (Кибер-Джекс)     LANCE   MK-4 LANCE (Флот ЦПСС), ROCKHOUND 200 (Grayson)
 //  PARRY      COUNTERBATTERY (SAARE)                             HOOK    KEELHAUL (Мародёры Горлекса)
-//  KRYSHA     BULWARK CP-2 (PCRC)                                 PING    PRESS PASS (Astro Media), CASEFILE (СИБИ)
+//  AEGIS     BULWARK CP-2 (PCRC)                                 PING    PRESS PASS (Astro Media), CASEFILE (СИБИ)
 //  CRACK      DUOTOMY (Zeng-Hu)                            TAPEWORM  SPECIMEN 9 (Xynergy)
 //  TRAINER    FREE SAMPLE (Вольный Торговый Союз)              PEREKUP MOTION 88121 (Morpheus)
-//  код:       SEED -- MAYAK (StarLink Union), SERIAL -- SITE LICENSE (DAIS),
-//             MATRYOSHKA -- HI-DOUBLETAP (Hephaestus), WILDCAT (КосПут)
+//  код:       SEED -- BEACON (StarLink Union), SERIAL -- SITE LICENSE (DAIS),
+//             LOGIC BOMB -- HI-DOUBLETAP (Hephaestus), WILDCAT (КосПут)
 //  протоколы: DRUZHBA -- EE CASCADE (Einstein Engines), WINTER -- DISTRICT HEAT (SeptEnergo)
 // ---------------------------------------------------------------------------
 #define CYBER_TESAK_LOST     (30 SECONDS)
@@ -25,13 +25,13 @@
 #define CYBER_BANYA_TEMP     (T0C + 75)
 
 // ---------------------------------------------------------------------------
-// ZATOCHKA: Hephaestus. Тяжёлый, медленный, домой сам не идёт -- за ним надо сходить.
+// SHIV: Hephaestus. Тяжёлый, медленный, домой сам не идёт -- за ним надо сходить.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/shiv/heavy
 	name = "HI-CLEAVER"
 	maker = "Hephaestus Industries"
 	base = /singleton/cyber_script/shiv
-	desc = "A slab of an edge. Hits twice as hard as a ZATOCHKA and flies like a door. There is no thread on it: go and pick it up."
+	desc = "A slab of an edge. Hits twice as hard as a SHIV and flies like a door. There is no thread on it: go and pick it up."
 	heat = 9
 	cooldown = 8
 	command = "cleaver"
@@ -103,13 +103,13 @@
 
 
 // ---------------------------------------------------------------------------
-// ZATOCHKA: Кибер-Джекс. Три мелких веером.
+// SHIV: Кибер-Джекс. Три мелких веером.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/shiv/trio
 	name = "HAT TRICK"
 	maker = "the Cyber-Jacks"
 	base = /singleton/cyber_script/shiv
-	desc = "Three small blades in a fan, on three threads. Each one cuts less than a ZATOCHKA. All three are another matter."
+	desc = "Three small blades in a fan, on three threads. Each one cuts less than a SHIV. All three are another matter."
 	heat = 8
 	cooldown = 5
 	command = "hattrick"
@@ -185,7 +185,7 @@
 
 
 // ---------------------------------------------------------------------------
-// SHILO: Флот ЦПСС. Насквозь через один блок льда, но выстрел видит вся палуба.
+// LANCE: Флот ЦПСС. Насквозь через один блок льда, но выстрел видит вся палуба.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/lance/fleet
 	name = "MK-4 LANCE"
@@ -220,7 +220,7 @@
 
 
 // ---------------------------------------------------------------------------
-// SHILO: Grayson. Бур: вплотную, долго, без передышки. Сверло повёрнуто туда, куда смотрит раннер.
+// LANCE: Grayson. Бур: вплотную, долго, без передышки. Сверло повёрнуто туда, куда смотрит раннер.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/lance/drill
 	name = "ROCKHOUND 200"
@@ -351,7 +351,7 @@
 
 
 // ---------------------------------------------------------------------------
-// KRYSHA: PCRC. Навес на двоих.
+// AEGIS: PCRC. Навес на двоих.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/aegis/awning
 	name = "BULWARK CP-2"
@@ -684,20 +684,20 @@
 // SEED: StarLink Union. Маяк: вдвое дальше, и знают о нём все.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/proxy/beacon
-	name = "MAYAK"
+	name = "BEACON"
 	maker = "StarLink Union"
 	base = /singleton/cyber_script/proxy
 	desc = "One-shot code. A relay with twice the reach: ten tiles from a console, and out through the walls from an APC. It announces itself to everyone."
 	heat = 30
-	command = "mayak"
-	usage = "mayak &lt;NID&gt;"
+	command = "beacon"
+	usage = "beacon &lt;NID&gt;"
 	hand_color = "#ffe27a"
 	crew = null
 	stock_max = 2
 	build_work = 900
 	schematic_weight = 4
 	schematic_power = 35
-	source = {"on "mayak" NID or release(DEVICE):
+	source = {"on "beacon" NID or release(DEVICE):
   assert firewall(DEVICE) == down
   raise(mast, 2 * usual); broadcast(call_sign, every 30s)
   // call sign is mandatory. Ministry of Communications, order 114"}
@@ -733,7 +733,7 @@
 			continue
 		R.cyber_ring(T, "#ffe27a", 21, 14)
 		if (R != owner)
-			R.console_print("MAYAK  [web.nid_of(target)]  [cyber_bearing(R, T)]", "#ffe27a")
+			R.console_print("BEACON  [web.nid_of(target)]  [cyber_bearing(R, T)]", "#ffe27a")
 	addtimer(new Callback(src, PROC_REF(call_sign)), 30 SECONDS)
 
 
@@ -781,13 +781,13 @@
 
 
 // ---------------------------------------------------------------------------
-// MATRYOSHKA: Hephaestus. Лёг, встал, ещё раз.
+// LOGIC BOMB: Hephaestus. Лёг, встал, ещё раз.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb/tumbler
 	name = "HI-DOUBLETAP"
 	maker = "Hephaestus Industries"
 	base = /singleton/cyber_script/logic_bomb
-	desc = "One-shot code. Goes off like a MATRYOSHKA. Gets up. Three seconds later it goes off again."
+	desc = "One-shot code. Goes off like a LOGIC BOMB. Gets up. Three seconds later it goes off again."
 	heat = 16
 	command = "doubletap"
 	usage = "doubletap"
@@ -811,7 +811,7 @@
 
 
 // ---------------------------------------------------------------------------
-// MATRYOSHKA: КосПут. Забастовка: у каждого рядом встаёт один скрипт.
+// LOGIC BOMB: КосПут. Забастовка: у каждого рядом встаёт один скрипт.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb/strike
 	name = "WILDCAT"

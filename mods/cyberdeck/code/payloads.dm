@@ -221,18 +221,18 @@
 /singleton/cyber_script/logic_bomb
 	schematic_weight = 8
 	schematic_power = 30
-	name = "MATRYOSHKA"
+	name = "LOGIC BOMB"
 	desc = "One-shot code. Lands where you throw it and goes off a moment later: entities, nests, hunters, mines and plain ICE within two tiles. It does not care whose code you are."
 	heat = 12
 	cooldown = 5 SECONDS
 	command = "bomb"
-	usage = "matryoshka"
+	usage = "bomb"
 	hand = "hand_bomb"
 	hand_color = "#ff5a4a"
 	aim = "any"
 	stock_max = 2
 	build_work = 900
-	source = {"on "matryoshka" or release(ANYWHERE):
+	source = {"on "bomb" or release(ANYWHERE):
   wait(0.8); unpack(unpack(unpack(x))) within 2 tiles
   plain walls crack for 30s
 // 4 kb packed. everybody is equal, author also"}
@@ -294,7 +294,7 @@
 	for (var/mob/observer/cyberspace/R in web.runners.Copy())
 		if (!R.leaving && !R.web_suspended && R.z == T.z && get_dist(R, T) <= CYBER_BOMB_RADIUS)
 			R.stun_to(world.time + 6)
-			R.defense_burn(R == src ? 30 : 50, 5, "MATRYOSHKA", 5)
+			R.defense_burn(R == src ? 30 : 50, 5, "LOGIC BOMB", 5)
 		if (!QDELETED(R) && !R.leaving)
 			R.refresh_view(TRUE)
 

@@ -199,8 +199,7 @@ while (dist(you, you)) dist--;"}
 		/singleton/cyber_script/ping,
 		/singleton/cyber_script/logic_bomb,
 		/singleton/cyber_script/tech/quarantine,
-		/singleton/cyber_script/ai/conscript,
-		/singleton/cyber_script/ai/window
+		/singleton/cyber_script/ai/conscript
 	)
 	. = list()
 	var/list/loaded = deck?.loaded()

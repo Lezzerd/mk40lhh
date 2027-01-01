@@ -547,7 +547,7 @@
 
 /mob/observer/cyberspace/proc/self_click_matters()
 	var/turf/T = loc
-	return node_at(T) || web.elevator_links(T) || web.stream_index[T]
+	return T == entry_turf || node_at(T) || web.elevator_links(T) || web.stream_index[T]
 
 /mob/observer/cyberspace/proc/drop_grip()
 	grip = null
@@ -753,6 +753,8 @@
 				put_away()
 			throw_entry(S, off, FALSE)
 			return
+	if (click_entry(A, params))
+		return
 	if (choose_target(A, params))
 		return
 	if (click_scenery(A, params))

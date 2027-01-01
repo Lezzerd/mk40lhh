@@ -13,7 +13,7 @@
 // Вернуть машину: обесточить, сломать, ударить ЭМИ или пройтись по отсеку антивирусом.
 // Новое применение: подтип /singleton/cyber_use.
 //
-// ОКНО. WINDOW -- глаза ядра. ИИ видит то, что стоит вокруг его корпуса, и больше ничего: не слышит,
+// ОКНО -- глаза ядра: щелчок в Сети по точке входа вплотную. ИИ видит то, что стоит вокруг его корпуса, и больше ничего: не слышит,
 // не говорит, не двигается. Щелчок по ядру возвращает в Сеть.
 // ---------------------------------------------------------------------------
 #define CYBER_AI_COLOR       "#ff3048"
@@ -419,36 +419,6 @@ machine->operator = NULL; machine->will = mine;"}
 // ---------------------------------------------------------------------------
 // Окно в ядре
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/ai/window
-	name = "WINDOW"
-	menu_only = FALSE
-	desc = "Look at the real world out of your own core. You see what stands around it. You do not hear it, and it does not hear you. Click the core to come back."
-	aim = "self"
-	heat = 0
-	cooldown = 5 SECONDS
-	command = "window"
-	hand = "hand_window"
-	hand_color = "#e8f4ff"
-	usage = "window"
-	ai_face = 2
-	source = {"/* WINDOW - came with the core.
- *   window        look out of it
- * One lens. No microphone, no speaker, no neck.
- * Click your own core to go home.
- */
-while (!homesick) stare();"}
-
-/singleton/cyber_script/ai/window/cast(mob/observer/cyberspace/user, turf/T, charged)
-	return user.run_script(src, null)
-
-/singleton/cyber_script/ai/window/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	var/mob/observer/cyberspace/ai/me = user
-	if (!istype(me) || !me.core)
-		return "WINDOW: you have no core to look out of."
-
-/singleton/cyber_script/ai/window/use(mob/observer/cyberspace/user, atom/target, mode)
-	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace/ai, open_window)), 6)
-
 /mob/observer/cyberspace/ai/proc/open_window()
 	if (leaving || !core || QDELETED(core))
 		return
@@ -464,19 +434,11 @@ while (!homesick) stare();"}
 
 /// Вернуться в Сеть.
 /mob/living/silicon/ai/proc/cyber_close_window()
-	set name = "Return to the Web"
-	set category = "Web"
 	if (!cyber_window)
 		return
 	cyber_window = FALSE
 	overlay_fullscreen("cyber_core", /obj/screen/fullscreen/blind)
-	verbs -= /mob/living/silicon/ai/proc/cyber_close_window
 	cyber_queue_dive(5)
-
-/mob/living/silicon/ai/Login()
-	..()
-	if (cyber_native && cyber_window)
-		verbs |= /mob/living/silicon/ai/proc/cyber_close_window
 
 
 #undef CYBER_AI_COLOR

@@ -208,7 +208,7 @@
 				R.spark_fx(get_step(src, aegis_dir) || loc, CYBER_AEGIS_COLOR, 1.4, 8)
 			sound_to(src, sound('sound/effects/Glasshit.ogg', volume = 35, frequency = 0.8))
 			if (!deck.can_take(1))
-				lower_aegis("KRYSHA shatters.")
+				lower_aegis("AEGIS shatters.")
 			return "aegis"
 	return neighbour_shield(from, light)
 
@@ -278,19 +278,19 @@
 // AEGIS
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/aegis
-	name = "KRYSHA"
+	name = "AEGIS"
 	desc = "A wall you carry on one arm. It stops whatever comes from the side you turn it to, and burns the deck for as long as it is up. Throw it at yourself to put it down."
 	heat = 8
 	cooldown = 1 SECOND
 	command = "aegis"
-	usage = "krysha"
+	usage = "aegis"
 	hand = "hand_wall"
 	hand_color = CYBER_AEGIS_COLOR
 	aim = "any"
 	direct = TRUE
 	schematic_weight = 6
 	schematic_power = 30
-	source = {"on "krysha" or release(DIRECTION):
+	source = {"on "aegis" or release(DIRECTION):
   while (arm) hold(roof, DIRECTION); burn(deck)
   release(SELF): rest
 // you pay, nobody touches. from this side. there is three more"}
@@ -373,7 +373,7 @@
 		return
 	deck.add_heat(CYBER_AEGIS_HEAT * (aegis_with?.wide ? 2 : 1))
 	if (!deck.can_take(1))
-		lower_aegis("KRYSHA: the arm gives out.")
+		lower_aegis("AEGIS: the arm gives out.")
 		return
 	share_aegis()
 
@@ -400,18 +400,18 @@
 /singleton/cyber_script/shiv
 	schematic_weight = 8
 	schematic_power = 20
-	name = "ZATOCHKA"
+	name = "SHIV"
 	desc = "One blade on a long thread. Throw it, then call it back: it cuts on the way out and on the way home, and what it was stuck in comes along for a step. It comes off ICE sharper than it went in."
 	heat = 5
 	cooldown = 3
 	command = "shiv"
-	usage = "zatochka"
+	usage = "shiv"
 	hand = "hand_shiv"
 	hand_color = CYBER_BLADE_COLOR
 	aim = "any"
 	direct = TRUE
 	stays = TRUE
-	source = {"on "zatochka" or release(ANYWHERE):
+	source = {"on "shiv" or release(ANYWHERE):
   if (blade == here) throw(blade); else pull(thread)
   ice(blade): angle = -angle; edge++
   caught(blade) && !waited: again. again. again
@@ -431,9 +431,9 @@
 
 /singleton/cyber_script/shiv/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	if (user.blade)
-		return "ZATOCHKA: it is not in your hand."
+		return "SHIV: it is not in your hand."
 	if (!isturf(target) || target.z != user.z || target == user.loc)
-		return "ZATOCHKA: throw it at something."
+		return "SHIV: throw it at something."
 
 /singleton/cyber_script/shiv/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	return null                              // нож рисует себя сам
@@ -470,7 +470,7 @@
 	/// задел ли хоть кого-то с самого броска
 	var/blooded = FALSE
 	var/steps_home = 0
-	var/weapon = "ZATOCHKA"
+	var/weapon = "SHIV"
 
 /datum/cyber_shot/blade/Destroy()
 	if (owner && owner.blade == src)
@@ -708,19 +708,19 @@
 // LANCE
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/lance
-	name = "SHILO"
+	name = "LANCE"
 	desc = "A second to draw, a straight line to die on. Goes through everyone and stops at the first ICE, which remembers it."
 	heat = 24
 	cooldown = 9 SECONDS
 	command = "lance"
-	usage = "shilo"
+	usage = "lance"
 	hand = "hand_hussar"
 	hand_color = "#ff7a5a"
 	aim = "any"
 	direct = TRUE
 	schematic_weight = 6
 	schematic_power = 45
-	source = {"on "shilo" or release(DIRECTION):
+	source = {"on "lance" or release(DIRECTION):
   draw; everyone sees the line; wait(0.9)
   foreach (thing on the line): through(thing)
 // It DoEs NoT tUrN. tHeY dO. mAkE tHeM sTaY"}
@@ -740,7 +740,7 @@
 
 /singleton/cyber_script/lance/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	if (!isturf(target) || target.z != user.z || target == user.loc)
-		return "SHILO: pick a direction."
+		return "LANCE: pick a direction."
 
 /singleton/cyber_script/lance/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	return list(user.loc)

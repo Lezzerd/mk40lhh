@@ -56,7 +56,7 @@
  *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
  *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
  *   code/botnet_hands.dm  бот без Сети: через датаджек и с флешки
- *   code/botwar.dm        режимы ботнета, майнинг, война ботнетов; FITIL, GOSTINETS, PODNOZHKA
+ *   code/botwar.dm        режимы ботнета, майнинг, война ботнетов; FUSE, GOSTINETS, PODNOZHKA
  *   code/artillery.dm     тяжёлые орудия кресла: HOWITZER, STEAMROLLER, RECALL; питание кресла
  *   code/ice_brands.dm    лёд имплантов от разных фирм
  *   code/desk.dm          взлом с терминала модульного компьютера без деки: команда rsh

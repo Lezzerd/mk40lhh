@@ -4,7 +4,8 @@
 //
 //  * БОТЫ (секьюритроны, клинботы...). Клиент остаётся в аватаре, глаз -- на боте.
 //    Можно только ездить и проигрывать фразы, которые бот говорит сам
-//    (cyber_phrases()). Его ИИ на это время молчит.
+//    (cyber_phrases()). Его ИИ на это время молчит. Отпущенный стоит CYBER_BOT_DAZE,
+//    потом едет туда, откуда его увели, и берётся за прежнее.
 //  * БОРГ-ОБОЛОЧКА: каркас борга с платой B.O.R.I.S. (сборка и плата -- mods/ai).
 //    Первый взлом записывает оболочку за декой: ИИ и чужие раннеры в неё больше не
 //    войдут, а хозяин входит командой SHELL откуда угодно. Обычных боргов не трогаем.
@@ -25,6 +26,7 @@
 #define CYBER_REWIRE_TIME        (8 SECONDS)
 #define CYBER_PUPPET_COLOR       "#dc6cc0"
 #define CYBER_BOT_SPEAK_DELAY    (3 SECONDS)
+#define CYBER_BOT_DAZE           (20 SECONDS)   // столько бот стоит, когда раннер его отпустил
 
 /mob/living
 	/// раннер, который сейчас управляет этой машиной
@@ -631,6 +633,10 @@
 
 /mob/observer/cyberspace/proc/enter_bot(mob/living/bot/B)
 	device_kind = "bot"
+	if (istype(src, /mob/observer/cyberspace/ai))      // у ИИ свои приказы (ai_army.dm)
+		B.cyber_forget_home()
+	else if (!B.cyber_home && !B.cyber_lord)
+		B.cyber_home = get_turf(B)
 	B.resetTarget()
 	B.patrol_path = list()
 	B.cyber_set_mark(TRUE)
@@ -649,6 +655,10 @@
 /mob/observer/cyberspace/proc/leave_bot(mob/living/bot/B, to_body)
 	if (!QDELETED(B))
 		B.cyber_set_mark(FALSE)
+		if (B.cyber_home)
+			B.resetTarget()
+			B.patrol_path = list()
+			B.cyber_daze_until = world.time + CYBER_BOT_DAZE
 	device_kind = null
 	QDEL_NULL(ear)
 	if (client)
@@ -719,10 +729,48 @@
 		playsound(B.loc, P["sound"], 50, FALSE)
 	log_say("[ckey]/[real_name] (via web, bot [B] at [cyber_area_name(B)]): [phrases[round(number)]]", src)
 
+/mob/living/bot
+	/// где он стоял, когда его увёл раннер, и до какого времени приходит в себя
+	var/turf/cyber_home
+	var/cyber_daze_until = 0
+	var/cyber_lost = 0
+
+/mob/living/bot/proc/cyber_forget_home()
+	cyber_home = null
+	cyber_daze_until = 0
+	cyber_lost = 0
+
 /mob/living/bot/handleAI()
-	if (cyber_session)
+	if (cyber_session || cyber_daze_until > world.time)
 		return
-	return ..()
+	if (!cyber_home)
+		return ..()
+	if (cyber_daze_until)
+		cyber_daze_until = 0
+		visible_message(SPAN_NOTICE("\The [src] shudders and looks around."))
+	if (target || loc == cyber_home || z != cyber_home.z || cyber_lost >= 5)   // дома, занят делом или дороги нет
+		cyber_forget_home()
+		return ..()
+	cyber_go_home()
+
+/// Назад на свой пост: там он и возьмётся за прежнее.
+/mob/living/bot/proc/cyber_go_home()
+	if (!length(patrol_path) || patrol_path[length(patrol_path)] != cyber_home)
+		patrol_path = get_path_to(src, cyber_home, max_patrol_dist, id = botcard) || list()
+		if (!length(patrol_path))
+			cyber_lost++
+			return
+	var/turf/was = loc
+	for (var/i = 1 to 3)
+		if (QDELETED(src) || cyber_session || cyber_lord || !cyber_home || loc == cyber_home)
+			return
+		makeStep(patrol_path)
+		sleep(5)
+	if (loc == was)                              // упёрся: другой дорогой
+		patrol_path = list()
+		cyber_lost++
+	else
+		cyber_lost = 0
 
 /mob/living/bot/makeStep(list/path)
 	if (cyber_session)
@@ -1182,3 +1230,4 @@
 #undef CYBER_REWIRE_TIME
 #undef CYBER_PUPPET_COLOR
 #undef CYBER_BOT_SPEAK_DELAY
+#undef CYBER_BOT_DAZE
