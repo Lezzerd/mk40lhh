@@ -31,6 +31,8 @@
 	data["own"] = deck.base_power()
 	data["power"] = power
 	data["busy"] = deck.compiling ? deck.compiling.name : null
+	data["paused"] = deck.decoding ? TRUE : FALSE
+	var/brew = deck.brew_power()
 
 	var/list/nodes = list()
 	var/online = 0
@@ -71,7 +73,7 @@
 			"have" = have,
 			"coming" = coming,
 			"max" = S.stock_max,
-			"time" = cyber_clock(S.build_work / max(1, power) * 10),
+			"time" = cyber_clock(S.build_work / max(1, brew) * 10),
 			"full" = (have + coming >= S.stock_max)
 		))
 		if (istype(S, /singleton/cyber_script/protocol))
@@ -89,7 +91,7 @@
 	if (length(queue))
 		var/singleton/cyber_script/S = deck.brew_queue[1]
 		data["progress"] = clamp(round(deck.brew_done * 100 / S.build_work), 0, 100)
-		data["left"] = cyber_clock(max(0, S.build_work - deck.brew_done) / max(1, power) * 10)
+		data["left"] = cyber_clock(max(0, S.build_work - deck.brew_done) / max(1, brew) * 10)
 
 /datum/nano_module/program/cyber_deckware/botctl/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	switch (href_list["act"])

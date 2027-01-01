@@ -258,7 +258,7 @@
 
 /obj/item/organ/internal/augment/active/cyberdeck/compile_denial(singleton/cyber_script/S)
 	. = ..()
-	if (. && istype(S) && !compiling && raw_power() >= S.schematic_power)
+	if (. && istype(S) && !compiling && raw_power() > 0)
 		return "The botnet is busy with something else."
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/mode_beat()

@@ -130,6 +130,10 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	return base_power() + web.bot_power(src)
 
+/// Чем собирают код: пока ботнет занят схематикой, дека справляется одна.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/brew_power()
+	return compiling ? base_power() : total_power()
+
 /// Текст отказа или null.
 /obj/item/organ/internal/augment/active/cyberdeck/proc/queue_code(singleton/cyber_script/S)
 	if (!istype(S) || !S.stock_max)
@@ -164,11 +168,12 @@
 		brew_done = 0
 		return
 	addtimer(new Callback(src, PROC_REF(brew_step)), CYBER_BREW_STEP)
-	if (compiling || decoding || is_broken())      // вся мощность ушла на схематику
+	if (decoding || is_broken())                   // вся мощность ушла на расшифровку
 		return
-	brew_done += total_power() * CYBER_BREW_STEP / 10
-	wear_bots(CYBER_BREW_STEP)                     // schematics.dm
-	var/list/bots = bots()
+	brew_done += brew_power() * CYBER_BREW_STEP / 10
+	if (!compiling)
+		wear_bots(CYBER_BREW_STEP)                 // schematics.dm
+	var/list/bots = compiling ? null : bots()
 	if (length(bots) && prob(35))      // занятую машину видно
 		var/datum/cyber_bot/busy = pick(bots)
 		cyber_malfunction_fx(cyber_anchor(busy.target) || busy.target, CYBER_COLOR_NODE, FALSE)

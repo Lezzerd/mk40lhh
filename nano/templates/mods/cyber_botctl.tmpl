@@ -36,12 +36,14 @@
 
 	<h3>Build queue</h3>
 	{{if data.queue.length}}
-		{{if data.busy}}
-			<div class="item"><span class="average">PAUSED: the deck is compiling {{:data.busy}}.</span></div>
+		{{if data.paused}}
+			<div class="item"><span class="average">PAUSED: the deck is decoding.</span></div>
+		{{else data.busy}}
+			<div class="item"><span class="average">The botnet is compiling {{:data.busy}}, the deck builds alone.</span></div>
 		{{/if}}
 		<div class="item">
 			<b>{{:data.queue[0].name}}</b>: {{:data.progress}}%, {{:data.left}} left
-			{{:helper.displayBar(data.progress, 0, 100, data.busy ? 'average' : 'good')}}
+			{{:helper.displayBar(data.progress, 0, 100, data.paused || data.busy ? 'average' : 'good')}}
 		</div>
 		<div class="item">
 			{{for data.queue}}

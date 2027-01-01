@@ -11,9 +11,9 @@
 //  4. БОТНЕТ. INSTALL BOTNET <NID> на взломанную консоль (10 TFLOPS) или КПК (5). Боты
 //     живут и после выхода из Сети. Их убивают антивирус, SCRUB и поломка консоли,
 //     а внимательный техник видит их в журнале консоли.
-//  5. СОБРАТЬ. Там же, в deckware, с дискеты или прямо из кэша: CYBER_COMPILE_TIME, пока
-//     мощности хватает. Не хватает -- сборка ждёт. Итог -- файл скрипта на дискете, а без
-//     неё чип; треть ботов сгорает.
+//  5. СОБРАТЬ. Там же, в deckware, с дискеты или прямо из кэша: считает ботнет любой
+//     силы: труд = schematic_power x CYBER_COMPILE_TIME, время = труд / мощность. Ботнет
+//     погас -- сборка ждёт. Итог -- файл скрипта на дискете, а без неё чип; треть ботов сгорает.
 //
 // Скрипт попадает в находки, если у него задан schematic_weight. Каждый -- ОДИН на раунд: забрали -- больше не
 // всплывёт (taken_code, сюда же исходники с военных баз), истлел нетронутым -- вернулся в общую кучу.
@@ -30,7 +30,7 @@
 #define CYBER_BOT_CONSOLE      10            // TFLOPS с обычного процессора
 #define CYBER_BOT_CPU          5             // TFLOPS на единицу processing_power: 5 КПК, 10 консоль, 20 фотонный
 #define CYBER_CPU_WEAR         (1 MINUTE)    // работы под нагрузкой на единицу износа; отказ на 50
-#define CYBER_COMPILE_TIME     (90 SECONDS)
+#define CYBER_COMPILE_TIME     90            // секунд, если мощность ботнета равна schematic_power
 #define CYBER_COMPILE_STEP     (3 SECONDS)
 
 /singleton/cyber_script
@@ -307,10 +307,12 @@
 /datum/computer_file/data/cyber_schematic/proc/setup(singleton/cyber_script/S)
 	script_type = S.type
 	filename = "[cyber_file_name(S)]_src"
-	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.nfo()), "\n", "\[br\]")]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
+	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.nfo()), "\n", "\[br\]")]\[br\]\[br\]Work to compile: \[b\][cyber_compile_work(S)] TFLOPS*s\[/b\]."
 
-/proc/cyber_consoles_for(power)
-	return -round(-power / CYBER_BOT_CONSOLE)
+/// Сколько очков обработки просит сборка, TFLOPS x секунды.
+/proc/cyber_compile_work(singleton/cyber_script/S)
+	return S.schematic_power * CYBER_COMPILE_TIME
+
 
 /proc/cyber_loot_name(datum/L)
 	var/datum/cyber_cipher/C = L
@@ -366,7 +368,7 @@
 		var/singleton/cyber_script/S = F.get_script()
 		if (!S)
 			continue
-		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.title()]</b> source code. Processing power to compile: <b>[S.schematic_power] TFLOPS</b> (a botnet of [cyber_consoles_for(S.schematic_power)] consoles)."))
+		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.title()]</b> source code. Work to compile: <b>[cyber_compile_work(S)] TFLOPS*s</b>."))
 
 
 // ---------------------------------------------------------------------------
@@ -505,10 +507,9 @@
 // Сборка в реальном мире
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/cyberdeck
-	/// собираемый скрипт и сколько времени сборки осталось
+	/// собираемый скрипт и сколько труда осталось, TFLOPS x секунды
 	var/singleton/cyber_script/compiling
 	var/compile_left = 0
-	var/compile_time = CYBER_COMPILE_TIME
 	var/compile_stalled = FALSE
 
 /obj/item/organ/internal/augment/active/cyberdeck/Destroy()
@@ -525,18 +526,18 @@
 	if (compiling)
 		return "The deck is already compiling [compiling.name]."
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	var/have = web.bot_power(src)
-	if (have < S.schematic_power)
-		return "[S.name] needs [S.schematic_power] TFLOPS, your botnet gives [have]. Install bots on [cyber_consoles_for(S.schematic_power - have)] more console\s."
+	if (web.bot_power(src) <= 0)
+		return "Compilation runs on a botnet, and none of your machines is online."
 	return null
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/start_compile(singleton/cyber_script/S)
 	compiling = S
-	compile_left = compile_time
+	compile_left = cyber_compile_work(S)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	compile_stalled = FALSE
 	var/mob/living/carbon/human/H = wearer()
 	if (H)
-		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace;'><b>COMPILING [S.name]</b> :: [S.schematic_power] TFLOPS :: [CYBER_COMPILE_TIME / 10]s</span>")
+		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace;'><b>COMPILING [S.name]</b> :: [compile_left] TFLOPS*s :: [cyber_clock(compile_left / max(1, web.bot_power(src)) * 10)]</span>")
 		playsound(H, 'sound/machines/quiet_double_beep.ogg', 30, FALSE)
 	addtimer(new Callback(src, PROC_REF(compile_step)), CYBER_COMPILE_STEP)
 
@@ -549,16 +550,17 @@
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/mob/living/carbon/human/H = wearer()
-	if (web.bot_power(src) < compiling.schematic_power)
+	var/power = web.bot_power(src)
+	if (power <= 0)
 		if (!compile_stalled)
 			compile_stalled = TRUE
 			if (H)
-				to_chat(H, SPAN_WARNING("Compilation stalled: the botnet dropped to [web.bot_power(src)]/[compiling.schematic_power] TFLOPS."))
+				to_chat(H, SPAN_WARNING("Compilation stalled: the botnet is not computing."))
 				sound_to(H, sound('sound/machines/buzz-two.ogg', volume = 25))
 		addtimer(new Callback(src, PROC_REF(compile_step)), CYBER_COMPILE_STEP)
 		return
 	compile_stalled = FALSE
-	compile_left -= CYBER_COMPILE_STEP
+	compile_left -= power * CYBER_COMPILE_STEP / 10
 	wear_bots(CYBER_COMPILE_STEP)
 	var/list/bots = bots()
 	// нагруженные машины видно: экран рвёт, корпус трещит

@@ -73,7 +73,7 @@
 			{{for data.files}}
 				<tr>
 					<td>{{:value.name}}</td>
-					<td>{{if value.source}}{{:value.need}} TFLOPS{{/if}}</td>
+					<td>{{if value.source}}{{:value.need}} TFLOPS*s{{/if}}</td>
 					<td style="white-space: nowrap; width: 110px">
 						{{if value.cipher}}
 							{{:helper.link('Decode', 'search', {'act' : 'decode', 'file' : value.uid}, value.can ? null : 'disabled')}}
@@ -99,7 +99,7 @@
 		{{for data.cache}}
 			<tr>
 				<td>{{:value.name}}</td>
-				<td>{{if value.source}}{{:value.need}} TFLOPS{{/if}}</td>
+				<td>{{if value.source}}{{:value.need}} TFLOPS*s{{/if}}</td>
 				<td style="white-space: nowrap; width: 180px">
 					{{:helper.link('Write', 'disk', {'act' : 'write', 'cache' : value.index}, data.disk ? null : 'disabled')}}
 					{{if value.cipher}}{{:helper.link('Decode', 'search', {'act' : 'decode', 'cache' : value.index}, data.decoding ? 'disabled' : null)}}{{/if}}
@@ -114,14 +114,14 @@
 	<h3>Network: {{:data.power}} TFLOPS</h3>
 	{{if data.decoding}}
 		<div class="item">
-			Decoding <b>{{:data.decoding}}</b>: {{:data.decoded}}%.
+			Decoding <b>{{:data.decoding}}</b>: {{:data.decoded}}%, {{:data.decode_left}} left.
 			{{:helper.displayBar(data.decoded, 0, 100, 'good')}}
 		</div>
 	{{/if}}
 	{{if data.compiling}}
 		<div class="item">
-			Compiling <b>{{:data.compiling}}</b>: {{:data.progress}}%, {{:data.seconds}} s left.
-			{{if data.stalled}}<span class="bad">STALLED: {{:data.power}} / {{:data.need}} TFLOPS.</span>{{/if}}
+			Compiling <b>{{:data.compiling}}</b>: {{:data.progress}}%{{if !data.stalled}}, {{:data.left}} left{{/if}}.
+			{{if data.stalled}}<span class="bad">STALLED: the botnet is not computing.</span>{{/if}}
 			{{:helper.displayBar(data.progress, 0, 100, data.stalled ? 'bad' : 'good')}}
 		</div>
 	{{/if}}

@@ -253,13 +253,13 @@
 
 	data["compiling"] = deck.compiling ? deck.compiling.title() : null
 	if (deck.compiling)
-		data["progress"] = round(100 - deck.compile_left * 100 / deck.compile_time)
-		data["seconds"] = round(deck.compile_left / 10)
-		data["stalled"] = deck.compile_stalled
-		data["need"] = deck.compiling.schematic_power
+		data["progress"] = round(100 - deck.compile_left * 100 / cyber_compile_work(deck.compiling))
+		data["left"] = cyber_clock(max(0, deck.compile_left) / max(1, power) * 10)
+		data["stalled"] = power <= 0
 
 	data["decoding"] = deck.decoding ? deck.decoding.label() : null
 	data["decoded"] = deck.decode_progress()
+	data["decode_left"] = deck.decode_eta()
 	deck.read_ciphers()
 	var/list/cache = list()
 	for (var/i = 1 to length(deck.loot))
@@ -269,8 +269,8 @@
 			"name" = cyber_loot_name(deck.loot[i]),
 			"source" = S ? TRUE : FALSE,
 			"cipher" = istype(deck.loot[i], /datum/cyber_cipher),
-			"need" = S ? S.schematic_power : 0,
-			"can" = S && !deck.compiling && power >= S.schematic_power
+			"need" = S ? cyber_compile_work(S) : 0,
+			"can" = S && !deck.compiling && power > 0
 		))
 	data["cache"] = cache
 	data["cache_max"] = deck.loot_max
@@ -290,7 +290,7 @@
 				if (!S && C.cipher)
 					files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "cipher" = TRUE, "need" = 0, "can" = !deck.decoding))
 					continue
-				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? S.schematic_power : 0, "can" = S && !deck.compiling && power >= S.schematic_power))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? cyber_compile_work(S) : 0, "can" = S && !deck.compiling && power > 0))
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (!deck.sealed && deck.code[S] < S.stock_max) : (has_bay && !deck.has_version(S)))))

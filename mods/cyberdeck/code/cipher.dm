@@ -2,11 +2,10 @@
 // НЕИЗВЕСТНЫЙ КОД. Всё, что подобрано в Сети исходником (обрывки, код из военных
 // хранилищ, лёд), -- шифровка: ни имени, ни вида, ни нужной мощности. Читает её только
 // программа deckware (deckware.dm): Decode, труд CYBER_CIPHER_WORK на мощность деки и ботнета,
-// но не быстрее CYBER_CIPHER_MIN. Кабель нужен, чтобы начать. Потом это обычная схематика.
+// без потолка скорости. Кабель нужен, чтобы начать. Потом это обычная схематика.
 //  Шифровка одна на находку: все копии файла прочтутся разом.
 // ---------------------------------------------------------------------------
-#define CYBER_CIPHER_WORK   240               // TFLOPS x секунды: две минуты голой деке
-#define CYBER_CIPHER_MIN    15                // секунд
+#define CYBER_CIPHER_WORK   1200              // TFLOPS x секунды: десять минут голой деке, минута на двух консолях
 #define CYBER_CIPHER_STEP   (3 SECONDS)
 
 /datum/cyber_cipher
@@ -89,7 +88,7 @@
 		decoding = null
 		return
 	if (!decoding.known)
-		decode_done += min(total_power() * CYBER_CIPHER_STEP / 10, CYBER_CIPHER_WORK * (CYBER_CIPHER_STEP / 10) / CYBER_CIPHER_MIN)
+		decode_done += total_power() * CYBER_CIPHER_STEP / 10
 		wear_bots(CYBER_CIPHER_STEP)
 		if (decode_done < CYBER_CIPHER_WORK)
 			addtimer(new Callback(src, PROC_REF(decode_step)), CYBER_CIPHER_STEP)
@@ -114,6 +113,8 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/decode_progress()
 	return decoding ? clamp(round(100 * decode_done / CYBER_CIPHER_WORK), 0, 100) : 0
 
+/obj/item/organ/internal/augment/active/cyberdeck/proc/decode_eta()
+	return cyber_clock(max(0, CYBER_CIPHER_WORK - decode_done) / max(1, total_power()) * 10)
+
 #undef CYBER_CIPHER_WORK
-#undef CYBER_CIPHER_MIN
 #undef CYBER_CIPHER_STEP
