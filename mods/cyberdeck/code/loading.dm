@@ -1,32 +1,30 @@
 // ---------------------------------------------------------------------------
-// ВХОД В СЕТЬ И ВЫХОД ИЗ НЕЁ. Картинка перед глазами разъезжается: срывается полосами, двоится, течёт, от предметов
-// остаются контуры, потом она ломается на косые пласты, и в щелях видно то, что под ней. Пласты уезжают, а новая
-// картинка дрожит теми же помехами и встаёт на место. При КАЖДОМ переходе, без сцен и текста.
-//   Вход: рвётся мир, под ним Сеть. Выход: рвётся Сеть, под ней настоящий мир. Это один эффект, /datum/cyber_psy:
-//   разница только в снимке, который он рвёт, и в скорости. Выброшенному рвёт быстрее и красным.
-//   Как сделано. Снимок (по объекту на тайл) лежит на своей плоскости, на экран её выводят три копии: красная, зелёная
-//   и синяя, поэтому картинка двоится цветом. Всё остальное -- карты смещения (icons/cyber_psy.dmi: красный -- сдвиг
-//   по x, зелёный -- по y, 128 -- на месте); сила каждой идёт по своей раскадровке.
-//   Пласты рисуются на отдельную карту: цвет пласта -- куда он уехал, пусто -- дыра, и сквозь неё видна живая сцена.
-//   Вся анимация -- у клиента: сервер задаёт её один раз. Раскадровка размечена от 0 до 42, в настоящее время её
+// ВХОД В СЕТЬ И ВЫХОД ИЗ НЕЁ: оцифровка сознания. Картинка перед глазами плывёт и выцветает, рвётся по извилинам,
+// у трещин грубеет в клетки, клетки становятся символами, а из символов собирается новая. При КАЖДОМ переходе.
+//   Вход: рассыпается мир, под ним Сеть. Выход: рассыпается Сеть, под ней настоящий мир. Это один эффект,
+//   /datum/cyber_psy: разница только в снимке и в скорости. У выброшенного он быстрее и тускло-красный.
+//   Без вспышек, негатива и скачков: это одно непрерывное движение. Так и держать, мигание опасно для людей.
+//   Как сделано. Движение посчитано заранее: 32 кадра карт в icons/cyber_psy.dmi.
+//     flow_N -- карта смещения (красный -- сдвиг по x, зелёный -- по y, 128 -- на месте), одна и для снимка, и для
+//               живой сцены под ним: новая картинка собирается из тех же клеток;
+//     old_N  -- где ещё видна старая картинка;  sym_N -- где символы;  остальное -- дыра, сквозь неё живая сцена.
+//   Символы (cyber_psy_glyphs.dmi) -- это маска: красит их сам снимок, поэтому в них ещё угадывается комната.
+//   Вся анимация -- у клиента, сервер задаёт её один раз. Раскадровка размечена от 0 до 36, в настоящее время её
 //   переводит at(): skip -- сколько пропустить с начала, pace -- во сколько раз быстрее.
 //   У ИИ и энграммы глаз нет, им -- короткий переход со шторками.
 // ---------------------------------------------------------------------------
-#define CYBER_PSY_ICON       'mods/cyberdeck/icons/cyber_psy.dmi'    // 304x240: swirl, melt, glitch (8 кадров)
+#define CYBER_PSY_ICON       'mods/cyberdeck/icons/cyber_psy.dmi'           // 304x240, полразмера экрана 19x15
+#define CYBER_PSY_GLYPHS     'mods/cyberdeck/icons/cyber_psy_glyphs.dmi'    // 608x480, клетка символа 8x8
 #define CYBER_PSY_W          304
 #define CYBER_PSY_H          240
-#define CYBER_PSY_CRACK      20      // картинка ломается
-#define CYBER_PSY_BURST      34      // пласты разлетаются
-#define CYBER_PSY_END        42
-#define CYBER_PSY_SETTLED    52      // новая картинка успокоилась
-#define CYBER_PSY_IN         0.76    // вход: 3,2 с
-#define CYBER_PSY_OUT        0.60    // выход: 2 с
-#define CYBER_PSY_OUT_HARD   0.48    // выбросило: 1,6 с
-#define CYBER_PSY_OUT_SKIP   8       // на выходе раскачиваться некогда
+#define CYBER_PSY_FRAMES     32
+#define CYBER_PSY_REACH      160     // сдвиг при полном красном или зелёном, в пикселях
+#define CYBER_PSY_END        36
+#define CYBER_PSY_IN         0.90    // вход: 3,2 с
+#define CYBER_PSY_OUT        0.66    // выход: 2,2 с
+#define CYBER_PSY_OUT_HARD   0.50    // выбросило: 1,7 с
+#define CYBER_PSY_OUT_SKIP   3       // на выходе раскачиваться некогда
 #define CYBER_LOAD_QUICK     10
-#define CYBER_SLAB_REACH     320     // на сколько пикселей пласт умеет увезти картинку
-#define CYBER_SLAB_TILT      18.8
-#define CYBER_SLAB_WIDTH     58
 
 /// Статический шум: 4 кадра случайных серых точек, тайлится на весь экран.
 /proc/cyber_static_icon()
@@ -45,46 +43,56 @@
 
 
 // ---------------------------------------------------------------------------
-// Плоскости. На экран попадает только последняя, остальные -- заготовки для неё
+// Плоскости. На экран попадают старая картинка, подложка символов и сами символы, остальные -- заготовки для них
 // ---------------------------------------------------------------------------
+/// Снимок, уже сдвинутый картой.
 /atom/movable/renderer/cyber_psy
-	name = "Cyberspace Entry World"
+	name = "Cyberspace Entry Sight"
 	group = RENDER_GROUP_NONE
 	plane = CYBER_PLANE_PSY
 	render_target_name = "*cyber_psy"
 	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	renderer_flags = RENDERER_FLAG_OPTIONAL
 
-/atom/movable/renderer/cyber_psy/swirl
-	name = "Cyberspace Entry Swirl"
+/atom/movable/renderer/cyber_psy/flow
+	name = "Cyberspace Entry Flow"
 	plane = CYBER_PLANE_PSY + 1
-	render_target_name = "*cyber_psy_swirl"
+	render_target_name = "*cyber_psy_flow"
 
-/atom/movable/renderer/cyber_psy/melt
-	name = "Cyberspace Entry Melt"
+/atom/movable/renderer/cyber_psy/mask
+	name = "Cyberspace Entry Mask"
 	plane = CYBER_PLANE_PSY + 2
-	render_target_name = "*cyber_psy_melt"
+	render_target_name = "*cyber_psy_mask"
 
-/atom/movable/renderer/cyber_psy/glitch
-	name = "Cyberspace Entry Glitch"
+/// Тот же снимок, но красный, зелёный и синий чуть разошлись.
+/atom/movable/renderer/cyber_psy/split
+	name = "Cyberspace Entry Split"
 	plane = CYBER_PLANE_PSY + 3
-	render_target_name = "*cyber_psy_glitch"
+	render_target_name = "*cyber_psy_split"
 
-/atom/movable/renderer/cyber_psy/slabs
-	name = "Cyberspace Entry Slabs"
+/atom/movable/renderer/cyber_psy/glyphs
+	name = "Cyberspace Entry Glyphs"
 	plane = CYBER_PLANE_PSY + 4
-	render_target_name = "*cyber_psy_slabs"
+	render_target_name = "*cyber_psy_glyphs"
 
-/atom/movable/renderer/cyber_psy/edges
-	name = "Cyberspace Entry Edges"
+/atom/movable/renderer/cyber_psy/fading
+	name = "Cyberspace Entry Fading Sight"
+	group = RENDER_GROUP_SCREEN
 	plane = CYBER_PLANE_PSY + 5
-	render_target_name = "*cyber_psy_edges"
+	render_target_name = "*cyber_psy_fading"
 
-/atom/movable/renderer/cyber_psy/out
-	name = "Cyberspace Entry"
+/// Тёмная подложка символов; она же -- маска, по которой их вырезают.
+/atom/movable/renderer/cyber_psy/cells
+	name = "Cyberspace Entry Cells"
 	group = RENDER_GROUP_SCREEN
 	plane = CYBER_PLANE_PSY + 6
-	render_target_name = TRUE
+	render_target_name = "*cyber_psy_cells"
+
+/atom/movable/renderer/cyber_psy/symbols
+	name = "Cyberspace Entry Symbols"
+	group = RENDER_GROUP_SCREEN
+	plane = CYBER_PLANE_PSY + 7
+	render_target_name = "*cyber_psy_symbols"
 
 /// Копия готовой плоскости: встаёт так же, как её собственный вывод на экран.
 /obj/screen/cyber_psy_copy
@@ -181,11 +189,14 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 	var/list/fx = list()
 	var/skip = 0
 	var/pace = 1
-	/// выбросило: быстрее и красным
+	/// выбросило: быстрее и тускло-красным
 	var/hard = FALSE
-	/// рвётся Сеть (выход), а не мир (вход)
+	/// рассыпается Сеть (выход), а не мир (вход)
 	var/leaving_web = FALSE
-	var/torn = FALSE
+	/// во сколько раз карты растянуты до экрана этого клиента
+	var/stretch_x = 2
+	var/stretch_y = 2
+	var/reach = CYBER_PSY_REACH
 
 /datum/cyber_psy/New(mob/M, list/sight, leaving_web, hard)
 	..()
@@ -199,29 +210,36 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 	if (old)
 		qdel(old)
 	GLOB.cyber_psy_running[key] = src
+	var/list/vs = cyber_view_size(M.client)
+	stretch_x = vs[1] * 32 / CYBER_PSY_W
+	stretch_y = vs[2] * 32 / CYBER_PSY_H
+	reach = CYBER_PSY_REACH * stretch_x / 2
 	for (var/path in typesof(/atom/movable/renderer/cyber_psy))
 		M.AddRenderer(path)
 	lay_sight(sight)
-	lay_maps()
-	lay_slabs()
+	lay_map("flow", CYBER_PLANE_PSY + 1)
+	lay_map("old", CYBER_PLANE_PSY + 2)
+	var/obj/screen/cyber_fx/cells = lay_map("sym", CYBER_PLANE_PSY + 6)
+	cells.solid(0.008, 0.014, 0.018)
+	lay_glyphs()
 	set_filters()
 	set_output()
-	shake_scene()
-	for (var/t in list(4, 11, CYBER_PSY_CRACK, 28, CYBER_PSY_BURST))
-		if (t >= skip)
-			addtimer(new Callback(src, PROC_REF(hit), t), at(t))
-	addtimer(new Callback(src, PROC_REF(tear_off)), at(CYBER_PSY_END))
-	QDEL_IN(src, at(CYBER_PSY_SETTLED))
+	for (var/t in list(3, 12, 20, 29))
+		addtimer(new Callback(src, PROC_REF(hit), t), at(t))
+	QDEL_IN(src, at(CYBER_PSY_END))
 
 /datum/cyber_psy/Destroy()
 	if (GLOB.cyber_psy_running[key] == src)
 		GLOB.cyber_psy_running -= key
-	drop(fx)
+	for (var/obj/screen/S in fx)
+		if (watcher?.client)
+			watcher.client.screen -= S
+		qdel(S)
+	fx.Cut()
 	if (watcher?.client && length(watcher.path_renderer_map))
 		var/atom/movable/renderer/scene = watcher.GetRenderer(/atom/movable/renderer/scene_group)
 		if (scene)
-			scene.filters -= "cyber_psy_swirl"
-			scene.filters -= "cyber_psy_glitch"
+			scene.filters -= "cyber_psy_flow"
 		for (var/path in typesof(/atom/movable/renderer/cyber_psy))
 			watcher.RemoveRenderer(path)
 	watcher = null
@@ -236,27 +254,7 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 	F.layer = layer
 	fx += F
 	watcher.client.screen += F
-
-/datum/cyber_psy/proc/drop(list/what)
-	for (var/obj/screen/S in what.Copy())
-		if (watcher?.client)
-			watcher.client.screen -= S
-		fx -= S
-		qdel(S)
-
-/// Обломки больше не нужны, но карты помех ещё держат дрожь новой картинки.
-/datum/cyber_psy/proc/tear_off()
-	if (QDELETED(src) || !watcher?.client)
-		return
-	torn = TRUE
-	var/list/rest = list()
-	for (var/obj/screen/S in fx)
-		if (S.plane != CYBER_PLANE_PSY + 1 && S.plane != CYBER_PLANE_PSY + 3)
-			rest += S
-	drop(rest)
-	for (var/path in typesof(/atom/movable/renderer/cyber_psy))
-		if (path != /atom/movable/renderer/cyber_psy/swirl && path != /atom/movable/renderer/cyber_psy/glitch)
-			watcher.RemoveRenderer(path)
+	return F
 
 /datum/cyber_psy/proc/lay_sight(list/sight)
 	var/obj/screen/cyber_fx/back = new
@@ -275,203 +273,103 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 			F.color = tile[5]
 		add(F, CYBER_PLANE_PSY, tile[4])
 
-/datum/cyber_psy/proc/lay_maps()
-	var/list/vs = cyber_view_size(watcher.client)
-	var/list/planes = list("swirl" = CYBER_PLANE_PSY + 1, "melt" = CYBER_PLANE_PSY + 2, "glitch" = CYBER_PLANE_PSY + 3)
-	for (var/state in planes)
-		var/obj/screen/cyber_fx/F = new
-		F.icon = CYBER_PSY_ICON
-		F.icon_state = state
-		if (state == "swirl")
-			F.appearance_flags = NO_CLIENT_COLOR          // плавная карта: без зубцов
-		cyber_center(F, CYBER_PSY_W, CYBER_PSY_H)
-		F.transform = matrix(vs[1] * 32 / CYBER_PSY_W * 1.04, 0, 0, 0, vs[2] * 32 / CYBER_PSY_H * 1.04, 0)
-		add(F, planes[state], 1)
+/// Одна из трёх карт: 32 кадра подряд, все три идут в ногу.
+/datum/cyber_psy/proc/lay_map(state, plane)
+	var/obj/screen/cyber_fx/F = new
+	F.icon = CYBER_PSY_ICON
+	cyber_center(F, CYBER_PSY_W, CYBER_PSY_H)
+	F.transform = matrix(stretch_x, 0, 0, 0, stretch_y, 0)
+	var/step = CYBER_PSY_END / CYBER_PSY_FRAMES
+	var/first = min(round(skip / step), CYBER_PSY_FRAMES - 1)
+	F.icon_state = "[state]_[first]"
+	animate(F, time = at((first + 1) * step))
+	for (var/n = first + 1 to CYBER_PSY_FRAMES - 1)
+		animate(icon_state = "[state]_[n]", time = step * pace)
+	return add(F, plane, 1)
 
-/// Где пласт и какого он цвета, когда уехал на dx, dy от своего места (sx, sy).
-/datum/cyber_psy/proc/slab_matrix(sx, sy, length, width)
-	var/matrix/M = matrix(length / 32, 0, 0, 0, width / 32, 0)
-	M.Turn(-CYBER_SLAB_TILT)
-	M.Translate(sx, sy)
-	return M
-
-/datum/cyber_psy/proc/slab_color(dx, dy)
-	return list(0, 0, 0, 0, 0, 0, 0, 0, 0,
-		128 / 255 + clamp(-dx / CYBER_SLAB_REACH, -1, 1) * 127 / 255,
-		128 / 255 + clamp(dy / CYBER_SLAB_REACH, -1, 1) * 127 / 255,
-		128 / 255)
-
-/datum/cyber_psy/proc/lay_slabs()
-	var/list/vs = cyber_view_size(watcher.client)
-	var/w = vs[1] * 32
-	var/h = vs[2] * 32
-	// пока картинка цела, карту закрывает один ровный лист
-	var/obj/screen/cyber_fx/whole = new
-	whole.color = slab_color(0, 0)
-	whole.transform = matrix(w / 16, 0, 0, 0, h / 16, 0)
-	animate(whole, time = at(CYBER_PSY_CRACK))
-	animate(alpha = 0, time = 0)
-	add(whole, CYBER_PLANE_PSY + 4, 2)
-	var/ax = cos(CYBER_SLAB_TILT)
-	var/ay = sin(CYBER_SLAB_TILT)
-	var/count = ceil((w * ay + h * ax) / 2 / CYBER_SLAB_WIDTH) + 1
-	// насколько разъехались: срыв, пауза, срыв -- и разлёт
-	var/list/steps = list(list(20, 0.07), list(26, 0.10), list(27, 0.18), list(33, 0.26), list(35, 0.45), list(41, 3.2))
-	var/edge = -count * CYBER_SLAB_WIDTH
-	for (var/k = -count to count - 1)
-		var/next = (k + 1) * CYBER_SLAB_WIDTH + rand(-20, 20)
-		var/mid = (edge + next) / 2
-		var/width = next - edge
-		edge = next
-		var/sx = -ay * mid
-		var/sy = ax * mid
-		var/speed = (k % 2 ? -1 : 1) * (0.45 + rand())
-		var/obj/screen/cyber_fx/F = new
-		F.transform = slab_matrix(sx, sy, w * 1.2, width)
-		F.color = slab_color(0, 0)
-		var/was = CYBER_PSY_CRACK - 1
-		animate(F, time = at(was))
-		for (var/list/step in steps)
-			var/s = step[2]
-			var/along = speed * s * 330
-			var/apart = k * s * (34 + min(s, 1) * 60)
-			var/dx = ax * along - ay * apart
-			var/dy = ay * along + ax * apart
-			animate(transform = slab_matrix(sx + dx, sy + dy, w * 1.2, width), color = slab_color(dx, dy), time = at(step[1]) - at(was), easing = s > 1 ? (QUAD_EASING | EASE_IN) : LINEAR_EASING)
-			was = step[1]
-		add(F, CYBER_PLANE_PSY + 4, 1)
-
-/// Раскадровка силы одного фильтра: list(list(момент, сила), ...).
-/datum/cyber_psy/proc/play(flt, list/keys)
-	if (!flt)
-		return
-	var/start = 1
-	while (start < length(keys) && at(keys[start + 1][1]) <= 0)        // пропущенное начало
-		start++
-	var/was = at(keys[start][1])
-	animate(flt, size = keys[start][2], time = was, flags = ANIMATION_PARALLEL)     // у объекта несколько таких фильтров
-	for (var/i = start + 1 to length(keys))
-		var/now = at(keys[i][1])
-		animate(size = keys[i][2], time = now - was)
-		was = now
+/datum/cyber_psy/proc/lay_glyphs()
+	var/obj/screen/cyber_fx/F = new
+	F.icon = CYBER_PSY_GLYPHS
+	F.icon_state = "glyphs"
+	cyber_center(F, CYBER_PSY_W * 2, CYBER_PSY_H * 2)
+	F.transform = matrix(stretch_x / 2, 0, 0, 0, stretch_y / 2, 0)
+	add(F, CYBER_PLANE_PSY + 4, 1)
 
 /datum/cyber_psy/proc/set_filters()
 	var/atom/movable/renderer/R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy)
-	if (!R)
-		return
-	if (leaving_web)
-		R.filters += filter(type = "bloom", size = 2, offset = 1, alpha = 110)     // Сеть светится, снимок тоже должен
-	R.filters += filter(name = "swirl", type = "displace", render_source = "*cyber_psy_swirl", size = 1)
-	R.filters += filter(name = "melt", type = "displace", render_source = "*cyber_psy_melt", size = 1)
-	R.filters += filter(name = "glitch", type = "displace", render_source = "*cyber_psy_glitch", size = 1)
-	R.filters += filter(name = "slabs", type = "displace", render_source = "*cyber_psy_slabs", size = CYBER_SLAB_REACH)
-	R.filters += filter(name = "holes", type = "alpha", render_source = "*cyber_psy_slabs")
-	play(R.filters["swirl"], list(list(4, 0), list(12, 12), list(20, 34), list(28, 62), list(34, 85), list(42, 110)))
-	play(R.filters["melt"], list(list(14, 0), list(24, 90), list(34, 230), list(42, 250)))
-	play(R.filters["glitch"], list(list(3, 0), list(3.5, 75), list(5, 0), list(10, 0), list(10.5, 65), list(12, 5), list(19, 14), list(20, 140), list(22, 22), list(27, 30), list(28, 120), list(30, 40), list(34, 150), list(42, 70)))
+	if (R)
+		if (leaving_web)
+			R.filters += filter(type = "bloom", size = 2, offset = 1, alpha = 110)     // Сеть светится, снимок тоже должен
+		R.filters += filter(name = "flow", type = "displace", render_source = "*cyber_psy_flow", size = 0)
+		animate(R.filters["flow"], size = reach, time = at(skip + 5), easing = SINE_EASING)
+	R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy/fading)
+	if (R)
+		R.filters += filter(type = "alpha", render_source = "*cyber_psy_mask")
+	R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy/glyphs)
+	if (R)
+		R.filters += filter(type = "alpha", render_source = "*cyber_psy_cells")
+	R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy/symbols)
+	if (R)
+		R.filters += filter(type = "alpha", render_source = "*cyber_psy_glyphs")
+	// живая сцена под снимком собирается из тех же клеток
+	R = watcher.GetRenderer(/atom/movable/renderer/scene_group)
+	if (R)
+		R.filters += filter(name = "cyber_psy_flow", type = "displace", render_source = "*cyber_psy_flow", size = reach)
 
-/// Красный, зелёный и синий разъезжаются каждый в свою сторону; контуры ложатся поверх.
-/datum/cyber_psy/proc/set_output()
+/// Матрица цвета: сколько осталось от своих красок, остальное -- пепел нужного оттенка.
+/datum/cyber_psy/proc/ash(keep, gain = 1, lift = 0)
+	var/list/tint = hard ? list(1.1, 0.72, 0.68) : list(0.8, 1, 0.97)
+	var/list/weight = list(0.3, 0.59, 0.11)
+	. = list()
+	for (var/from = 1 to 3)
+		for (var/to_color = 1 to 3)
+			. += weight[from] * tint[to_color] * gain * (1 - keep) + (from == to_color ? keep : 0)
+	for (var/to_color = 1 to 3)
+		. += lift * tint[to_color]
+
+/datum/cyber_psy/proc/copy_of(source, plane, layer)
 	var/atom/movable/renderer/R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy)
-	if (!R)
-		return
-	var/plane = CYBER_PLANE_PSY + 6
-	// зелёная копия первой: она же даёт непрозрачность, пустоты в ней -- окна в то, что под картинкой
-	var/rest = hard ? 0.55 : 1                                // выброшенному остаётся красное
-	var/list/tints = list(
-		list(0, 0, 0, 0, rest, 0, 0, 0, 0, 0, 0, 0),
-		list(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-		list(0, 0, 0, 0, 0, 0, 0, 0, rest, 0, 0, 0))
-	var/list/side = list(0, 1, -0.8)
-	// момент, насколько разошлись глаза, сколько осталось от самой картинки
-	var/list/keys = list(list(3, 0, 1), list(3.5, 12, 1), list(5, 0, 1), list(12, 9, 1), list(20, 38, 1), list(28, 84, 0.7), list(34, 125, 0.45), list(42, 210, 0.3))
-	for (var/i = 1 to 3)
-		var/obj/screen/cyber_psy_copy/F = new
+	var/obj/screen/cyber_psy_copy/F = new
+	if (R)
 		F.screen_loc = R.screen_loc
-		F.render_source = "*cyber_psy"
+	F.render_source = source
+	return add(F, plane, layer)
+
+/datum/cyber_psy/proc/set_output()
+	// красный, зелёный и синий чуть расходятся и сходятся обратно
+	var/list/tints = list(
+		list(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0),
+		list(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+		list(0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0))
+	var/list/side = list(0, 5, -5)
+	for (var/i = 1 to 3)
+		var/obj/screen/F = copy_of("*cyber_psy", CYBER_PLANE_PSY + 3, i)
 		F.blend_mode = i == 1 ? BLEND_OVERLAY : BLEND_ADD
 		F.color = tints[i]
-		var/was = -1
-		for (var/list/key in keys)
-			var/now = at(key[1])
-			if (now <= 0)
-				continue
-			var/off = key[2] * side[i]
-			var/list/tint = tints[i]
-			tint = tint.Copy()
-			for (var/n = 1 to length(tint))
-				tint[n] *= key[3]
-			if (was < 0)
-				animate(F, transform = matrix(1, 0, off, 0, 1, off * 0.2), color = tint, time = now)     // pixel_x у копии плоскости не действует
-			else
-				animate(transform = matrix(1, 0, off, 0, 1, off * 0.2), color = tint, time = now - was, easing = SINE_EASING)
-			was = now
-		add(F, plane, i)
-	// контур: картинка минус она же со сдвигом на два пикселя
-	for (var/i = 1 to 2)
-		var/obj/screen/cyber_psy_copy/E = new
-		E.screen_loc = R.screen_loc
-		E.render_source = "*cyber_psy"
-		if (i == 2)
-			E.blend_mode = BLEND_SUBTRACT
-			E.transform = matrix(1, 0, 2, 0, 1, -2)
-		add(E, CYBER_PLANE_PSY + 5, i)
-	var/list/hot = list(1.6, 0.2, 0.5, 2.9, 0.4, 0.9, 0.7, 0.1, 0.2, 0, 0, 0)
-	var/list/cold = hard ? hot : list(0.2, 1.4, 1.6, 0.3, 2.6, 2.9, 0.1, 0.6, 0.7, 0, 0, 0)
-	var/obj/screen/cyber_psy_copy/L = new
-	L.screen_loc = R.screen_loc
-	L.render_source = "*cyber_psy_edges"
-	L.blend_mode = BLEND_ADD
-	L.color = cold
-	L.alpha = 0
-	animate(L, time = at(CYBER_PSY_CRACK))
-	animate(alpha = 90, time = 4 * pace)
-	animate(alpha = 150, color = hot, time = 4 * pace)
-	animate(alpha = 200, color = cold, time = 3 * pace)
-	animate(alpha = 255, color = hot, time = 3 * pace)
-	animate(color = cold, time = 4 * pace)
-	add(L, plane, 4)
-	// удар: негатив на миг; последние пласты гаснут
-	var/atom/movable/renderer/O = watcher.GetRenderer(/atom/movable/renderer/cyber_psy/out)
-	if (!O?.relay)
-		return
-	var/list/plain = list(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-	var/list/negative = list(-1, 0, 0, 0, -1, 0, 0, 0, -1, 1, 1, 1)
-	O.relay.color = plain
-	animate(O.relay, time = at(CYBER_PSY_CRACK))
-	animate(color = negative, time = 0)
-	animate(time = 1)
-	animate(color = plain, time = 0)
-	animate(time = at(CYBER_PSY_BURST) - at(CYBER_PSY_CRACK) - 1)
-	animate(color = negative, time = 0)
-	animate(time = 1)
-	animate(color = plain, time = 0)
-	animate(time = max(0, at(CYBER_PSY_END) - at(CYBER_PSY_BURST) - 3))
-	animate(alpha = 0, time = 2)
-
-/// Под обломками всё собрано из тех же помех и успокаивается, когда они разлетелись.
-/datum/cyber_psy/proc/shake_scene()
-	var/atom/movable/renderer/scene = watcher.GetRenderer(/atom/movable/renderer/scene_group)
-	if (!scene)
-		return
-	scene.filters += filter(name = "cyber_psy_swirl", type = "displace", render_source = "*cyber_psy_swirl", size = 110)
-	scene.filters += filter(name = "cyber_psy_glitch", type = "displace", render_source = "*cyber_psy_glitch", size = 90)
-	play(scene.filters["cyber_psy_swirl"], list(list(CYBER_PSY_BURST, 110), list(48, 0)))
-	play(scene.filters["cyber_psy_glitch"], list(list(CYBER_PSY_BURST, 90), list(42, 45), list(45, 4), list(47, 22), list(50, 0)))
+		if (!side[i])
+			continue
+		animate(F, transform = matrix(1, 0, side[i], 0, 1, side[i] * 0.2), time = at(20), easing = SINE_EASING)     // pixel_x у копии плоскости не действует
+		animate(time = at(26) - at(20))
+		animate(transform = matrix(), time = at(CYBER_PSY_END) - at(26), easing = SINE_EASING)
+	// старая картинка выцветает
+	var/obj/screen/fading = copy_of("*cyber_psy_split", CYBER_PLANE_PSY + 5, 1)
+	fading.color = list(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+	animate(fading, color = ash(0.2), time = at(20), easing = SINE_EASING)
+	// символы ярче того, из чего сделаны: от клетки остаются одни штрихи
+	var/obj/screen/symbols = copy_of("*cyber_psy_split", CYBER_PLANE_PSY + 7, 1)
+	symbols.color = ash(0, 1.9, 0.08)
 
 /datum/cyber_psy/proc/hit(t)
 	if (QDELETED(src) || !watcher?.client)
 		return
 	switch (t)
-		if (CYBER_PSY_CRACK)
-			sound_to(watcher, sound('sound/effects/Glassbr1.ogg', volume = 30, frequency = 0.5))
-			sound_to(watcher, sound('sound/effects/EMPulse.ogg', volume = 30, frequency = 0.5))
-		if (CYBER_PSY_BURST)
-			sound_to(watcher, sound('sound/effects/Glassbr3.ogg', volume = 40, frequency = 0.6))
+		if (3)
+			sound_to(watcher, sound('sound/effects/EMPulse.ogg', volume = 25, frequency = 0.4))
+		if (29)
 			if (!leaving_web)
-				sound_to(watcher, sound('sound/effects/phasein.ogg', volume = 40, frequency = 0.6))
+				sound_to(watcher, sound('sound/effects/phasein.ogg', volume = 35, frequency = 0.6))
 		else
-			sound_to(watcher, sound('sound/effects/sparks1.ogg', volume = 18, frequency = 0.5))
+			sound_to(watcher, sound('sound/effects/sparks1.ogg', volume = 14, frequency = 0.4))
 
 
 // ---------------------------------------------------------------------------
@@ -543,17 +441,14 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 	new /datum/cyber_psy(M, sight, TRUE, hard)
 
 #undef CYBER_PSY_ICON
+#undef CYBER_PSY_GLYPHS
 #undef CYBER_PSY_W
 #undef CYBER_PSY_H
-#undef CYBER_PSY_CRACK
-#undef CYBER_PSY_BURST
+#undef CYBER_PSY_FRAMES
+#undef CYBER_PSY_REACH
 #undef CYBER_PSY_END
-#undef CYBER_PSY_SETTLED
 #undef CYBER_PSY_IN
 #undef CYBER_PSY_OUT
 #undef CYBER_PSY_OUT_HARD
 #undef CYBER_PSY_OUT_SKIP
 #undef CYBER_LOAD_QUICK
-#undef CYBER_SLAB_REACH
-#undef CYBER_SLAB_TILT
-#undef CYBER_SLAB_WIDTH
