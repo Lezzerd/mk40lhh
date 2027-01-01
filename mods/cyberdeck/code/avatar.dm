@@ -148,7 +148,7 @@
 	if (!deck || !H.ckey)
 		return FALSE
 	// APC висит в стене (= лёд), поэтому точка входа -- ближайший проходимый тайл
-	entry_turf = web.nearest_enterable(get_turf(A))
+	entry_turf = web.entry_for(A)
 	if (!entry_turf)
 		to_chat(H, SPAN_WARNING("The handshake fails: there is nowhere to anchor an entry point."))
 		return FALSE
