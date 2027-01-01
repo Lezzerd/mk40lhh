@@ -284,7 +284,7 @@
 /mob/observer/cyberspace/proc/setup_view()
 	if (!client)
 		return
-	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
+	set_sight(CYBER_SIGHT)
 	see_invisible = SEE_INVISIBLE_OBSERVER
 	add_web_renderers()
 
@@ -360,10 +360,11 @@
 		I.layer = layer_val
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		center_on(I, at)
+		pin(I, at)
 		store[key] = I
 		client.images += I
-	else if (I.loc != at)
-		I.loc = at                     // носитель сменился (КПК переложили)
+	else
+		pin(I, at)                     // носитель сменился (КПК переложили)
 	if (I.icon_state != state)
 		I.icon_state = state
 	if (I.color != col)
@@ -384,14 +385,15 @@
 		I.appearance_flags = PIXEL_SCALE
 		shown_labels[key] = I
 		label_text -= key
+		pin(I, at)
 		client.images += I
 		// подпись "проявляется" и потом слегка парит, как голограмма
 		I.alpha = 0
 		animate(I, alpha = alpha_val, time = 4)
 		animate(I, pixel_y = 2, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 		animate(pixel_y = -1, time = 14, easing = SINE_EASING)
-	else if (I.loc != at)
-		I.loc = at
+	else
+		pin(I, at)
 	if (label_text[key] != text)
 		label_text[key] = text
 		cyber_draw_text(I, text, 12)
@@ -1075,7 +1077,7 @@
 	process_job()
 	check_device_session()
 	if (!web_suspended)
-		set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
+		set_sight(CYBER_SIGHT)
 		tick_view()
 		if (world.time >= next_pulse)
 			next_pulse = world.time + CYBER_PULSE_PERIOD

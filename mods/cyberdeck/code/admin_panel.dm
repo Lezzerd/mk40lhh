@@ -313,7 +313,7 @@
 /mob/observer/cyberspace/watcher/tick()
 	if (leaving || QDELETED(src))
 		return
-	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
+	set_sight(CYBER_SIGHT)
 	refresh_view()
 	refresh_style()
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)

@@ -443,6 +443,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	AddRenderer(/atom/movable/renderer/cyber_void)
 	AddRenderer(/atom/movable/renderer/cyber_web)
 	AddRenderer(/atom/movable/renderer/cyber_text)
+	show_ship(FALSE)                // web_render.dm
 #if CYBER_CHROMA
 	var/atom/movable/renderer/R = GetRenderer(/atom/movable/renderer/cyber_web)
 	if (R)
@@ -455,6 +456,7 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 /mob/observer/cyberspace/proc/remove_web_renderers()
 	remove_lens()
+	show_ship(TRUE)
 	RemoveRenderer(/atom/movable/renderer/cyber_text)
 	RemoveRenderer(/atom/movable/renderer/cyber_web)
 	RemoveRenderer(/atom/movable/renderer/cyber_void)

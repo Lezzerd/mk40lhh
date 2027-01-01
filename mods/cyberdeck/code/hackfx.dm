@@ -207,6 +207,7 @@
 	I.color = col
 	I.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM | PIXEL_SCALE
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	pin(I, at)
 	client.images += I
 	return I
 

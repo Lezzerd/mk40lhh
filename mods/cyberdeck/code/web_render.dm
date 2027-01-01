@@ -36,6 +36,36 @@
 
 
 // ---------------------------------------------------------------------------
+// Корабль под Сетью. Пустота закрывает его целиком, но клиент всё равно собирал бы его каждый кадр вместе со
+// светом, размытием и бликами ламп. Пока раннер в Сети, эти слои не выводятся. Мышь ловят клетки экрана
+// (click_catcher), ей корабль не нужен.
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace/proc/show_ship(show)
+	if (!client)
+		return
+	for (var/atom/movable/renderer/R as anything in renderer_plane_map)
+		if (!R.relay || R.group != RENDER_GROUP_SCENE || R.plane >= CYBER_PLANE_VOID || R.plane == BLACKNESS_PLANE)
+			continue
+		if (show)
+			client.screen |= R.relay
+		else
+			client.screen -= R.relay
+
+/// Привязать картинку. К предмету -- через его тайл: сам предмет за стеной раннеру не виден, и картинка пропала бы вместе с ним.
+/mob/observer/cyberspace/proc/pin(image/I, atom/at)
+	var/turf/T = isobj(at) ? get_turf(at) : null
+	var/atom/holder = T || at
+	if (I.loc != holder)
+		I.loc = holder
+	var/dx = T ? at.pixel_x + at.pixel_w : 0
+	var/dy = T ? at.pixel_y + at.pixel_z : 0
+	if (I.pixel_w != dx)
+		I.pixel_w = dx
+	if (I.pixel_z != dy)
+		I.pixel_z = dy
+
+
+// ---------------------------------------------------------------------------
 // Пустота: тайловый чёрно-синий фон на весь экран
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_void

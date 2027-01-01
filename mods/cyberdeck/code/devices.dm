@@ -141,7 +141,7 @@
 	client.screen += hud_void
 	for (var/obj/screen/D in hud_dust)
 		client.screen += D
-	set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
+	set_sight(CYBER_SIGHT)
 	see_invisible = SEE_INVISIBLE_OBSERVER
 	refresh_view(TRUE)
 

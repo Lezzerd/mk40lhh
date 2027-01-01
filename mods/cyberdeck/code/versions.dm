@@ -418,6 +418,7 @@
 	I.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	cyber_draw_text(I, uppertext(text), 30, FALSE)
+	pin(I, A)
 	client.images += I
 	store_fx += I
 	addtimer(new Callback(src, PROC_REF(drop_fx), I), time)

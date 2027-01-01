@@ -82,6 +82,7 @@
 	petal_holder.plane = HUD_PLANE
 	petal_holder.layer = HUD_ABOVE_ITEM_LAYER
 	petal_holder.appearance_flags = KEEP_APART | RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
+	pin(petal_holder, at)
 	client.images += petal_holder
 	return TRUE
 
