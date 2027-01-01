@@ -31,10 +31,8 @@
 
 /datum/cyber_anomaly
 	var/name = "ANOMALY"
-	var/state = "ent_setup"
+	var/state = "ent_polter"
 	var/color = "#ffffff"
-	/// цвет самого спрайта, если он уже раскрашен; подпись и следы всё равно цвета color
-	var/skin
 	var/desc = ""
 	var/cry
 	var/turf/spot
@@ -57,32 +55,28 @@
 
 /datum/cyber_anomaly/polter
 	name = "SETUP"
-	state = "ent_setup"
-	skin = "#ffffff"
+	state = "ent_polter"
 	color = "#a48ad8"
 	desc = "It says Next, Next, Next. Doors and lights agree."
 	cry = 'sound/effects/ghost.ogg'
 
 /datum/cyber_anomaly/leech
 	name = "LEECHER"
-	state = "ent_leecher"
-	skin = "#ffffff"
+	state = "ent_leech"
 	color = "#86dc7c"
 	desc = "It takes from the power grid and gives nothing back. 99%."
 	cry = 'sound/hallucinations/growl1.ogg'
 
 /datum/cyber_anomaly/screamer
 	name = "INTRO"
-	state = "ent_intro"
-	skin = "#ffffff"
+	state = "ent_screamer"
 	color = "#dc6080"
 	desc = "It sends greetings through every speaker it can reach. It cannot be skipped."
 	cry = 'sound/hallucinations/wail.ogg'
 
 /datum/cyber_anomaly/worm
 	name = "AUTORUN"
-	state = "ent_autorun"
-	skin = "#ffffff"
+	state = "ent_worm"
 	color = "#cf9f5c"
 	desc = "Somebody put in the wrong disk. Consoles go dark along its path."
 	cry = 'sound/effects/screech.ogg'
@@ -462,14 +456,14 @@
 	var/image/I = image(CYBER_ICON, A.spot, A.state)
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX - 0.2
-	I.color = A.skin || A.color
+	I.color = A.color
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = PIXEL_SCALE
 	var/image/label = image(loc = A.spot)
 	label.plane = CYBER_PLANE_TEXT
 	label.color = A.color
 	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(label, "[A.name][A.generation ? " SPAWN" : ""] [ceil(A.hp)]", 34)
+	cyber_draw_text(label, "[A.name][A.generation ? " SPAWN" : ""] [ceil(A.shown_hp())]", 34)
 	I.overlays += label
 	if (A.caged_until > world.time)
 		var/image/K = image(CYBER_ICON, "cage")
@@ -485,6 +479,10 @@
 	animate(transform = matrix(1.9 * k, 0, 0, 0, 1.2 * k, 0), alpha = 150, time = 1)
 	animate(transform = matrix(1.25 * k, 0, 0, 0, 1.25 * k, 0), alpha = 220, time = 6, easing = SINE_EASING)
 	return I
+
+/// Прочность в подписи.
+/datum/cyber_anomaly/proc/shown_hp()
+	return hp
 
 /datum/cyber_anomaly/proc/redraw()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)

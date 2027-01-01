@@ -5,8 +5,8 @@
 //  и закрытые шлюзы -- укрытие, за ним она идёт туда, где видела врага последний раз, а потом бросает. Задетая
 //  зовёт соседок. У каждого вида своя повадка и своя слабость:
 //    ПОЛТЕРГЕЙСТ -- стрелок: пятится и бьёт очередью, потом перезаряжается и стоит столбом;
-//    ПИЯВКА      -- панцирь спереди, поворачивается медленно: заходить сбоку;
-//    КРИКУН      -- бьёт криком по площади и глушит, держится поодаль, сам хрупкий;
+//    ПИЯВКА      -- щит спереди, его можно разбить; присасывается издали и тогда опускает его;
+//    КРИКУН      -- вдох и три фронта крика с тихим местом в каждом; откричался -- выдохся;
 //    ЧЕРВЬ       -- бросок по прямой, черта на полу видна заранее; промахнулся в лёд -- оглушён.
 //  Сильный удар (CYBER_FIGHT_BREAK) в замах сбивает его. Убитая вздувается и рвётся: рядом достаётся всем, и
 //  своим тоже. Из карантина -- не рвётся.
@@ -25,6 +25,18 @@
 #define CYBER_FIGHT_BREAK    5               // урон, который сбивает замах
 #define CYBER_FIGHT_PARRY    6               // столько получает тот, чей удар отбили
 #define CYBER_BURST_TIME     9
+#define CYBER_SHELL_HP       10
+#define CYBER_SHELL_DAZE     20
+#define CYBER_SHELL_REGROW   (12 SECONDS)
+#define CYBER_LATCH_REACH    6
+#define CYBER_LATCH_STEP     5
+#define CYBER_LATCH_PULSES   8
+#define CYBER_LATCH_WOUND    2.5             // рана, от которой отваливается присоска
+#define CYBER_SCREAM_FRONTS  3
+#define CYBER_SCREAM_GAP     14              // между фронтами
+#define CYBER_SCREAM_PACE    3               // тиков на тайл
+#define CYBER_SCREAM_HUSH    48              // половина тихого места, градусов
+#define CYBER_SCREAM_TIRED   26
 #define CYBER_BOLT_COUNT     4
 #define CYBER_BOLT_RELOAD    32
 #define CYBER_GUN_RANGE      9
@@ -70,8 +82,8 @@
 /datum/cyber_anomaly/leech
 	hp = 24
 	max_hp = 24
-	strike_reach = 2
-	strike_gap = 18
+	strike_reach = CYBER_LATCH_REACH - 1
+	strike_gap = 30
 	/// куда повёрнут панцирь
 	var/guard_dir = SOUTH
 
@@ -330,8 +342,6 @@
 	return ..()
 
 /datum/cyber_shot/bolt
-	icon_from = CYBER_ICON
-	state = "shot_window"
 	pace = 2
 	left = 9
 	size = 0.9
@@ -388,17 +398,97 @@
 
 
 // --- ПИЯВКА ---
+// Щит спереди держит почти всё, но сам изнашивается: разбили -- она оглушена и голая, пока не вырастит новый, а растит
+// она его из батареи отсека. Издали присасывается: греет деку, лечится и тянет к себе, зато щит в это время опущен.
+// Рвут присоску лёд между вами, расстояние или рана. Вплотную бьёт щитом и отбрасывает.
+/datum/cyber_anomaly/leech
+	/// сколько ещё выдержит щит; 0 -- разбит
+	var/shell = CYBER_SHELL_HP
+	/// к кому присосалась
+	var/mob/observer/cyberspace/latched
+	var/pulses = 0
+
+/datum/cyber_anomaly/leech/Destroy()
+	latched = null
+	return ..()
+
 /datum/cyber_anomaly/leech/strike(mob/observer/cyberspace/R, reached)
 	if (!reached || answered(R))
 		return
-	hp = min(max_hp * 1.5, hp + 4)
+	if (get_dist(spot, R) <= 1)
+		bash(R)
+		return
+	latched = R
+	pulses = CYBER_LATCH_PULSES
+	next_strike = world.time + CYBER_LATCH_PULSES * CYBER_LATCH_STEP + 30
 	redraw()
-	R.data_stream_fx(spot, color, 8)
 	sound_to(R, sound('sound/hallucinations/growl1.ogg', volume = 35))
-	R.defense_burn(16, 1, name)
+	drain()
 
-/// Панцирь поворачивается за врагом, но не поспевает за тем, кто бежит кругом.
+/// Удар щитом: отбрасывает на два тайла, об лёд -- больнее.
+/datum/cyber_anomaly/leech/proc/bash(mob/observer/cyberspace/R)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/push = get_dir(spot, R) || guard_dir
+	var/slammed = FALSE
+	for (var/i = 1 to 2)
+		var/turf/N = get_step(R, push)
+		if (!N || web.ice_level(N) || !web.can_enter(N))
+			slammed = TRUE
+			break
+		R.forceMove(N)
+	R.refresh_view(TRUE)
+	R.spark_fx(get_turf(R), color, 2)
+	R.cyber_shake(4, 4)
+	sound_to(R, sound('sound/effects/bamf.ogg', volume = 35))
+	R.stun_until = max(R.stun_until, world.time + (slammed ? 9 : 3))
+	R.defense_burn(slammed ? 16 : 9, slammed ? 4 : 1, name)
+
+/datum/cyber_anomaly/leech/proc/let_loose()
+	if (!latched)
+		return
+	latched = null
+	pulses = 0
+	next_strike = max(next_strike, world.time + 20)
+	redraw()
+
+/datum/cyber_anomaly/leech/proc/drain()
+	if (QDELETED(src) || dead || !latched)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/mob/observer/cyberspace/R = latched
+	if (!spot || pulses <= 0 || caged_until > world.time || staggered_until > world.time || !foe_ok(R) || !R.deck || get_dist(spot, R) > CYBER_LATCH_REACH || !web.clear_shot(spot, get_turf(R)))
+		let_loose()
+		return
+	pulses--
+	for (var/side in list(-3, 3))
+		R.shot_fx(get_turf(R), spot, color, CYBER_LATCH_STEP - 1, side, 2)
+	sound_to(R, sound('sound/effects/sparks2.ogg', volume = 18, frequency = 0.6))
+	hp = min(max_hp * 1.5, hp + 1)
+	if (get_dist(spot, R) > 2 && pulses % 2)
+		var/turf/N = get_step(R, get_dir(R, spot))
+		if (N && web.can_enter(N) && !web.ice_level(N))
+			R.forceMove(N)
+			R.refresh_view(TRUE)
+	addtimer(new Callback(src, PROC_REF(drain)), CYBER_LATCH_STEP)
+	R.deck.heat = min(R.deck.max_heat, R.deck.heat + 4)
+	if (R.deck.heat >= R.deck.max_heat || !pulses)      // последний глоток -- самый злой
+		R.defense_burn(4, 2, name)
+
+/datum/cyber_anomaly/leech/hurt(amount, mob/observer/cyberspace/source)
+	var/before = hp
+	. = ..()
+	if (!dead && latched && before - hp >= CYBER_LATCH_WOUND)
+		let_loose()
+		stagger(12)
+
+/datum/cyber_anomaly/leech/stagger(time)
+	let_loose()
+	return ..()
+
+/// Щит поворачивается за врагом, но не поспевает за тем, кто бежит кругом.
 /datum/cyber_anomaly/leech/manoeuvre(singleton/cyber_web/web, d)
+	if (latched)
+		return
 	. = ..()
 	var/want = get_dir(spot, foe)
 	if (!want || want == guard_dir || prob(45))
@@ -412,27 +502,185 @@
 	return FALSE
 
 /datum/cyber_anomaly/leech/guarded(turf/from)
-	if (!from || from == spot || !fighting || staggered_until > world.time || caged_until > world.time)
+	if (!from || from == spot || !fighting || shell <= 0 || latched || staggered_until > world.time || caged_until > world.time)
 		return FALSE
 	var/d = get_dir(spot, from)
 	return d == guard_dir || d == turn(guard_dir, 45) || d == turn(guard_dir, -45)
 
+/// Удар в щит высекает искры и точит его.
+/datum/cyber_anomaly/leech/soften(amount)
+	. = ..()
+	if (!guarded(hit_from))
+		return
+	shell -= amount
+	var/broken = shell <= 0
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners + web.watchers)
+		if (R.z != spot.z || get_dist(R, spot) > 9)
+			continue
+		R.ice_shards(get_step(spot, guard_dir) || spot, broken ? 12 : 3, broken ? 34 : 14, "#c8f2bd")
+		sound_to(R, sound(broken ? 'sound/effects/Glassbr3.ogg' : 'sound/effects/Glasshit.ogg', volume = 35, frequency = 0.7))
+	if (!broken)
+		return
+	shell = 0
+	stagger(CYBER_SHELL_DAZE)
+	addtimer(new Callback(src, PROC_REF(regrow)), CYBER_SHELL_REGROW)
+
+/// Новый щит стоит заряда: нет тока в отсеке -- нет и щита.
+/datum/cyber_anomaly/leech/proc/regrow()
+	if (QDELETED(src) || dead || !spot)
+		return
+	var/area/A = spot.loc
+	var/obj/machinery/power/apc/P = A.apc
+	var/obj/item/cell/cell = P?.get_cell()
+	if (!cell || !P.operating || cell.charge < cell.maxcharge * 0.05 || latched || caged_until > world.time)
+		addtimer(new Callback(src, PROC_REF(regrow)), 3 SECONDS)
+		return
+	cell.use(cell.maxcharge * 0.05)
+	cyber_malfunction_fx(P, color)
+	shell = CYBER_SHELL_HP
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		R.cyber_ring(spot, color, 3, 5)
+	redraw()
+
+/// Щит лицом туда, откуда она ждёт удара; повёрнутый от нас виден с изнанки.
+/proc/cyber_shell_image(direction)
+	var/image/I = image(CYBER_ICON, icon_state = "shell_[direction]")
+	I.layer = CYBER_LAYER_FX + ((direction & NORTH) ? -0.25 : 0.05)
+	I.plane = CYBER_PLANE_WEB
+	I.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM | PIXEL_SCALE
+	I.transform = matrix(1.3, 0, 0, 0, 1.3, 0)
+	I.pixel_x = ((direction & EAST) ? 20 : 0) - ((direction & WEST) ? 20 : 0)
+	I.pixel_y = ((direction & NORTH) ? 16 : 0) - ((direction & SOUTH) ? 14 : 0)
+	return I
+
 
 // --- КРИКУН ---
-/datum/cyber_anomaly/screamer/strike(mob/observer/cyberspace/R, reached)
+// Вдох: подтягивает всех, кто рядом. Потом три фронта крика подряд: идут от него тайл за тайлом,
+// и в каждом есть тихое место. Оно каждый раз съезжает в одну сторону. Лёд укрывает, но фронт его точит.
+// Откричался -- выдохся: стоит и молчит.
+/datum/cyber_anomaly/screamer
+	/// сколько фронтов осталось
+	var/fronts = 0
+	/// куда смотрит тихое место, в градусах, и куда оно съезжает
+	var/hush = 0
+	var/hush_turn = 1
+
+/datum/cyber_anomaly/screamer/wind_up()
+	. = ..()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	for (var/mob/observer/cyberspace/V in web.runners.Copy())   // удар может выбросить раннера из Сети
-		V.cyber_ring(spot, color, strike_reach * 2 + 1, 6)
-		V.cyber_ring(spot, "#ffffff", strike_reach * 2 - 2, 8)
-		if (dead || !foe_ok(V) || get_dist(spot, V) > strike_reach || !web.clear_shot(spot, get_turf(V)))
+	for (var/mob/observer/cyberspace/V in web.runners)
+		if (!foe_ok(V) || V.network_friend() || get_dist(spot, V) > strike_reach || get_dist(spot, V) <= 2 || !web.clear_shot(spot, get_turf(V)))
 			continue
-		sound_to(V, sound(cry, volume = 60))
-		if (answered(V))
+		V.data_stream_fx(spot, color, 4)
+		var/turf/N = get_step(V, get_dir(V, spot))
+		if (N && web.can_enter(N) && !web.ice_level(N))
+			V.forceMove(N)
+			V.refresh_view(TRUE)
+
+/datum/cyber_anomaly/screamer/stagger(time)
+	fronts = 0
+	return ..()
+
+/datum/cyber_anomaly/screamer/manoeuvre(singleton/cyber_web/web, d)
+	if (!fronts)
+		return ..()
+
+/datum/cyber_anomaly/screamer/strike(mob/observer/cyberspace/R, reached)
+	fronts = CYBER_SCREAM_FRONTS
+	next_strike = world.time + CYBER_SCREAM_GAP * CYBER_SCREAM_FRONTS + CYBER_SCREAM_TIRED + 20
+	hush_turn = pick(1, -1)
+	var/turf/T = get_turf(R)
+	hush = (T == spot ? rand(0, 359) : arctan(T.x - spot.x, T.y - spot.y)) + hush_turn * 50
+	scream()
+
+/datum/cyber_anomaly/screamer/proc/scream()
+	if (QDELETED(src) || dead || !spot || !fronts)
+		return
+	if (caged_until > world.time)
+		fronts = 0
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/V in web.runners + web.watchers)
+		if (V.z == spot.z && get_dist(V, spot) <= 12)
+			sound_to(V, sound(cry, volume = 45, frequency = 1.3 - fronts * 0.15))
+			V.cyber_shake(1, 3)
+	front(spot, 1, hush, list())
+	hush += hush_turn * 50
+	addtimer(new Callback(src, PROC_REF(next_scream)), CYBER_SCREAM_GAP)
+
+/datum/cyber_anomaly/screamer/proc/next_scream()
+	if (QDELETED(src) || dead || !fronts)
+		return
+	if (--fronts)
+		scream()
+	else
+		stagger(CYBER_SCREAM_TIRED)
+
+/// Фронт на расстоянии r от места from. struck -- кого этот фронт уже задел.
+/datum/cyber_anomaly/screamer/proc/front(turf/from, r, quiet, list/struck)
+	if (QDELETED(src) || dead || r > strike_reach + 1)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/list/loud = list()                       // тайл -> угол
+	for (var/turf/T in range(r, from))
+		if (get_dist(from, T) != r || !web.clear_shot(from, T))
 			continue
-		V.stun_until = max(V.stun_until, world.time + 9)
-		V.lens_kick(2.2, 12)
+		var/angle = arctan(T.x - from.x, T.y - from.y)
+		var/off = abs((round(angle - quiet) % 360 + 540) % 360 - 180)
+		if (off <= CYBER_SCREAM_HUSH)
+			continue
+		if (web.ice_level(T))
+			if (web.ice_level(T) == 1)
+				var/broken = web.ice_hit(T)
+				for (var/mob/observer/cyberspace/V in web.runners)
+					if (V.z != T.z || get_dist(V, T) > 9)
+						continue
+					V.ice_shards(T, 2, 12)
+					if (broken)
+						V.ice_shatter_fx(T)
+						V.refresh_view(TRUE)
+			continue
+		if (!web.gate_shut(T))
+			loud[T] = angle
+	for (var/mob/observer/cyberspace/V in web.runners + web.watchers)
+		V.scream_fx(loud, color)
+	for (var/mob/observer/cyberspace/V in web.runners.Copy())
+		if (isnull(loud[V.loc]) || (V in struck) || !foe_ok(V) || V.network_friend())
+			continue
+		struck += V
+		if (answered(V, from))
+			if (QDELETED(src) || dead)
+				return
+			continue
+		V.stun_until = max(V.stun_until, world.time + 4)
+		V.lens_kick(2, 8)
 		V.command_flash()
-		V.defense_burn(8, 2, name)
+		var/turf/N = get_step(V, get_dir(from, V))
+		if (N && web.can_enter(N) && !web.ice_level(N))
+			V.forceMove(N)
+			V.refresh_view(TRUE)
+		V.defense_burn(9, 2, name)
+	addtimer(new Callback(src, PROC_REF(front), from, r + 1, quiet, struck), CYBER_SCREAM_PACE)
+
+/mob/observer/cyberspace/proc/scream_fx(list/loud, col)
+	if (!client || leaving || web_suspended)
+		return
+	for (var/turf/T in loud)
+		if (T.z != z || get_dist(src, T) > max(view_hx, view_hy))
+			continue
+		var/image/I = image(CYBER_ICON, T, "scream")
+		I.plane = CYBER_PLANE_WEB
+		I.layer = CYBER_LAYER_FX + 0.1
+		I.color = col
+		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		I.appearance_flags = PIXEL_SCALE
+		var/angle = loud[T]
+		I.transform = matrix().Turn(-angle)
+		client.images += I
+		animate(I, pixel_x = round(cos(angle) * 24), pixel_y = round(sin(angle) * 24), alpha = 0, time = CYBER_SCREAM_PACE + 2)
+		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), CYBER_SCREAM_PACE + 3)
 
 
 // --- ЧЕРВЬ ---
@@ -557,8 +805,8 @@
 		animate(I, transform = matrix(1.3, 0, 0, 0, 1, -4), alpha = 130, time = 2)
 		return
 	var/datum/cyber_anomaly/leech/L = A
-	if (istype(L) && L.fighting)
-		I.overlays += cyber_shield_image(null, L.guard_dir, "#ffffff", 2)
+	if (istype(L) && L.fighting && L.shell > 0 && !L.latched)
+		I.overlays += cyber_shell_image(L.guard_dir)
 
 /// Полтергейст под огнём перескакивает.
 /datum/cyber_anomaly/polter/provoke(mob/observer/cyberspace/R, called = FALSE)
@@ -906,6 +1154,18 @@ on "vulcan" or release(ANYTHING THAT BITES):
 #undef CYBER_FIGHT_BREAK
 #undef CYBER_FIGHT_PARRY
 #undef CYBER_BURST_TIME
+#undef CYBER_SHELL_HP
+#undef CYBER_SHELL_DAZE
+#undef CYBER_SHELL_REGROW
+#undef CYBER_LATCH_REACH
+#undef CYBER_LATCH_STEP
+#undef CYBER_LATCH_PULSES
+#undef CYBER_LATCH_WOUND
+#undef CYBER_SCREAM_FRONTS
+#undef CYBER_SCREAM_GAP
+#undef CYBER_SCREAM_PACE
+#undef CYBER_SCREAM_HUSH
+#undef CYBER_SCREAM_TIRED
 #undef CYBER_BOLT_COUNT
 #undef CYBER_BOLT_RELOAD
 #undef CYBER_GUN_RANGE

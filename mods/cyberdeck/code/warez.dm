@@ -1,22 +1,19 @@
 // ---------------------------------------------------------------------------
 // WAREZ. Картинку Сети рисует ОКНО: военный рендер Sinnesloschen Electronics, который увела и взломала
-// релиз-группа NIGHT SHIFT -- уволенные инженеры с Новой Земли (ГКК). Защиту от копирования они вырезали
-// не до конца: её следы -- таблички на воротах и редкие голограммы на льду.
+// релиз-группа NIGHT SHIFT -- уволенные инженеры с Новой Земли (ГКК).
 //
-// WAREZ здесь вкрапление, а не основа: вход, подписи скриптов, сущности и редкие метки. Голос, дампы, пол
-// и сам облик Сети остаются прежними -- не расширять без просьбы.
+// WAREZ здесь только загрузочный экран и тексты: имена, подписи, редкие надписи. Спрайты льда, ворот, существ
+// и скриптов прежние. Не расширять без просьбы.
 //
 // Отсюда правила стиля:
 //  * скрипты подписаны группой, автором и его почерком; у кодов ИИ подписи нет -- и это страшнее;
 //  * софт кибертехников лицензионный, сухой, с копирайтом DAIS; приветы и полосы им не показывают;
 //  * английский кривой, кириллица -- только в логотипе;
-//  * палитра Сети холодная, пёстрое -- только на входе, у INTRO и на голограммах;
-//  * иконки скриптов, чёрный лёд и пауки-охотники прежние.
+//  * палитра Сети холодная, пёстрое -- только на входе.
 // Названия групп и ников выдуманы; настоящих не брать.
 // ---------------------------------------------------------------------------
 #define CYBER_OKNO_ICON    'mods/cyberdeck/icons/cyber_okno.dmi'    // логотип, 224x72
 #define CYBER_TAPE_ICON    'mods/cyberdeck/icons/cyber_tape.dmi'    // полосы загрузки с кассеты
-#define CYBER_SEAL_CHANCE  35      // голограмм на тысячу плиток обычного льда
 #define CYBER_BANNER_TIME  90      // сколько висит заголовок после входа
 #define CYBER_TAPE_SCROLL_LAYER (HUD_ABOVE_ITEM_LAYER + 2.55)   // под кассетной рамкой, над сеткой загрузки
 
@@ -130,7 +127,6 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
 	var/web_serial
-	var/list/shown_seals = list()
 
 /// Видит ли раннер Сеть через ломаное ОКНО.
 /mob/observer/cyberspace/proc/unlicensed()
@@ -149,23 +145,6 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 	if (!web_serial)
 		web_serial = "[rand(1000, 9999)]-[rand(1000, 9999)]-[rand(1, 9)]"
 	return web_serial
-
-/mob/observer/cyberspace/all_stores()
-	. = ..()
-	. += list(shown_seals)
-
-/// Голограммы на обычном льду.
-/mob/observer/cyberspace/sync_fortresses()
-	. = ..()
-	if (!client)
-		return
-	var/list/keep = list()
-	for (var/turf/T in visible)
-		if (cyber_hash(T, 32) >= CYBER_SEAL_CHANCE || web.ice_level(T) != 1)
-			continue
-		keep[T] = TRUE
-		place(shown_seals, T, T, "seal_small", CYBER_LAYER_ICE + 0.05, "#ffffff", 50 + round(110 * closeness(T) / CYBER_FADE_STEPS))
-	prune(shown_seals, keep)
 
 
 // ---------------------------------------------------------------------------
@@ -241,6 +220,5 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 
 #undef CYBER_OKNO_ICON
 #undef CYBER_TAPE_ICON
-#undef CYBER_SEAL_CHANCE
 #undef CYBER_BANNER_TIME
 #undef CYBER_TAPE_SCROLL_LAYER

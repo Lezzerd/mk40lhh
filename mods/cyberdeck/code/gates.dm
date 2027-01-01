@@ -336,14 +336,6 @@ var/global/list/cyber_gates = list()
 				state += side ? "_b" : "_t"
 		var/level = closeness(T) / CYBER_FADE_STEPS
 		place(shown_gates, T, T, state, CYBER_LAYER_ICE + 0.1, dept ? dept.color : CYBER_GATE_NEUTRAL, round(shut ? 130 + 125 * level : 70 + 100 * level))
-		// табличка на закрытых воротах; у двойных -- одна посередине
-		var/wide = length(D.cyber_gate_turfs) == 2
-		if (shut && (!wide || T == D.cyber_gate_turfs[1]))
-			keep["invite\ref[T]"] = TRUE
-			var/image/plate = place(shown_gates, "invite\ref[T]", T, "invite", CYBER_LAYER_ICE + 0.15, dept ? dept.color : CYBER_GATE_NEUTRAL, round(130 + 125 * level))
-			var/turf/other = wide ? D.cyber_gate_turfs[2] : T
-			plate.pixel_x = (other.x - T.x) * 16
-			plate.pixel_y = (other.y - T.y) * 16
 	prune(shown_gates, keep)
 
 /proc/get_adjusted_door_axis(obj/machinery/door/D)

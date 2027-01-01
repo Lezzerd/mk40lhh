@@ -288,7 +288,7 @@
 /singleton/cyber_script/aegis/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.raise_aegis(get_dir(user, target) || user.dir || SOUTH)
 
-/// Чёрточка поперёк направления: щит раннера, панцирь пиявки.
+/// Чёрточка поперёк направления: щит раннера.
 /proc/cyber_shield_image(atom/where, direction, col, wide = 1.6)
 	var/image/I = image(CYBER_CORE_ICON, where, "shot")
 	I.plane = CYBER_PLANE_WEB
