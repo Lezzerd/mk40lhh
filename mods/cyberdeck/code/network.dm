@@ -86,8 +86,12 @@
 		return
 	network_tick()
 
+/// Есть ли под раннером связь.
+/mob/observer/cyberspace/proc/carrier()
+	return web.ntnet_on(z)
+
 /mob/observer/cyberspace/proc/network_tick()
-	if (web.ntnet_on(z))
+	if (carrier())
 		if (net_lost_at)
 			net_lost_at = 0
 			console_print("CARRIER RESTORED.", CYBER_COLOR_LINKED)
