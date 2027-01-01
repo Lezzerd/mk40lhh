@@ -3,7 +3,7 @@
 //  В Сети: нить от раннера к цели, пакеты по ней, рябь по силуэту, отсчёт до затягивания
 //  льда и значки на выключенных частях тела. Удары видят все раннеры рядом.
 //  В реальном мире: на каждый удар вокруг человека проступает и трескается его лёд, самого его
-//  дёргает. Пока лёд сломан или хоть что-то выключено, по телу бегут помехи и сыплются искры;
+//  дёргает. Пока лёд сломан или хоть что-то выключено, сыплются искры и тело подёргивается;
 //  то же говорит осмотр. Кто именно взламывает, снаружи не видно.
 // ---------------------------------------------------------------------------
 #define CYBER_INTRUSION_STEP   (2 SECONDS)
@@ -56,12 +56,8 @@
 /mob/living/carbon/human
 	/// до какого времени тело показывает, что в нём хозяйничают через сеть
 	var/cyber_intruded_until = 0
-	var/obj/effect/cyber_intrusion/cyber_intrusion
-
-/mob/living/carbon/human/Destroy()
-	cyber_drop_fx(cyber_intrusion)
-	cyber_intrusion = null
-	return ..()
+	/// идёт цикл искр и судорог
+	var/cyber_intruded = FALSE
 
 /// Картинка на человеке: ходит вместе с ним. life -- сколько живёт, 0 -- пока не снимут.
 /mob/living/carbon/human/proc/cyber_body_fx(state, col, life = 0)
@@ -89,8 +85,6 @@
 	animate(alpha = 90, time = 1)
 	animate(alpha = 230, time = 1)
 	animate(alpha = 0, transform = matrix(1.3, 0, 0, 0, 1.3, 0), time = 6)
-	var/obj/effect/cyber_intrusion/G = cyber_body_fx("hacked", shell.color, 1 SECOND)
-	animate(G, alpha = 0, time = 9)
 	cyber_twitch()
 	var/turf/T = get_turf(src)
 	if (left > 0)
@@ -111,32 +105,27 @@
 	if (!is_jittery && !buckled && !length(grabbed_by))
 		do_jitter(0)
 
-/// Держать помехи на теле ещё time.
+/// Держать искры и судороги ещё time.
 /mob/living/carbon/human/proc/cyber_show_intrusion(time)
 	cyber_intruded_until = max(cyber_intruded_until, world.time + time)
-	if (cyber_intrusion)
+	if (cyber_intruded)
 		return
-	cyber_intrusion = cyber_body_fx("hacked", CYBER_COLOR_ICE_BLACK)
-	cyber_intrusion.alpha = 0
-	animate(cyber_intrusion, alpha = 210, time = 3)
-	animate(cyber_intrusion, color = CYBER_COLOR_NODE, time = 6, loop = -1, flags = ANIMATION_PARALLEL)
-	animate(color = CYBER_COLOR_ICE_BLACK, time = 6)
+	cyber_intruded = TRUE
 	addtimer(new Callback(src, PROC_REF(cyber_intrusion_step)), CYBER_INTRUSION_STEP)
 
-/// Лёд поставили заново или имплант перезапустили: помехи держатся, только если ещё есть из-за чего.
+/// Лёд поставили заново или имплант перезапустили: искры держатся, только если ещё есть из-за чего.
 /mob/living/carbon/human/proc/cyber_recheck_intrusion()
-	if (!cyber_intrusion)
+	if (!cyber_intruded)
 		return
 	cyber_intruded_until = cyber_ice_open_until
 	for (var/obj/item/organ/O in cyber_hardware())
 		cyber_intruded_until = max(cyber_intruded_until, O.cyber_off_until)
 
 /mob/living/carbon/human/proc/cyber_intrusion_step()
-	if (QDELETED(src) || !cyber_intrusion)
+	if (QDELETED(src) || !cyber_intruded)
 		return
 	if (world.time >= cyber_intruded_until)
-		cyber_drop_fx(cyber_intrusion)
-		cyber_intrusion = null
+		cyber_intruded = FALSE
 		return
 	if (isturf(loc))
 		if (prob(30))
