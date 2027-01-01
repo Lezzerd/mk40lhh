@@ -59,7 +59,7 @@
  *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, SUDO, коды отделов и программа "sudoc"
  *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
  *   code/protocols.dm     протоколы: сильный одноразовый код для взломанных устройств
- *   code/aimed.dm         протоколы с прицелом: FRIENDSHIP и LIMELIGHT
+ *   code/aimed.dm         протоколы с прицелом: DRUZHBA и LIMELIGHT
  *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
  *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
  *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
@@ -81,6 +81,9 @@
  *   code/countersec.dm    против охраны баз данных: TURNCOAT
  *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
+ *   code/brands.dm        фирмы: чужие версии скриптов, их цвет и правила
+ *   code/versions.dm      сами версии скриптов, кода и протоколов
+ *   code/decks.dm         деки разных фирм, их повадки, чертежи и аплинк
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)

@@ -93,6 +93,8 @@
 		return "The crystal is write-protected: the script cannot be moved."
 	qdel(F)
 	add_code(S, S.stock_max)
+	if (S.base)
+		known_code |= S                      // brands.dm
 	return null
 
 /mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
@@ -115,6 +117,8 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/queue_code(singleton/cyber_script/S)
 	if (!istype(S) || !S.stock_max)
 		return "Unknown code."
+	if (!(S in buildable()))
+		return "The deck has no source for [S.name]."
 	if (length(brew_queue) >= CYBER_BREW_QUEUE)
 		return "The build queue is full."
 	var/coming = 0
@@ -238,9 +242,16 @@
 		return "Too far to throw."
 
 /singleton/cyber_script/logic_bomb/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/turf/T = user.cast_turf || user.shot_turf(user.shot_target(7)) || user.loc
+	arm(user, user.cast_turf || user.shot_turf(user.shot_target(7)) || user.loc)
+
+/singleton/cyber_script/logic_bomb/proc/blast(mob/observer/cyberspace/user, turf/T)
+	user.bomb_blast(T)
+
+/// Положить на тайл: через мгновение рванёт.
+/singleton/cyber_script/logic_bomb/proc/arm(mob/observer/cyberspace/user, turf/T)
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
 		var/image/I = image(CYBER_GLYPH_ICON, T, "bomb_on")
+		I.color = cyber_glyph_tint(src)
 		I.plane = CYBER_PLANE_WEB
 		I.layer = CYBER_LAYER_FX
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -248,7 +259,11 @@
 		animate(I, transform = matrix(1.6, 0, 0, 0, 1.6, 0), time = CYBER_BOMB_FUSE, easing = QUAD_EASING | EASE_IN)
 		addtimer(new Callback(R, TYPE_PROC_REF(/mob/observer/cyberspace, drop_fx_image), I), CYBER_BOMB_FUSE)
 		sound_to(R, sound('sound/machines/triple_beep.ogg', volume = 25))
-	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace, bomb_blast), T), CYBER_BOMB_FUSE)
+	addtimer(new Callback(src, PROC_REF(go_off), user, T), CYBER_BOMB_FUSE)
+
+/singleton/cyber_script/logic_bomb/proc/go_off(mob/observer/cyberspace/user, turf/T)
+	if (!QDELETED(user) && user.web)
+		blast(user, T)
 
 /mob/observer/cyberspace/proc/bomb_blast(turf/T)
 	if (QDELETED(src) || !web || !T)
@@ -277,7 +292,7 @@
 			web.melt_ice(N, 30 SECONDS)
 	for (var/mob/observer/cyberspace/R in web.runners.Copy())
 		if (!R.leaving && !R.web_suspended && R.z == T.z && get_dist(R, T) <= CYBER_BOMB_RADIUS)
-			R.stun_until = max(R.stun_until, world.time + 6)
+			R.stun_to(world.time + 6)
 			R.defense_burn(R == src ? 30 : 50, 5, "MATRYOSHKA", 5)
 		if (!QDELETED(R) && !R.leaving)
 			R.refresh_view(TRUE)

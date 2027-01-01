@@ -630,7 +630,7 @@
 	cyber_shake(8, 14)
 	sound_to(src, sound('sound/effects/EMPulse.ogg', volume = 50))
 	if (deck)
-		deck.heat = min(deck.max_heat, deck.heat + 50)
+		deck.add_heat(50)
 		deck.take_internal_damage(15)
 	var/mob/living/carbon/human/H = body
 	if (istype(H))

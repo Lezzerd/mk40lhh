@@ -180,10 +180,10 @@
 			return
 	if (!(action in N.petal_options(O)))
 		return
-	if (deck.heat + 2 > deck.max_heat)
+	if (!deck.can_take(2))
 		fizzle_fx(get_turf(O), CYBER_COLOR_LINKED)
 		return
-	deck.heat += 2
+	deck.add_heat(2)
 	cyber_ring(get_turf(O), CYBER_COLOR_LINKED, 2, 5)
 	sound_to(src, sound('sound/machines/quiet_double_beep.ogg', volume = 25))
 	N.backdoor_act(O, action, src)

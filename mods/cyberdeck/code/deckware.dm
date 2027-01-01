@@ -148,8 +148,9 @@
 	var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
 	if (!S)
 		return "The image is empty."
-	if (S in scripts)
-		return "[S.name] is already installed."
+	for (var/singleton/cyber_script/old in scripts)
+		if (old.same_line(S))
+			return old == S ? "[S.name] is already installed." : "[S.name] and [old.name] are the same program. The deck will not hold both."
 	var/slot = scripts.Find(null)
 	if (!slot)
 		return "Every script bay is taken."
@@ -239,7 +240,7 @@
 		var/singleton/cyber_script/S = deck.scripts[i]
 		bays += list(list(
 			"slot" = i,
-			"name" = S ? S.name : null,
+			"name" = S ? S.title() : null,
 			"heat" = S ? S.heat : 0,
 			"cooldown" = S ? round(S.cooldown / 10) : 0,
 			"first" = (i == 1),
@@ -247,7 +248,7 @@
 		))
 	data["bays"] = bays
 
-	data["compiling"] = deck.compiling ? deck.compiling.name : null
+	data["compiling"] = deck.compiling ? deck.compiling.title() : null
 	if (deck.compiling)
 		data["progress"] = round(100 - deck.compile_left * 100 / deck.compile_time)
 		data["seconds"] = round(deck.compile_left / 10)
@@ -289,7 +290,7 @@
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? S.schematic_power : 0, "can" = S && !deck.compiling && power >= S.schematic_power))
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
-				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (!deck.sealed && deck.code[S] < S.stock_max) : (has_bay && !(S in deck.scripts)))))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (!deck.sealed && deck.code[S] < S.stock_max) : (has_bay && !deck.has_version(S)))))
 			else if (istype(F, /datum/computer_file/data/cyber_key))
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "need" = 0, "can" = TRUE))
 			else if (istype(F, /datum/computer_file/data/cyber_specimen))

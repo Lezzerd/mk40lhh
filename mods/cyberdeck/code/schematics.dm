@@ -17,11 +17,11 @@
 //
 // Скрипт попадает в находки, если у него задан schematic_weight.
 // ---------------------------------------------------------------------------
-#define CYBER_SCHEM_MAX        2
+#define CYBER_SCHEM_MAX        3
 #define CYBER_SCHEM_LIFE       (6 MINUTES)
 #define CYBER_SCHEM_FIRST      (3 MINUTES)
-#define CYBER_SCHEM_GAP_MIN    (5 MINUTES)
-#define CYBER_SCHEM_GAP_MAX    (9 MINUTES)
+#define CYBER_SCHEM_GAP_MIN    (3 MINUTES)
+#define CYBER_SCHEM_GAP_MAX    (6 MINUTES)
 #define CYBER_SCHEM_GRAB_TIME  (5 SECONDS)
 #define CYBER_SCHEM_FILE_SIZE  4
 #define CYBER_SCHEM_COLOR      "#6cd8b8"
@@ -296,7 +296,7 @@
 	if (istype(E))
 		return "[E.name] archive"
 	var/singleton/cyber_script/S = L
-	return istype(S) ? "[S.name] schematic" : "unknown file"
+	return istype(S) ? "[S.title()] schematic" : "unknown file"
 
 /// Новый файл для носителя из добычи в кэше деки.
 /proc/cyber_loot_file(datum/L)
@@ -330,7 +330,7 @@
 		var/singleton/cyber_script/S = F.get_script()
 		if (!S)
 			continue
-		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.name]</b> source code. Processing power to compile: <b>[S.schematic_power] TFLOPS</b> (a botnet of [cyber_consoles_for(S.schematic_power)] consoles)."))
+		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.title()]</b> source code. Processing power to compile: <b>[S.schematic_power] TFLOPS</b> (a botnet of [cyber_consoles_for(S.schematic_power)] consoles)."))
 
 
 // ---------------------------------------------------------------------------
@@ -412,10 +412,10 @@
 		if (B.target == O)
 			console_error("That machine already works for you.")
 			return
-	if (deck.heat + CYBER_BOT_HEAT > deck.max_heat)
+	if (!deck.can_take(CYBER_BOT_HEAT))
 		console_error("The deck is overheating. Wait for it to cool.")
 		return
-	deck.heat += CYBER_BOT_HEAT
+	deck.add_heat(CYBER_BOT_HEAT)
 	var/datum/cyber_bot/B = new (O, deck)
 	var/obj/machinery/computer/C = O
 	if (istype(C))

@@ -17,9 +17,11 @@
 
 /// Исходник вместе с подписью: его показывают осмотр чипа, deckware и ладонь.
 /singleton/cyber_script/proc/nfo()
+	if (maker && !crew)
+		return "(c) [maker]. All rights reserved.\nproduct .... [name]\ntype ....... [stock_max ? "burns after use" : "stays in deck"]\n----------------\n[source]"
 	if (!crew)
 		return source
-	return "-=\[ [crew] \]=-\nrelease .... [name]\ncracker .... [cracker]\ntype ....... [stock_max ? "burns after use" : "stays in deck"]\n----------------\n[source]\n----------------\n[greet]"
+	return "-=\[ [crew] \]=-\nrelease .... [name][maker ? "\nfor ........ [maker]" : ""]\ncracker .... [cracker]\ntype ....... [stock_max ? "burns after use" : "stays in deck"]\n----------------\n[source]\n----------------\n[greet]"
 
 /singleton/cyber_script/ping
 	crew = "NIGHT SHIFT"
@@ -103,6 +105,7 @@
 		"zatochka"   = "shiv",
 		"shilo"      = "lance",
 		"krysha"     = "aegis",
-		"perekup"    = "turncoat")
+		"perekup"    = "turncoat",
+		"friendship" = "druzhba")
 	return releases[cmd]
 

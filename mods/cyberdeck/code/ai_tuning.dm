@@ -324,7 +324,7 @@
 		if (length(P.cyber_tuned) >= CYBER_TUNE_MAX)
 			A.console_error("TUNE: one body will not remember more than [CYBER_TUNE_MAX].")
 			return
-		if (A.deck.heat + CYBER_TUNE_HEAT > A.deck.max_heat)
+		if (!A.deck.can_take(CYBER_TUNE_HEAT))
 			A.console_error("TUNE: the lattice is overheating. Wait for it to cool.")
 			return
 		visible_message(SPAN_WARNING("\The [src] starts to work on its own, too fast to follow."))

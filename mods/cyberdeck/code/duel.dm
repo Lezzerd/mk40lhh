@@ -180,8 +180,10 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
 	var/parry_until = 0
+	var/singleton/cyber_script/parry/parry_with
 	/// куда смотрит щит; 0 -- опущен
 	var/aegis_dir = 0
+	var/singleton/cyber_script/aegis/aegis_with
 	var/image/aegis_image
 
 /// Удар идёт с тайла from. null -- прошёл, "parry" -- ушёл обратно, "aegis" -- остался на щите. light -- пуля.
@@ -190,7 +192,7 @@
 		return null
 	if (parry_until > world.time)
 		parry_until = 0
-		cooldowns["[/singleton/cyber_script/parry]"] = world.time     // отбил -- можно снова
+		cooldowns["[parry_with.type]"] = world.time     // отбил -- можно снова
 		deck.heat = max(0, deck.heat - 8)
 		for (var/mob/observer/cyberspace/R in onlookers(loc))
 			R.cyber_ring(loc, "#ffffff", 3, 4)
@@ -201,13 +203,31 @@
 	if (aegis_dir && from && from != loc)
 		var/turned = get_dir(src, from)
 		if (turned == aegis_dir || turned == turn(aegis_dir, 45) || turned == turn(aegis_dir, -45))
-			deck.heat = min(deck.max_heat, deck.heat + (light ? 1 : CYBER_AEGIS_BLOCK))
+			deck.add_heat((light ? 1 : CYBER_AEGIS_BLOCK))
 			for (var/mob/observer/cyberspace/R in onlookers(loc))
 				R.spark_fx(get_step(src, aegis_dir) || loc, CYBER_AEGIS_COLOR, 1.4, 8)
 			sound_to(src, sound('sound/effects/Glasshit.ogg', volume = 35, frequency = 0.8))
-			if (deck.heat >= deck.max_heat)
+			if (!deck.can_take(1))
 				lower_aegis("KRYSHA shatters.")
 			return "aegis"
+	return neighbour_shield(from, light)
+
+/// Чужой широкий щит вплотную закрывает и этого раннера.
+/mob/observer/cyberspace/proc/neighbour_shield(turf/from, light)
+	if (!from || from == loc)
+		return null
+	var/way = get_dir(src, from)
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R == src || !R.aegis_dir || !R.aegis_with?.wide || !R.deck || R.leaving || R.z != z || get_dist(src, R) > 1)
+			continue
+		if (way != R.aegis_dir && way != turn(R.aegis_dir, 45) && way != turn(R.aegis_dir, -45))
+			continue
+		R.deck.add_heat(light ? 1 : CYBER_AEGIS_BLOCK * 2)
+		for (var/mob/observer/cyberspace/O in onlookers(loc))
+			O.spark_fx(get_step(src, R.aegis_dir) || loc, R.aegis_with.hand_color, 1.4, 8)
+		if (!R.deck.can_take(1))
+			R.lower_aegis("[R.aegis_with.name] shatters.")
+		return "aegis"
 	return null
 
 /singleton/cyber_script/parry
@@ -227,11 +247,16 @@
   if hit while open: return(hit, sender)
 // white flash, count one, then"}
 
+/// Отбил удар живого раннера foe.
+/singleton/cyber_script/parry/proc/returned(mob/observer/cyberspace/user, mob/observer/cyberspace/foe)
+	return
+
 /singleton/cyber_script/parry/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	return list(user.loc)
 
 /singleton/cyber_script/parry/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.parry_until = world.time + CYBER_PARRY_TIME
+	user.parry_with = src
 	var/image/I = image(CYBER_HALO_ICON, user, "halo_in")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_AVATAR + 0.3
@@ -270,6 +295,10 @@
   release(SELF): rest
 // you pay, nobody touches. from this side. there is three more"}
 
+/singleton/cyber_script/aegis
+	/// прикрывает и соседей, греется за двоих
+	var/wide = FALSE
+
 /singleton/cyber_script/aegis/cast(mob/observer/cyberspace/user, turf/T, charged)
 	if (user.aegis_dir && T == user.loc)
 		user.lower_aegis()
@@ -286,6 +315,7 @@
 	return list(user.loc)
 
 /singleton/cyber_script/aegis/use(mob/observer/cyberspace/user, atom/target, mode)
+	user.aegis_with = src
 	user.raise_aegis(get_dir(user, target) || user.dir || SOUTH)
 
 /// Чёрточка поперёк направления: щит раннера.
@@ -307,7 +337,7 @@
 /mob/observer/cyberspace/proc/raise_aegis(direction)
 	drop_aegis_image()
 	aegis_dir = direction
-	aegis_image = cyber_shield_image(src, direction, CYBER_AEGIS_COLOR)
+	aegis_image = cyber_shield_image(src, direction, aegis_with ? aegis_with.hand_color : CYBER_AEGIS_COLOR, aegis_with?.wide ? 3.4 : 1.6)
 	sound_to(src, sound('sound/effects/phasein.ogg', volume = 20, frequency = 1.4))
 	share_aegis()
 
@@ -341,8 +371,8 @@
 	if (web_suspended)
 		lower_aegis()
 		return
-	deck.heat = min(deck.max_heat, deck.heat + CYBER_AEGIS_HEAT)
-	if (deck.heat >= deck.max_heat)
+	deck.add_heat(CYBER_AEGIS_HEAT * (aegis_with?.wide ? 2 : 1))
+	if (!deck.can_take(1))
 		lower_aegis("KRYSHA: the arm gives out.")
 		return
 	share_aegis()
@@ -350,7 +380,11 @@
 /mob/observer/cyberspace/jack_out(mode = CYBER_EXIT_NORMAL, reason)
 	if (!leaving)
 		lower_aegis()
-		QDEL_NULL(blade)
+		while (blade)                          // у тройки следующий нож встаёт на место прежнего
+			var/datum/cyber_shot/blade/B = blade
+			qdel(B)
+			if (blade == B)
+				blade = null
 	return ..()
 
 
@@ -434,6 +468,7 @@
 	/// задел ли хоть кого-то с самого броска
 	var/blooded = FALSE
 	var/steps_home = 0
+	var/weapon = "ZATOCHKA"
 
 /datum/cyber_shot/blade/Destroy()
 	if (owner && owner.blade == src)
@@ -466,7 +501,7 @@
 	var/turf/T = owner.shot_turf(D)
 	owner.spark_fx(T, color, 1.2 + bounces * 0.3)
 	sound_to(owner, sound('sound/weapons/bladeslice.ogg', volume = 35, frequency = 1 + (owner.blade_streak + bounces) * 0.1))
-	owner.shot_hit(D, amount, FALSE, "ZATOCHKA", from)
+	owner.shot_hit(D, amount, FALSE, weapon, from)
 
 /// Всё, что стоит на тайле и ещё не порезано.
 /datum/cyber_shot/blade/proc/meat(turf/T)
@@ -598,7 +633,7 @@
 		else if (istype(S))
 			S.glide(N)
 		else if (istype(R) && web.can_enter(N))
-			R.forceMove(N)
+			R.shoved(N)
 			R.refresh_view(TRUE)
 		else
 			return
@@ -653,7 +688,7 @@
 			A.stagger(10)
 			A.provoke(user)
 		else if (istype(R))
-			R.stun_until = max(R.stun_until, world.time + 4)
+			R.stun_to(world.time + 4)
 			R.console_error("HOOK: something bites and pulls.")
 		return
 	var/turf/at = user.loc
@@ -688,6 +723,13 @@
   foreach (thing on the line): through(thing)
 // It DoEs NoT tUrN. tHeY dO. mAkE tHeM sTaY"}
 
+/singleton/cyber_script/lance
+	/// сколько блоков льда луч проходит насквозь
+	var/pierce = 0
+
+/singleton/cyber_script/lance/proc/fired(mob/observer/cyberspace/user, turf/last)
+	return
+
 /singleton/cyber_script/lance/cast(mob/observer/cyberspace/user, turf/T, charged)
 	return user.run_script(src, T)
 
@@ -702,14 +744,14 @@
 	return list(user.loc)
 
 /singleton/cyber_script/lance/use(mob/observer/cyberspace/user, atom/target, mode)
-	var/list/line = user.web.ray(user.loc, target, CYBER_LANCE_REACH)
+	var/list/line = user.web.ray(user.loc, target, CYBER_LANCE_REACH, pierce)
 	if (!length(line))
 		return
 	user.stun_until = max(user.stun_until, world.time + CYBER_LANCE_WINDUP)
 	user.set_dir(get_dir(user, target))
 	user.line_warning(line, hand_color, CYBER_LANCE_WINDUP)
 	sound_to(user, sound('sound/weapons/lasercannonfire.ogg', volume = 12, frequency = 0.5))
-	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace, lance_fire), line), CYBER_LANCE_WINDUP)
+	addtimer(new Callback(user, TYPE_PROC_REF(/mob/observer/cyberspace, lance_fire), line, src), CYBER_LANCE_WINDUP)
 
 /// Линия, по которой сейчас что-то пройдёт. Видят все.
 /mob/observer/cyberspace/proc/line_warning(list/line, col, time)
@@ -733,12 +775,12 @@
 		animate(I, alpha = 255, transform = matrix(2.4, 0, 0, 0, 2.4, 0), time = time)
 		addtimer(new Callback(src, PROC_REF(drop_fx_image), I), time + 1)
 
-/mob/observer/cyberspace/proc/lance_fire(list/line)
+/mob/observer/cyberspace/proc/lance_fire(list/line, singleton/cyber_script/lance/S)
 	if (leaving || QDELETED(src) || web_suspended || !deck || !isturf(loc))
 		return
 	var/turf/last = line[length(line)]
 	for (var/side in list(-4, 0, 4))
-		shot_fx(loc, last, side ? "#ff7a5a" : "#ffffff", 2, side, side ? 2 : 3)
+		shot_fx(loc, last, side ? S.hand_color : "#ffffff", 2, side, side ? 2 : 3)
 	for (var/mob/observer/cyberspace/R in onlookers(loc) | onlookers(last))
 		R.cyber_shake(3, 4)
 		sound_to(R, sound('sound/weapons/lasercannonfire.ogg', volume = 30))
@@ -750,14 +792,17 @@
 		if (!(T in line))
 			continue
 		spark_fx(T, "#ffffff", 2)
-		shot_hit(D, CYBER_LANCE_DAMAGE, FALSE, "SHILO", loc)
-	if (web.ice_level(last))
-		if (web.ice_hit(last, 3))
+		shot_hit(D, CYBER_LANCE_DAMAGE, FALSE, S.name, loc)
+	for (var/turf/I in line)
+		if (!web.ice_level(I))
+			continue
+		if (web.ice_hit(I, 3))
 			for (var/mob/observer/cyberspace/R in web.runners)
-				R.ice_shatter_fx(last)
-		for (var/mob/observer/cyberspace/R in onlookers(last))
-			R.ice_shards(last, 8, 24)
+				R.ice_shatter_fx(I)
+		for (var/mob/observer/cyberspace/R in onlookers(I))
+			R.ice_shards(I, 8, 24)
 			R.refresh_view(TRUE)
+	S.fired(src, last)
 
 
 

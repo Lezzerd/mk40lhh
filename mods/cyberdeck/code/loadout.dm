@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 /datum/gear/augment/cyberdeck
 	display_name = "cyberdeck"
-	path = /obj/item/organ/internal/augment/active/cyberdeck
+	path = /obj/item/organ/internal/augment/active/cyberdeck/dais
 	cost = 4
 
 /datum/gear/augment/neuroport

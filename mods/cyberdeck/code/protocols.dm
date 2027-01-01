@@ -5,7 +5,7 @@
 // Протокол ложится на УЖЕ ВЗЛОМАННОЕ устройство (живое соединение, снятый файрвол или прокси на нём) и
 // бьёт через него по реальному миру: по всему отсеку, где устройство стоит.
 //   INSIGHT      APC, консоль  каждая лампа отсека вспыхивает как светошумовая граната;
-//   FRIENDSHIP   APC           весь заряд батареи -- разрядом в указанный тайл (aimed.dm);
+//   DRUZHBA      APC           весь заряд батареи -- разрядом в указанный тайл (aimed.dm);
 //   ICARUS       APC           гравитация пропадает на восемь секунд и возвращается рывком;
 //   LIMELIGHT    камера        раннер садится в неё и стреляет слабым лазером (aimed.dm);
 //   HOSPITALITY  шлюз, APC     все двери отсека захлопываются и встают на болты;
@@ -137,25 +137,25 @@ for (l = area->lamps; l; l = l->next) l->power = INT_MAX;"}
 
 
 // ---------------------------------------------------------------------------
-// FRIENDSHIP
+// DRUZHBA
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/friendship
-	name = "FRIENDSHIP"
+/singleton/cyber_script/protocol/druzhba
+	name = "DRUZHBA"
 	desc = "Protocol. Needs a hacked APC. Arcs the whole cell into the tile you point at. The fuller the cell, the warmer the hug."
-	command = "friendship"
+	command = "druzhba"
 	hand = "hand_friendship"
-	usage = "friendship &lt;NID&gt;"
+	usage = "druzhba &lt;NID&gt;"
 	title = "REACHING OUT"
 	hand_color = "#7ad8ff"
-	source = {"/* FRIENDSHIP - protocol, one-shot.
+	source = {"/* DRUZHBA - protocol, one-shot.
  * Shorts the cell of a power node to a place of your choice.
- *   friendship <NID>  hacked APC, then point
+ *   druzhba <NID>  hacked APC, then point
  * Reach: seven metres, line of sight. The cell is left empty.
  * It hums while it waits. It does not wait long, and then it chooses.
  */
 spot = cursor(apc, 7) ?: nearest(apc, 7); arc(apc->cell, spot); apc->cell->charge = 0;"}
 
-/singleton/cyber_script/protocol/friendship/denial(obj/O, area/A)
+/singleton/cyber_script/protocol/druzhba/denial(obj/O, area/A)
 	var/obj/machinery/power/apc/P = O
 	var/obj/item/cell/cell = P.get_cell()
 	if (!cell || cell.charge < 100)

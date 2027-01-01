@@ -93,7 +93,7 @@
 	var/left = script_ready_at(S) - world.time
 	P.icon = CYBER_GLYPH_ICON
 	P.icon_state = cyber_glyph_state(S, FALSE, FALSE, left > 0 ? clamp(8 - round(8 * left / max(1, S.cooldown)), 1, 8) : 0)
-	P.color = null
+	P.color = cyber_glyph_tint(S)
 	P.maptext = "<center>[cyber_mt(uppertext("[P.payload]"), S.hand_color, 6)]</center>"
 
 /// at -- где раскрыть лепестки, A -- цель. base -- обычные действия, их разбирает base_cb.

@@ -746,12 +746,12 @@
 	// радиус прокси консоли (у APC подсвечен весь отсек -- см. sync_tiles)
 	for (var/datum/cyber_proxy/P in web.proxies)
 		// зона прокси на КПК висит на носителе и ходит вместе с ним
-		var/atom/movable/PA = (P.area || QDELETED(P.target)) ? null : cyber_anchor(P.target)
-		if (!PA || PA.z != z || get_dist(src, PA) > CYBER_VIEW_RANGE + CYBER_PROXY_RADIUS)
+		var/atom/movable/PA = ((P.area && !P.wide) || QDELETED(P.target)) ? null : cyber_anchor(P.target)
+		if (!PA || PA.z != z || get_dist(src, PA) > CYBER_VIEW_RANGE + P.radius())
 			continue
 		keep[P] = TRUE
-		var/image/RI = cyber_follow(place(shown_actors, P, isturf(PA.loc) && !ismob(PA) ? PA.loc : PA, "ping", CYBER_LAYER_FX, CYBER_COLOR_PROXY, 110), PA)
-		var/sz = CYBER_PROXY_RADIUS * 2 + 1
+		var/image/RI = cyber_follow(place(shown_actors, P, isturf(PA.loc) && !ismob(PA) ? PA.loc : PA, "ping", CYBER_LAYER_FX, P.wide ? "#ffe27a" : CYBER_COLOR_PROXY, 110), PA)
+		var/sz = P.radius() * 2 + 1
 		RI.icon = CYBER_RING_ICON
 		RI.transform = CYBER_RING_SCALE(sz)
 	sync_bodies(T0, keep)

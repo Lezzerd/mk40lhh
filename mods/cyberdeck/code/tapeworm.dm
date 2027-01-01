@@ -56,6 +56,8 @@
 	W.runner = user
 	W.spot = target
 	W.need = user.web.ice_hp(user.web.ice_level(target)) * CYBER_WORM_BITE / CYBER_TICK
+	W.kind = src
+	W.need = max(1, round(W.need * pace))
 	user.tapeworm = W
 	user.web.tapeworms += W
 	user.set_dir(get_dir(user, target))
@@ -64,7 +66,16 @@
 	W.redraw()
 
 
+/singleton/cyber_script/tapeworm
+	/// множитель времени на блок
+	var/pace = 1
+
+/// Блок прогрызен.
+/singleton/cyber_script/tapeworm/proc/fed(mob/observer/cyberspace/user, turf/T)
+	return
+
 /datum/cyber_tapeworm
+	var/singleton/cyber_script/tapeworm/kind
 	var/mob/observer/cyberspace/runner
 	var/turf/spot
 	var/progress = 0
@@ -106,8 +117,8 @@
 	if (F && F.alarmed["\ref[runner]"] > world.time)
 		die("the fortress is awake and hunting for it.")
 		return
-	runner.deck.heat += CYBER_WORM_HEAT
-	if (runner.deck.heat >= runner.deck.max_heat)
+	runner.deck.add_heat(CYBER_WORM_HEAT)
+	if (!runner.deck.can_take(CYBER_WORM_HEAT))
 		runner.deck.heat = runner.deck.max_heat
 		die("the deck is overheated.")
 		return
@@ -120,7 +131,11 @@
 		for (var/mob/observer/cyberspace/R in web.runners)
 			R.ice_shatter_fx(spot)
 		sound_to(runner, sound('sound/effects/phasein.ogg', volume = 25))
+		var/mob/observer/cyberspace/host = runner
+		var/turf/T = spot
+		var/singleton/cyber_script/tapeworm/K = kind
 		qdel(src)
+		K?.fed(host, T)
 		return
 	var/now = round(progress / need * 10)
 	if (now != stage)

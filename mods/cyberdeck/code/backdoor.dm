@@ -73,6 +73,8 @@
 /datum/cyber_backdoor
 	var/obj/target
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck
+	/// сколько раз ещё сработает
+	var/uses = 1
 	/// когда погаснет; 0 -- ещё не вызван
 	var/active_until = 0
 	var/obj/effect/cyber_backdoor/sign
@@ -179,7 +181,7 @@
 	if (!T || active_until)
 		return
 	active_until = world.time + CYBER_BACKDOOR_TIME
-	deck.heat = min(deck.max_heat, deck.heat + 5)
+	deck.add_heat(5)
 	sign = new (T, src, H)
 	sound_to(H, sound('sound/machines/triple_beep.ogg', volume = 35))
 	to_chat(H, "<span style='color: [CYBER_BACKDOOR_COLOR]; font-family: monospace;'><b>TRAINER ON</b> :: [target.name] :: [CYBER_BACKDOOR_TIME / 10]s</span>")
@@ -188,6 +190,10 @@
 
 /datum/cyber_backdoor/proc/burn_out()
 	if (QDELETED(src))
+		return
+	if (--uses > 0)
+		active_until = 0
+		QDEL_NULL(sign)
 		return
 	if (target)
 		cyber_sparks(target, 1)

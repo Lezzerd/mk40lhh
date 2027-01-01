@@ -88,10 +88,10 @@
 	if (expire && expire > world.time)
 		console_print("KEY [uppertext(C.name)] already held: [cyber_clock(expire - world.time)] left.", CYBER_COLOR_DEAD)
 		return
-	if (deck.heat + 10 > deck.max_heat)
+	if (!deck.can_take(10))
 		console_error("Deck is overheating: cannot crack another stream.")
 		return
-	deck.heat += 10
+	deck.add_heat(10)
 	deck.channel_keys[C] = world.time + CYBER_KEY_TIME
 	console_print("KEY ACQUIRED: [uppertext(C.name)] channel, valid [CYBER_KEY_TIME / (1 MINUTE)] min.", C.color)
 	console_print("Jack into an intercom in realspace to open the channel on it.", CYBER_COLOR_DEAD)

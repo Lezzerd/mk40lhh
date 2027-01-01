@@ -135,7 +135,7 @@
 	if (F.op_ready[O.id] > world.time)
 		console_error("[uppertext(O.id)] is cooling down: [cyber_clock(F.op_ready[O.id] - world.time)].")
 		return
-	if (!sysop && deck && deck.heat + O.heat > deck.max_heat)
+	if (!sysop && deck && !deck.can_take(O.heat))
 		console_error("Deck is too hot to run [uppertext(O.id)].")
 		return
 	console_print("RUN [uppertext(O.id)] @ [F.name]", F.color)
@@ -143,7 +143,7 @@
 		return
 	F.op_ready[O.id] = world.time + O.cooldown
 	if (!sysop && deck)
-		deck.heat += O.heat
+		deck.add_heat(O.heat)
 	if (O.sabotage)
 		F.alarm(src)
 		F.warn_technicians("SABOTAGE IN THE [F.name]", "Root payload '[O.name]' was executed from inside the [lowertext(F.name)].", TRUE)

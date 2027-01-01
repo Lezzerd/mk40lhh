@@ -272,6 +272,7 @@
 		var/time = 2
 		if (!G)                                // новый глиф вылетает из аватара, на открытии -- по очереди
 			G = image(CYBER_GLYPH_ICON, src, state)
+			G.color = cyber_glyph_tint(entry)
 			G.plane = CYBER_PLANE_TEXT         // без свечения: мелкий знак должен быть чётким
 			G.layer = CYBER_LAYER_FX + 0.2
 			G.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -343,6 +344,7 @@
 /mob/observer/cyberspace/proc/show_windup(entry, px, py, with_thread = TRUE)
 	hide_windup()
 	wind_image = image(CYBER_GLYPH_ICON, src, cyber_glyph_state(entry, TRUE))
+	wind_image.color = cyber_glyph_tint(entry)
 	wind_image.plane = CYBER_PLANE_TEXT
 	wind_image.layer = CYBER_LAYER_FX + 0.3
 	wind_image.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -677,6 +679,7 @@
 		return
 	var/flight = clamp(round(get_dist(src, T) / 2), 1, 5)
 	var/image/I = image(CYBER_GLYPH_ICON, src.loc, cyber_glyph_state(S, TRUE, charged))
+	I.color = cyber_glyph_tint(S)
 	I.plane = CYBER_PLANE_TEXT
 	I.layer = CYBER_LAYER_FX + 0.3
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE

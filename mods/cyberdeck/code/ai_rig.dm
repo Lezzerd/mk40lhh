@@ -329,7 +329,7 @@
 		console_error("No NTNet there.")
 		return FALSE
 	var/cost = list("burn" = 15, "burst" = 50, "detonate" = 100, "sear" = 40)[action]
-	if (deck.heat + cost > deck.max_heat)
+	if (!deck.can_take(cost))
 		console_error("The lattice is overheating. Wait for it to cool.")
 		return FALSE
 	var/obj/item/organ/O = I
@@ -359,7 +359,7 @@
 			H.adjustBrainLoss(CYBER_SEAR_DAMAGE)
 			H.eye_blurry = max(H.eye_blurry, 6)
 			to_chat(H, SPAN_DANGER("A white needle goes in behind your eyes and turns."))
-	deck.heat += cost
+	deck.add_heat(cost)
 	if (action != "burst")
 		cyber_log("(AI) used [action] on \the [I][H ? " of [key_name(H)]" : ""].", src, T)
 	if (T.z == z)

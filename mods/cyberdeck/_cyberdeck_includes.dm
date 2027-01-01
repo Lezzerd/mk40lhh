@@ -87,5 +87,8 @@
 #include "code\ai_gifts.dm"
 #include "code\loadout.dm"
 #include "code\warez.dm"
+#include "code\brands.dm"
+#include "code\versions.dm"
+#include "code\decks.dm"
 #include "code\items.dm"
 #include "code\flash.dm"

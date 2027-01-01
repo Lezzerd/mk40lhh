@@ -159,9 +159,9 @@
 		return
 	burned[key] = world.time + 5 SECONDS
 	if (R.deck)
-		R.deck.heat = min(R.deck.max_heat, R.deck.heat + 15)
+		R.deck.add_heat(15)
 		R.deck.take_internal_damage(R.sysop_rights() ? 2 : 4)
-	R.stun_until = max(R.stun_until, world.time + 8)
+	R.stun_to(world.time + 8)
 	R.console_error("[name] passes through you. [desc]")
 	R.cyber_shake(6, 8)
 	R.command_flash()

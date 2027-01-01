@@ -38,6 +38,8 @@
 	for (var/datum/cyber_entity/sentry/S in user.sentries)
 		if (S.finished)
 			continue
+		if (S.freed)
+			continue
 		if (S.turned_until)
 			return "One traitor at a time."
 		any = TRUE
@@ -48,9 +50,12 @@
 	var/turf/T = get_turf(target)
 	var/datum/cyber_entity/sentry/S = user.sentry_near(T || user.loc, T ? 1 : CYBER_TURN_RANGE)
 	if (S)
-		S.turn_coat()
+		turn_it(S)
 	else
 		user.console_error("PEREKUP: missed.")
+
+/singleton/cyber_script/turncoat/proc/turn_it(datum/cyber_entity/sentry/S)
+	S.turn_coat()
 
 /singleton/cyber_script/turncoat/cast(mob/observer/cyberspace/user, turf/T, charged)
 	var/hit = user.sentry_near(T, 1)
@@ -71,6 +76,8 @@
 	/// до какого времени страж на стороне раннера; 0 -- враг
 	var/turned_until = 0
 	var/next_blow = 0
+	/// отпущен насовсем: раннер ему больше не интересен
+	var/freed = FALSE
 	var/old_color
 
 /datum/cyber_entity/sentry/proc/turn_coat()
@@ -91,6 +98,9 @@
 	runner.console_error("PEREKUP: it remembers you.")
 
 /datum/cyber_entity/sentry/tick()
+	if (freed)
+		wander()
+		return
 	if (!turned_until || finished || !runner || !runner.client || runner.leaving || runner.web_suspended || runner.z != spot.z)
 		return ..()
 	if (world.time > turned_until)

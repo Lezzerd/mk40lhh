@@ -371,10 +371,10 @@
 	else if (istype(E))
 		duration = LAZYLEN(E.pilots) ? CYBER_HIJACK_PILOTED : CYBER_HIJACK_MECH
 		heat = 30
-	if (deck.heat + heat > deck.max_heat)
+	if (!deck.can_take(heat))
 		console_error("The deck is overheating. Wait for it to cool.")
 		return
-	deck.heat += heat
+	deck.add_heat(heat)
 	hijack_target = M
 	hijack_until = world.time + duration
 	console_print("HIJACKING [web.puppet_nid(M)] ([M.name]): [duration / 10]s. Stay within [CYBER_HIJACK_RANGE] tiles.", CYBER_PUPPET_COLOR)
@@ -545,7 +545,7 @@
 	if (lost)
 		release_puppet(lost)
 		return
-	deck.heat += puppet_heat()
+	deck.add_heat(puppet_heat())
 	if (deck.heat >= deck.max_heat)
 		deck.heat = deck.max_heat
 		release_puppet("your deck has overheated")
@@ -1170,7 +1170,7 @@
 	var/mob/observer/cyberspace/C = E.cyber_session
 	cyber_sparks(E, 3)
 	if (C.deck)
-		C.deck.heat = min(C.deck.max_heat, C.deck.heat + 30)
+		C.deck.add_heat(30)
 	C.release_puppet("the pilot ripped out the uplink")
 
 #undef CYBER_HIJACK_RANGE

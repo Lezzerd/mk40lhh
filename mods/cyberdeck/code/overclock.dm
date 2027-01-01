@@ -448,7 +448,9 @@
 		damage *= 1 + min(CYBER_OC_FRAGILE_MAX, CYBER_OC_FRAGILE * length(cyber_oc_parts))
 		if (damagetype == DAMAGE_BRUTE && oc_count(/singleton/cyber_overclock/armor))
 			damage *= 0.8
-	return ..(damage, damagetype, def_zone, damage_flags, used_weapon, armor_pen, silent, given_organ)
+	. = ..(damage, damagetype, def_zone, damage_flags, used_weapon, armor_pen, silent, given_organ)
+	if (cyber_stalled && damage > 0 && damagetype == DAMAGE_BRUTE && (def_zone == BP_HEAD || given_organ?.organ_tag == BP_HEAD))
+		cyber_stalled.restart(TRUE)          // decks.dm
 
 /mob/living/carbon/human/Life()
 	. = ..()

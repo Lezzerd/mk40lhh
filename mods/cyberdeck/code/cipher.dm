@@ -100,7 +100,7 @@
 	var/mob/living/carbon/human/H = wearer()
 	if (H)
 		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
-		to_chat(H, "<span style='color: [CYBER_CIPHER_COLOR]; font-family: monospace; font-size: 120%;'><b>[C.mark] DECODED: [C.script.name]</b></span>")
+		to_chat(H, "<span style='color: [CYBER_CIPHER_COLOR]; font-family: monospace; font-size: 120%;'><b>[C.mark] DECODED: [C.script.title()]</b></span>")
 	cyber_log("decoded [C.script.name].", H)
 
 /// Прочитанные шифровки в кэше становятся обычными схематиками.

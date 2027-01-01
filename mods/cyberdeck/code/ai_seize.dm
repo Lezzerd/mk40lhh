@@ -228,7 +228,7 @@ machine->operator = NULL; machine->will = mine;"}
 	if (S.ready[U] > world.time)
 		console_error("[U.name]: the machine is still busy.")
 		return
-	if (deck.heat + U.heat > deck.max_heat)
+	if (!deck.can_take(U.heat))
 		console_error("[U.name]: the deck is overheating. Wait for it to cool.")
 		return
 	S.ready[U] = world.time + 1 MINUTE         // пока выбирают и печатают, второй раз не начать

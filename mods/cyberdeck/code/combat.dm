@@ -160,7 +160,7 @@
 	return TRUE
 
 /// Тайлы по прямой от from через goal, не дальше reach; лёд на пути -- последний из них.
-/singleton/cyber_web/proc/ray(turf/from, turf/goal, reach)
+/singleton/cyber_web/proc/ray(turf/from, turf/goal, reach, pierce = 0)
 	. = list()
 	var/dx = goal.x - from.x
 	var/dy = goal.y - from.y
@@ -172,7 +172,7 @@
 		if (!N)
 			return
 		. += N
-		if (ice_level(N))
+		if (ice_level(N) && pierce-- <= 0)
 			return
 
 /datum/cyber_anomaly/proc/fight()
@@ -388,7 +388,7 @@
 			R.spark_fx(T, color, 1.3)
 			var/turf/N = get_step(R, get_dir(old, T))
 			if (N && web.can_enter(N) && !web.ice_level(N))
-				R.forceMove(N)
+				R.shoved(N)
 				R.refresh_view(TRUE)
 			sound_to(R, sound('sound/effects/bamf.ogg', volume = 25))
 			R.defense_burn(7, 1, title)
@@ -435,12 +435,12 @@
 		if (!N || web.ice_level(N) || !web.can_enter(N))
 			slammed = TRUE
 			break
-		R.forceMove(N)
+		R.shoved(N)
 	R.refresh_view(TRUE)
 	R.spark_fx(get_turf(R), color, 2)
 	R.cyber_shake(4, 4)
 	sound_to(R, sound('sound/effects/bamf.ogg', volume = 35))
-	R.stun_until = max(R.stun_until, world.time + (slammed ? 9 : 3))
+	R.stun_to(world.time + (slammed ? 9 : 3))
 	R.defense_burn(slammed ? 16 : 9, slammed ? 4 : 1, name)
 
 /datum/cyber_anomaly/leech/proc/let_loose()
@@ -467,10 +467,10 @@
 	if (get_dist(spot, R) > 2 && pulses % 2)
 		var/turf/N = get_step(R, get_dir(R, spot))
 		if (N && web.can_enter(N) && !web.ice_level(N))
-			R.forceMove(N)
+			R.shoved(N)
 			R.refresh_view(TRUE)
 	addtimer(new Callback(src, PROC_REF(drain)), CYBER_LATCH_STEP)
-	R.deck.heat = min(R.deck.max_heat, R.deck.heat + 4)
+	R.deck.add_heat(4)
 	if (R.deck.heat >= R.deck.max_heat || !pulses)      // последний глоток -- самый злой
 		R.defense_burn(4, 2, name)
 
@@ -576,7 +576,7 @@
 		V.data_stream_fx(spot, color, 4)
 		var/turf/N = get_step(V, get_dir(V, spot))
 		if (N && web.can_enter(N) && !web.ice_level(N))
-			V.forceMove(N)
+			V.shoved(N)
 			V.refresh_view(TRUE)
 
 /datum/cyber_anomaly/screamer/stagger(time)
@@ -654,12 +654,12 @@
 			if (QDELETED(src) || dead)
 				return
 			continue
-		V.stun_until = max(V.stun_until, world.time + 4)
+		V.stun_to(world.time + 4)
 		V.lens_kick(2, 8)
 		V.command_flash()
 		var/turf/N = get_step(V, get_dir(from, V))
 		if (N && web.can_enter(N) && !web.ice_level(N))
-			V.forceMove(N)
+			V.shoved(N)
 			V.refresh_view(TRUE)
 		V.defense_burn(9, 2, name)
 	addtimer(new Callback(src, PROC_REF(front), from, r + 1, quiet, struck), CYBER_SCREAM_PACE)
@@ -721,7 +721,7 @@
 			if (!dead)
 				stagger(16)
 			return
-		V.stun_until = max(V.stun_until, world.time + 5)
+		V.stun_to(world.time + 5)
 		V.defense_burn(18, 5, name)
 	if (crashed && !length(caught))
 		for (var/mob/observer/cyberspace/V in web.runners)
@@ -907,6 +907,8 @@
 
 /// Попадание. quiet -- пуля из очереди, последнюю бьём громко. from -- откуда прилетело: для щитов.
 /mob/observer/cyberspace/proc/shot_hit(datum/D, amount, quiet = FALSE, weapon = "SHOT", turf/from)
+	if (deck)
+		amount *= deck.shot_mult()
 	var/datum/cyber_anomaly/A = D
 	if (istype(A))
 		A.hit_from = from
@@ -938,17 +940,24 @@
 	var/answer = R.deflects(from, quiet)
 	if (answer)
 		if (answer == "parry")
+			R.parry_with?.returned(R, src)
 			defense_burn(max(6, amount * 3), 1, "[weapon], RETURNED", 0)
 		return
 	// живого раннера держит лёд, поэтому бьём вдвое сильнее; у ИИ и энграмм льда нет
 	var/live = istype(R.body)
+	var/mob/living/carbon/human/H = live ? R.body : null
+	var/shielded = H && !H.body_ice_open()
 	if (!quiet)
 		R.defense_burn(amount * (live ? 6 : 3), live ? 3 : 1, weapon)
+		if (shielded && H.body_ice_open())
+			deck?.ice_broken(H, src)
 		return
 	var/burn = amount * (live ? 6 : istype(R, /mob/observer/cyberspace/ai) ? 1.5 : 3)
 	if (!R.ice_soak(burn, weapon, TRUE))
 		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + burn)
 		R.cyber_shake(2, 2)
+	else if (shielded && H.body_ice_open())
+		deck?.ice_broken(H, src)
 
 
 // ---------------------------------------------------------------------------
@@ -1021,7 +1030,7 @@
 		return
 	if (user.gun_target)
 		return "VULCAN is still firing."
-	if (mode == "long" && user.deck.heat + heat * 2 > user.deck.max_heat)
+	if (mode == "long" && !user.deck.can_take(heat * 2))
 		return "The deck is too hot for a long burst."
 	if (!user.shot_target(CYBER_GUN_RANGE))
 		return "VULCAN: no target within [CYBER_GUN_RANGE] tiles."
@@ -1031,7 +1040,7 @@
 
 /singleton/cyber_script/tech/vulcan/use(mob/observer/cyberspace/user, atom/target, mode)
 	if (mode == "long")
-		user.deck.heat += heat
+		user.deck.add_heat(heat)
 	user.open_fire(user.shot_target(CYBER_GUN_RANGE), CYBER_GUN_ROUNDS * (mode == "long" ? 2 : 1))
 
 /mob/observer/cyberspace

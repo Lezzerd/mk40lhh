@@ -60,7 +60,7 @@
 
 /// Ответ льда на каждый удар.
 /singleton/cyber_body_ice/proc/react(mob/observer/cyberspace/runner, mob/living/carbon/human/H)
-	runner.deck.heat = min(runner.deck.max_heat, runner.deck.heat + heat)
+	runner.deck.add_heat(heat)
 
 /// Лёд заметил взлом. Носитель об этом не узнаёт.
 /singleton/cyber_body_ice/proc/warn(mob/living/carbon/human/H, mob/observer/cyberspace/runner)
@@ -187,7 +187,7 @@
 		return ..()
 	if (H.body_ice_open())
 		return "There is no ICE on that signature."
-	if (mode == "hard" && user.deck.heat + CYBER_BREACH_HARD_HEAT > user.deck.max_heat)
+	if (mode == "hard" && !user.deck.can_take(CYBER_BREACH_HARD_HEAT))
 		return "The deck is too hot for a hard breach."
 	return user.body_denial(H)
 
@@ -195,7 +195,7 @@
 	if (!ishuman(target))
 		return ..()
 	if (mode == "hard")
-		user.deck.heat = min(user.deck.max_heat, user.deck.heat + CYBER_BREACH_HARD_HEAT)
+		user.deck.add_heat(CYBER_BREACH_HARD_HEAT)
 		cyber_hard_echo(target)
 	user.strike_body_ice(target, mode == "hard" ? 3 : 2)
 

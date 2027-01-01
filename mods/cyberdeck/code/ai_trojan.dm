@@ -114,10 +114,10 @@
 	if (!user.web.ntnet_on(H.z))
 		user.console_error("WEAR: no NTNet there.")
 		return
-	if (user.deck.heat + CYBER_WEAR_HEAT > user.deck.max_heat)
+	if (!user.deck.can_take(CYBER_WEAR_HEAT))
 		user.console_error("WEAR: the deck is overheating. Wait for it to cool.")
 		return
-	user.deck.heat += CYBER_WEAR_HEAT
+	user.deck.add_heat(CYBER_WEAR_HEAT)
 	user.wear_body(H)
 
 /mob/observer/cyberspace/ai/proc/wear_body(mob/living/carbon/human/H)

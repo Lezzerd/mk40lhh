@@ -69,7 +69,7 @@ while (dist(you, you)) dist--;"}
 			continue
 		caught[D] = CYBER_CRUSH_DAMAGE * (get_dist(at, T) <= 1 ? 1 : 0.5)
 		if (istype(R))
-			R.stun_until = max(R.stun_until, world.time + CYBER_CRUSH_TIME + 4)
+			R.stun_to(world.time + CYBER_CRUSH_TIME + 4)
 			R.cyber_title("THERE IS NO ROOM", "", hand_color, CYBER_CRUSH_TIME + 4)
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
 		R.collapse_fx(T, CYBER_CRUSH_PULL + 5, CYBER_CRUSH_TIME)
@@ -99,7 +99,7 @@ while (dist(you, you)) dist--;"}
 		else if (istype(S))
 			S.glide(N)
 		else if (istype(R) && web.can_enter(N))
-			R.forceMove(N)
+			R.shoved(N)
 			R.refresh_view(TRUE)
 
 /mob/observer/cyberspace/proc/collapse_crush(turf/T, list/caught)

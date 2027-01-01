@@ -39,6 +39,8 @@
 /mob/observer/cyberspace/proc/expose(amount)
 	if (leaving || network_friend())
 		return
+	if (amount > 0 && deck)
+		amount *= deck.noise
 	notice = clamp(notice + amount, 0, 100)
 
 /mob/observer/cyberspace/proc/lose_notice(amount)
@@ -56,13 +58,14 @@
 	if (ice_soak(heat, source))             // body_ice.dm
 		lens_kick(1.3, 4)
 		return
-	deck.heat = min(deck.max_heat, deck.heat + heat)
+	deck.add_heat(heat)
 	deck.take_internal_damage(damage)
 	lens_kick(1.7, 6)
 	cyber_shake(3, 5)
 	if (istype(body))
 		body.adjustHalLoss(round(heat * 0.4))
-	if (deck.heat >= deck.max_heat)
+	deck.hit_taken(src)
+	if (deck.heat >= deck.max_heat && !deck.overheat_saved(src, source))
 		cyber_title("LIQUIDATED", source, CYBER_COLOR_PURGE)
 		jack_out(CYBER_EXIT_FORCED, "[source] burns through the last of your deck and cuts the link for you.")
 		return
@@ -84,7 +87,7 @@
 		if (2)
 			expose(2)
 			if (deck && deck.heat < deck.max_heat * 0.9)   // греет, но сам не убивает
-				deck.heat += 3
+				deck.add_heat(3)
 			sound_to(src, sound('sound/effects/sparks1.ogg', volume = 15))
 		if (3)
 			sound_to(src, sound('sound/effects/bsd_zap_1.ogg', volume = 25))

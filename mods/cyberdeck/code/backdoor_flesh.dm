@@ -59,7 +59,7 @@
 		to_chat(H, SPAN_WARNING("The backdoor is still catching its breath ([round((ready_at - world.time) / 10)]s)."))
 		return
 	if (fire())
-		deck.heat = min(deck.max_heat, deck.heat + 8)
+		deck.add_heat(8)
 		sound_to(H, sound('sound/machines/triple_beep.ogg', volume = 35))
 	else
 		to_chat(H, SPAN_WARNING("The backdoor answers, and nothing happens."))
@@ -124,7 +124,7 @@
 	heat = 25
 
 /singleton/cyber_implant_act/backdoor/allowed(mob/observer/cyberspace/user)
-	return user.deck && (GET_SINGLETON(/singleton/cyber_script/backdoor) in user.deck.loaded())
+	return user.deck && user.deck.has_line(/singleton/cyber_script/backdoor)
 
 /singleton/cyber_implant_act/backdoor/fits(obj/item/organ/O)
 	return !O.cyber_foreign && !O.cyber_shielded()

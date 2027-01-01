@@ -411,7 +411,7 @@
 				throw_back(web, R)
 			continue
 		var/direct = R.loc == T
-		R.stun_until = max(R.stun_until, world.time + (direct ? 3 : 1))
+		R.stun_to(world.time + (direct ? 3 : 1))
 		R.defense_burn(direct ? 20 : 10, direct ? 4 : 1, "FIREBALL", 0)
 
 /// Отбитый шар летит в волшебника.
@@ -464,7 +464,7 @@
 		if (answer)
 			continue
 		V.spark_fx(V.loc, "#9ad0ff", 2)
-		V.stun_until = max(V.stun_until, world.time + 4)
+		V.stun_to(world.time + 4)
 		V.defense_burn(15, 3, "LIGHTNING", 0)
 
 /datum/cyber_anomaly/wizard/proc/begin_rite(singleton/cyber_web/web, mob/observer/cyberspace/R)
@@ -504,7 +504,7 @@
 			A.hurt(9)
 	for (var/mob/observer/cyberspace/V in web.runners.Copy())
 		if (fair_game(V) && (V.loc in tiles) && !V.deflects(spot))
-			V.stun_until = max(V.stun_until, world.time + 6)
+			V.stun_to(world.time + 6)
 			V.defense_burn(26, 5, "LICENSE AGREEMENT", 0)
 
 

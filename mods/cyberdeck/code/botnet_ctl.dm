@@ -46,12 +46,12 @@
 		queued["[S.type]"] = (queued["[S.type]"] || 0) + 1
 	var/list/stock = list()
 	var/list/protocols = list()
-	for (var/singleton/cyber_script/S in cyber_code_list())
+	for (var/singleton/cyber_script/S in deck.buildable())
 		var/have = deck.code[S] || 0
 		var/coming = queued["[S.type]"] || 0
 		var/list/row = list(list(
 			"type" = "[S.type]",
-			"name" = S.name,
+			"name" = S.title(),
 			"desc" = S.desc,
 			"have" = have,
 			"coming" = coming,
@@ -85,7 +85,7 @@
 			if (denial)
 				to_chat(H, SPAN_WARNING(denial))
 		if ("fill")
-			for (var/singleton/cyber_script/S in cyber_code_list())
+			for (var/singleton/cyber_script/S in deck.buildable())
 				if (!istype(S, /singleton/cyber_script/protocol))
 					deck.queue_code(S)
 		if ("cancel")

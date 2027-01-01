@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // ПРОТОКОЛЫ С ПРИЦЕЛОМ. Обычный протокол бьёт по отсеку сразу, эти ждут ещё одного щелчка.
-//   FRIENDSHIP -- APC копит дугу (искрит: в реальном мире это видно), раннер показывает тайл не дальше
+//   DRUZHBA -- APC копит дугу (искрит: в реальном мире это видно), раннер показывает тайл не дальше
 //                 CYBER_ARC_REACH и на виду у APC. Разряд бьёт в него: людей, а технику на нём -- импульсом. Не
 //                 выбрал за CYBER_ARC_TIME -- дуга уходит в ближайшего сама, хоть в хозяина.
 //   LIMELIGHT  -- раннер садится в камеру, и каждый щелчок -- слабый лазер прямо из объектива.
@@ -18,6 +18,7 @@
 	/// APC, который ждёт цели дуги
 	var/obj/machinery/power/apc/arc_from
 	var/arc_until = 0
+	var/singleton/cyber_script/protocol/druzhba/arc_with
 	/// заряженная камера
 	var/obj/machinery/camera/lens
 	var/lens_shots = 0
@@ -26,17 +27,18 @@
 
 
 // ---------------------------------------------------------------------------
-// FRIENDSHIP
+// DRUZHBA
 // ---------------------------------------------------------------------------
-/singleton/cyber_script/protocol/friendship/use(mob/observer/cyberspace/user, atom/target, mode)
+/singleton/cyber_script/protocol/druzhba/use(mob/observer/cyberspace/user, atom/target, mode)
 	. = ..()
 	user.arc_from = target
+	user.arc_with = src
 	user.arc_until = world.time + CYBER_ARC_TIME
-	user.console_print("FRIENDSHIP: pick a place.", hand_color)
+	user.console_print("[name]: pick a place.", hand_color)
 	addtimer(new Callback(src, PROC_REF(charge), user, target), 10)
 
 /// Пока дуга ищет цель, APC искрит, а раннер видит круг досягаемости.
-/singleton/cyber_script/protocol/friendship/proc/charge(mob/observer/cyberspace/user, obj/machinery/power/apc/P)
+/singleton/cyber_script/protocol/druzhba/proc/charge(mob/observer/cyberspace/user, obj/machinery/power/apc/P)
 	if (QDELETED(P) || QDELETED(user) || user.arc_from != P)
 		return
 	if (user.leaving || world.time >= user.arc_until)
@@ -53,7 +55,7 @@
 	user.cyber_ring(get_turf(P), hand_color, CYBER_ARC_REACH * 2 + 1, 9)
 	addtimer(new Callback(src, PROC_REF(charge), user, P), 10)
 
-/singleton/cyber_script/protocol/friendship/proc/discharge(obj/machinery/power/apc/P, turf/goal)
+/singleton/cyber_script/protocol/druzhba/proc/discharge(obj/machinery/power/apc/P, turf/goal)
 	var/turf/T = get_turf(P)
 	var/obj/item/cell/cell = P.get_cell()
 	if (!cell || !T || !goal)
@@ -70,19 +72,22 @@
 	goal.visible_message(SPAN_DANGER("An arc leaps out of \the [P]!"))
 	var/power = round(25 + 45 * share)
 	for (var/mob/living/M in goal)
-		to_chat(M, SPAN_DANGER("The arc from \the [P] goes through you!"))
-		if (iscarbon(M))
-			M.electrocute_act(power, P)
-			M.Weaken(4)
-		else
-			M.apply_damage(power, DAMAGE_BURN)
-			M.emp_act(EMP_ACT_LIGHT)
-		if (goal != T)
-			M.throw_at(get_edge_target_turf(M, get_dir(T, goal)), 3, 2)
+		zap(M, power, T)
 	for (var/obj/machinery/M in goal)
 		if (M != P)
 			M.emp_act(EMP_ACT_LIGHT)
 			cyber_sparks(M, 4)
+
+/singleton/cyber_script/protocol/druzhba/proc/zap(mob/living/M, power, turf/from)
+	to_chat(M, SPAN_DANGER("The arc goes through you!"))
+	if (iscarbon(M))
+		M.electrocute_act(power, from)
+		M.Weaken(4)
+	else
+		M.apply_damage(power, DAMAGE_BURN)
+		M.emp_act(EMP_ACT_LIGHT)
+	if (M.loc != from)
+		M.throw_at(get_edge_target_turf(M, get_dir(from, M)), 3, 2)
 
 /mob/observer/cyberspace/proc/aim_arc(turf/T)
 	var/obj/machinery/power/apc/P = arc_from
@@ -90,11 +95,11 @@
 		arc_from = null
 		return
 	if (get_dist(P, T) > CYBER_ARC_REACH || !(T in view(CYBER_ARC_REACH, get_turf(P))))
-		console_error("FRIENDSHIP: the arc does not reach there.")
+		console_error("[arc_with.name]: the arc does not reach there.")
 		return
 	arc_from = null
-	var/singleton/cyber_script/protocol/friendship/S = GET_SINGLETON(/singleton/cyber_script/protocol/friendship)
-	cyber_log("aimed the FRIENDSHIP arc from \the [P].", src, T)
+	var/singleton/cyber_script/protocol/druzhba/S = arc_with
+	cyber_log("aimed the [S.name] arc from \the [P].", src, T)
 	data_stream_fx(T, S.hand_color, 6)
 	S.discharge(P, T)
 
@@ -153,10 +158,10 @@ while (frames--) { focus(cursor); lamp = OVERLOAD; }"}
 	if (world.time > lens_until)
 		lens_burn()
 		return
-	if (deck.heat + CYBER_LENS_HEAT > deck.max_heat)
+	if (!deck.can_take(CYBER_LENS_HEAT))
 		to_chat(src, SPAN_WARNING("The deck is overheating."))
 		return
-	deck.heat += CYBER_LENS_HEAT
+	deck.add_heat(CYBER_LENS_HEAT)
 	lens_ready = world.time + CYBER_LENS_GAP
 	K.set_dir(get_dir(K, T))
 	var/obj/item/projectile/beam/cyber_lens/P = new (get_turf(K))

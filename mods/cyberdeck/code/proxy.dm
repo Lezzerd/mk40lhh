@@ -16,6 +16,8 @@
 	var/area/area
 	var/expire = 0
 	var/saved_emagged = FALSE
+	/// зона вдвое шире, у APC -- ещё и за стены отсека
+	var/wide = FALSE
 
 /datum/cyber_proxy/New(obj/T, mob/observer/cyberspace/who)
 	..()
@@ -53,9 +55,12 @@
 	var/turf/OT = get_turf(O)
 	if (!TT || !OT || TT.z != OT.z)
 		return FALSE
-	if (area)
-		return get_area(OT) == area
-	return get_dist(OT, TT) <= CYBER_PROXY_RADIUS
+	if (area && get_area(OT) == area)
+		return TRUE
+	return (!area || wide) && get_dist(OT, TT) <= radius()
+
+/datum/cyber_proxy/proc/radius()
+	return CYBER_PROXY_RADIUS * (wide ? 2 : 1)
 
 
 // Журнал консоли: никнейм раннера остаётся в системе. Видит тот, кто разбирается в компьютерах.
@@ -78,10 +83,12 @@
 /mob/observer/cyberspace/proc/begin_proxy(obj/O)
 	job_target = O
 	job_kind = "proxy"
+	seed_type = /datum/cyber_proxy
 	job_steps = 0
 	console_print("SEED: injecting a relay into [web.nid_of(O)]. Stay within range.")
 
 /mob/observer/cyberspace/proc/abort_job(reason)
+	job_twin = null
 	job_target = null
 	job_kind = null
 	job_steps = 0
@@ -106,8 +113,14 @@
 	else if (job_steps >= CYBER_PROXY_STEPS)
 		finish_proxy()
 
+/mob/observer/cyberspace
+	/// второе устройство, которое ломают заодно
+	var/obj/job_twin
+	/// чем ставят прокси
+	var/seed_type = /datum/cyber_proxy
+
 /mob/observer/cyberspace/proc/job_total()
-	return job_kind == "breach" ? CYBER_BREACH_STEPS : CYBER_PROXY_STEPS
+	return job_kind == "breach" ? CYBER_BREACH_STEPS * (job_twin ? 2 : 1) : CYBER_PROXY_STEPS
 
 /mob/observer/cyberspace/proc/finish_proxy()
 	var/obj/O = job_target
@@ -119,9 +132,9 @@
 		return
 	var/chance = clamp(round((92 - N.security * 8 - deck.heat / 6) * deck.hack_power), 20, 95)
 	if (prob(chance))
-		web.add_proxy(new /datum/cyber_proxy(O, src))
+		web.add_proxy(new seed_type(O, src))
 		cyber_sparks_hud_flash()
-		web_tell(SPAN_NOTICE("<b>SEEDING</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
+		web_tell(SPAN_NOTICE("<b>SEEDING</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS * (seed_type == /datum/cyber_proxy ? 1 : 2)] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
 	else
 		cyber_sparks(O, 4)
@@ -138,6 +151,7 @@
 	job_target = O
 	job_kind = "breach"
 	job_steps = 0
+	job_twin = null
 	console_print("CRACK: probing the firewall of [web.nid_of(O)]. Stay within range.")
 
 /mob/observer/cyberspace/proc/finish_breach()
@@ -149,8 +163,12 @@
 	if (!N || QDELETED(O))
 		return
 	var/chance = clamp(round((85 - N.security * 10 - deck.heat / 5) * deck.hack_power), 15, 90)
+	var/obj/twin = job_twin
+	job_twin = null
 	if (prob(chance))
 		breach_success(O, N)
+		if (twin && !QDELETED(twin) && !QDELETED(src) && get_z(twin) == z && web.node_for(twin) && !web.is_breached(twin))
+			breach_success(twin, web.node_for(twin))
 	else
 		console_error("The firewall of [web.nid_of(O)] bites the probe off and follows it back to you.")
 		defense_burn(8, rand(1, 3), "FIREWALL", 4)
@@ -177,7 +195,7 @@
 	var/singleton/cyber_node/N = web.node_for(O)
 	if (!N)
 		return
-	deck.heat = min(deck.max_heat, deck.heat + CYBER_BREACH_HARD_HEAT)
+	deck.add_heat(CYBER_BREACH_HARD_HEAT)
 	cyber_hard_echo(O)
 	cyber_shake(2, 4)
 	system_voice("brute")
@@ -226,17 +244,17 @@
 	linked[O] = world.time + CYBER_LINK_TIME
 	next_connect = world.time + CYBER_CONNECT_COOLDOWN
 	connect_spam = 0
-	deck.heat = min(deck.max_heat, deck.heat + 2)
+	deck.add_heat(2)
 	var/id = N.label(O)
 	web_tell(SPAN_NOTICE("Link established with the [N.name][id ? " [id]" : ""]."))
 	refresh_view(TRUE)
 
 /mob/observer/cyberspace/proc/brute_force(obj/O, singleton/cyber_node/N)
 	connect_spam = 0
-	if (deck.heat + 8 > deck.max_heat)
+	if (!deck.can_take(8))
 		web_tell(SPAN_WARNING("The deck is too hot to brute-force anything."))
 		return
-	deck.heat += 8
+	deck.add_heat(8)
 	cyber_sparks(O, 3)
 	cyber_sparks_hud_flash()
 	establish_link(O, N)

@@ -356,9 +356,9 @@
 		if (QDELETED(B) || !core)
 			continue
 		if (B.cyber_lord != core)
-			if (deck.heat + CYBER_ARMY_HEAT > deck.max_heat || !B.cyber_enlist(core))
+			if (!deck.can_take(CYBER_ARMY_HEAT) || !B.cyber_enlist(core))
 				continue
-			deck.heat += CYBER_ARMY_HEAT
+			deck.add_heat(CYBER_ARMY_HEAT)
 			data_stream_fx(get_turf(B), CYBER_ARMY_COLOR, 3)
 		units += B
 	if (length(units))

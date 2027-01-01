@@ -174,10 +174,10 @@
 	if (world.time < next_hack)
 		console_error("Your intrusion routines are still cooling down.")
 		return
-	if (deck.heat + CYBER_BODY_HEAT > deck.max_heat)
+	if (!deck.can_take(CYBER_BODY_HEAT))
 		console_error("The deck is overheating. Wait for it to cool.")
 		return
-	deck.heat += CYBER_BODY_HEAT
+	deck.add_heat(CYBER_BODY_HEAT)
 	next_hack = world.time + CYBER_HACK_COOLDOWN
 	strike_body_ice(H, 1)
 
@@ -206,6 +206,7 @@
 		cyber_ring(T, "#ffffff", 3, 7)
 		sound_to(src, sound('sound/effects/Glassbr3.ogg', volume = 40))
 		console_print("[ice.name] IS DOWN for [round((H.cyber_ice_open_until - world.time) / 10)]s. Their hardware is yours.", CYBER_COLOR_LINKED)
+		deck.ice_broken(H, src)
 		cyber_log("broke the implant ICE of [key_name(H)] from cyberspace.", src, T)
 	refresh_view(TRUE)
 
@@ -292,11 +293,11 @@
 	if (world.time < next_hack)
 		console_error("Your intrusion routines are still cooling down.")
 		return
-	if (deck.heat + A.heat > deck.max_heat)
+	if (!deck.can_take(A.heat))
 		fizzle_fx(get_turf(H), CYBER_COLOR_LINKED)
 		console_error("The deck is overheating. Wait for it to cool.")
 		return
-	deck.heat += A.heat
+	deck.add_heat(A.heat)
 	next_hack = world.time + CYBER_HACK_COOLDOWN
 	hack_mark = H
 	hack_mark_until = max(hack_mark_until, world.time + CYBER_BODY_MARK_TIME)

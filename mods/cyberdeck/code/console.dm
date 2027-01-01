@@ -328,14 +328,20 @@
 		return FALSE
 	var/denial = S.can_use(src, target, mode)
 	if (denial)
-		console_error(denial)
+		console_error(S.own_words(denial))
 		return FALSE
-	if (deck.heat + S.heat > deck.max_heat)
+	if (deck.stalled())
+		return FALSE
+	var/cost = deck.script_cost(S)
+	if (!deck.can_take(cost))
 		console_error("The deck is overheating. Wait for it to cool.")
 		return FALSE
-	deck.heat += S.heat
+	deck.add_heat(cost)
 	cooldowns["[S.type]"] = world.time + S.cooldown * (deck.tuning_works(/singleton/cyber_tuning/deck) ? 0.7 : 1)
 	S.use(src, target, mode)
+	if (QDELETED(src) || leaving || !deck)
+		return TRUE
+	deck.script_ran(S, src)
 	refresh_cyber_hud()
 	return TRUE
 

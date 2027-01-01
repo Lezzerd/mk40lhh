@@ -79,7 +79,7 @@
 	var/turf/T = spot
 	for (var/mob/observer/cyberspace/R in C.web.runners)
 		R.mine_blast_fx(T)
-	C.stun_until = world.time + CYBER_MINE_STUN
+	C.stun_to(world.time + CYBER_MINE_STUN)
 	C.defusing = null
 	C.console_error("LOGIC MINE DETONATED: deck [C.deck ? C.deck.integrity_percent() : 0]%, signal frozen.")
 	sound_to(C, sound('sound/effects/Explosion1.ogg', volume = 40))
@@ -273,7 +273,7 @@
 	if (QDELETED(M))
 		return
 	if (deck)
-		deck.heat = min(deck.max_heat, deck.heat + 5)
+		deck.add_heat(5)
 	console_print("Logic mine disarmed.", CYBER_COLOR_LINKED)
 	sound_to(src, sound('sound/machines/twobeep.ogg', volume = 30))
 	ice_shards(M.spot, 8, 16)

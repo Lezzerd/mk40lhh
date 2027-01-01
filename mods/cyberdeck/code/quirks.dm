@@ -36,7 +36,7 @@
 	good = FALSE
 
 /singleton/cyber_quirk/flare/fire(mob/observer/cyberspace/user, turf/T)
-	user.deck.heat = min(user.deck.max_heat, user.deck.heat + 20)
+	user.deck.add_heat(20)
 	user.cyber_ring(T, "#ff7a2a", 5, 6)
 	user.cyber_shake(4, 6)
 
@@ -127,7 +127,7 @@
 		for (var/i = 1 to 2)
 			var/turf/N = get_step_towards(R, T)
 			if (N && user.web.can_enter(N) && !user.web.ice_level(N) && !user.web.inside_fortress(N))
-				R.forceMove(N)
+				R.shoved(N)
 		R.cyber_shake(3, 4)
 		R.refresh_view(TRUE)
 
@@ -232,7 +232,7 @@
 		return
 	// у него заряд уже имеет свой смысл
 	if (charged && !istype(S, /singleton/cyber_script/tech/vulcan))
-		deck.heat = min(deck.max_heat, deck.heat + CYBER_CHARGE_HEAT)
+		deck.add_heat(CYBER_CHARGE_HEAT)
 		var/singleton/cyber_quirk/Q = web.charge_quirk(S)
 		quirk_fx(T)
 		Q.fire(src, T)
@@ -302,19 +302,19 @@
 		return FALSE
 	if (length(path) < 3)
 		return TRUE
-	if (world.time < next_sigil || deck.heat + CYBER_SIGIL_HEAT > deck.max_heat)
+	if (world.time < next_sigil || !deck.can_take(CYBER_SIGIL_HEAT))
 		fizzle_fx(loc, CYBER_QUIRK_COLOR)
 		return TRUE
 	next_sigil = world.time + CYBER_SIGIL_COOLDOWN
 	var/singleton/cyber_quirk/Q = web.get_sigils()[path]
 	if (Q)
-		deck.heat += CYBER_SIGIL_HEAT
+		deck.add_heat(CYBER_SIGIL_HEAT)
 		for (var/image/I in images)
 			I.color = "#ffffff"
 		quirk_fx(loc)
 		Q.fire(src, loc)
 		return TRUE
-	deck.heat += 3
+	deck.add_heat(3)
 	fizzle_fx(loc, CYBER_QUIRK_COLOR)
 	if (prob(15))
 		Q = pick(GET_SINGLETON(/singleton/cyber_quirk/flare), GET_SINGLETON(/singleton/cyber_quirk/mire), GET_SINGLETON(/singleton/cyber_quirk/jam))

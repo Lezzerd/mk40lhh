@@ -128,7 +128,7 @@
 		return "The target is out of range."
 	if (mode == "soft" && user.job_target)
 		return "Another injection is already running."
-	if (mode == "hard" && user.deck.heat + CYBER_BREACH_HARD_HEAT > user.deck.max_heat)
+	if (mode == "hard" && !user.deck.can_take(CYBER_BREACH_HARD_HEAT))
 		return "The deck is too hot for a hard breach."
 	return null
 
