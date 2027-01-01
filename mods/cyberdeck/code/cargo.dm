@@ -34,6 +34,7 @@
 		stowaways += pick(cyber_wild_anomalies())
 		if (prob(CYBER_CARGO_SECOND))
 			stowaways += pick(cyber_wild_anomalies())
+	return INITIALIZE_HINT_LATELOAD             // заказанный ящик сборка сама не наполняет, только стоящий на карте
 
 /obj/structure/closet/crate/large/cyber_cargo/Destroy()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
