@@ -471,7 +471,7 @@ window.scrollTo(0, document.body.scrollHeight);
 		console_error("[web.nid_of(O)] has no shell to break into.")
 	else if (P)
 		console_error(P.owner == src ? "[web.nid_of(O)] is already yours." : "Somebody is already in there.")
-	else if (N.is_dead(O) || web.in_dark(T))
+	else if (N.is_dead(O) || web.cut_off(T))
 		console_error("[web.nid_of(O)]: no signal.")
 	else if (get_dist(src, T) > CYBER_PROXY_RANGE)
 		console_error("[web.nid_of(O)] is out of range.")

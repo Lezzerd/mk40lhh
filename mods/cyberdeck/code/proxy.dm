@@ -164,10 +164,10 @@
 	cyber_malfunction_fx(A, CYBER_COLOR_BREACHED, FALSE)
 	playsound(T, 'sound/effects/bang.ogg', 35, TRUE)
 	var/struck = 0
-	for (var/obj/machinery/light/L in T.loc)
-		if (L.z != T.z || !L.operable())
+	cyber_blink_lights(T, 7, 6, rand(4, 7), T.loc)
+	for (var/obj/machinery/light/L in range(7, T))
+		if (L.loc?.loc != T.loc || !L.operable())
 			continue
-		L.flicker(rand(4, 9))
 		if (struck < 6 && prob(45))
 			struck++
 			addtimer(new Callback(GLOBAL_PROC, GLOBAL_PROC_REF(cyber_sparks), L, 2), rand(1, 12))

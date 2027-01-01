@@ -67,7 +67,7 @@
 
 /obj/machinery/optable/cyber_reconfig/examine(mob/user)
 	. = ..()
-	to_chat(user, SPAN_NOTICE("[length(disks)] of [CYBER_TABLE_DISKS] disk slots are taken. It is operated with a datajack."))
+	to_chat(user, SPAN_NOTICE("[length(disks)] of [CYBER_TABLE_DISKS] disk slots are taken."))
 	if (tuner)
 		to_chat(user, SPAN_WARNING("A disk sticks out of the service slot, and the lights are amber: the limiters can be taken off."))
 

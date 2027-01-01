@@ -103,7 +103,6 @@
 	var/obj/screen/cyber_glitch/hud_glitch
 	var/glitch_flash_until = 0
 	var/list/hud_dust
-	var/obj/screen/cyber_text/banner/hud_banner
 	var/obj/screen/cyber_text/status/hud_status
 	var/obj/screen/cyber_button/stop/hud_stop
 
@@ -321,9 +320,9 @@
 	setup_style()
 	refresh_view(TRUE)
 	refresh_cyber_hud()
-	loading_screen()           // постер, глитчи, загрузка; затем шторки в Веб
+	loading_screen()           // loading.dm
 	sound_to(src, sound('sound/effects/phasein.ogg', volume = 35))
-	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), CYBER_LOADING_TIME + 2 SECONDS)
+	addtimer(new Callback(src, PROC_REF(system_voice), "enter", TRUE), loading_time + 2 SECONDS)
 
 
 /mob/observer/cyberspace/proc/all_stores()
@@ -341,7 +340,6 @@
 		client.screen -= hud_backdrop
 		client.screen -= hud_void
 		client.screen -= hud_glitch
-		client.screen -= hud_banner
 		client.screen -= hud_status
 		client.screen -= hud_stop
 		for (var/obj/screen/D in hud_dust)
@@ -357,7 +355,6 @@
 	QDEL_NULL(hud_backdrop)
 	QDEL_NULL(hud_void)
 	QDEL_NULL(hud_glitch)
-	QDEL_NULL(hud_banner)
 	QDEL_NULL(hud_status)
 	QDEL_NULL(hud_stop)
 	QDEL_NULL_LIST(hud_dust)
@@ -437,12 +434,38 @@
 	if (!T)
 		return
 	next_refresh = world.time + 2
+	next_full = world.time + CYBER_FULL_REDRAW
+	seen_rev = web.view_rev
+	seen_from = T
 	update_view_extent()
 	visible = seen_turfs(T)
 	sync_tiles()
+	tiles_fresh = TRUE
 	sync_fortresses()
+	tiles_fresh = FALSE
 	sync_nodes()
 	sync_actors(T)
+
+/mob/observer/cyberspace
+	/// когда перерисовать плитки, даже если ничего не случилось (лёд отрастает сам)
+	var/next_full = 0
+	var/seen_rev = -1
+	var/turf/seen_from
+	/// TRUE, пока идёт полная перерисовка: слои, которые перебирают все плитки, работают только тогда
+	var/tiles_fresh = FALSE
+	/// тайлы, на которых сейчас нарисованы узлы
+	var/list/node_spots = list()
+
+/// Такт: плитки стоят на месте, поэтому их не трогаем; движется только то, что живёт поверх.
+/mob/observer/cyberspace/proc/tick_view()
+	if (loc != seen_from || world.time >= next_full || seen_rev != web.view_rev)
+		refresh_view()
+		return
+	if (!client || leaving || web_suspended)
+		return
+	sync_fortresses()
+	sync_nodes()
+	sync_actors(loc)
 
 
 /// Полуразмеры области отрисовки: весь экран клиента (19x15, 17x15, 15x15...) + запас,
@@ -453,13 +476,9 @@
 	view_hy = min(CYBER_DRAW_MAX, round((vsz[2] - 1) / 2) + CYBER_DRAW_MARGIN)
 
 
-/// Насколько тайл близко к раннеру: CYBER_FADE_STEPS -- вплотную, 0 -- край экрана и дальше.
-/// Расстояние нормируется на полуразмеры экрана, поэтому "край" -- это именно граница экрана.
+/// Насколько тайл близко к раннеру: CYBER_FADE_STEPS -- вплотную, 0 -- край экрана и дальше. Считается вместе с видимостью.
 /mob/observer/cyberspace/proc/closeness(turf/T)
-	var/nx = (T.x - x) / max(1, view_hx - CYBER_DRAW_MARGIN + 0.5)
-	var/ny = (T.y - y) / max(1, view_hy - CYBER_DRAW_MARGIN + 0.5)
-	var/f = sqrt(nx * nx + ny * ny)
-	return clamp(round((1 - f) * CYBER_FADE_STEPS), 0, CYBER_FADE_STEPS)
+	return max(0, visible[T] - 1)
 
 
 /// Вид льда на ступени близости: list(цвет, альфа). Ближе -- плотнее, ярче и непрозрачнее;
@@ -478,6 +497,14 @@
 		fade_cache[key] = look
 	return look
 
+
+/// Цвет плитки там, где сигнала не хватает: серая пыль, у соседних тайлов разная.
+/mob/observer/cyberspace/proc/dead_color(col, turf/T, loss)
+	var/grain = cyber_hash(T, 27) % 3
+	var/key = "dead-[col]-[loss]-[grain]"
+	if (!fade_cache[key])
+		fade_cache[key] = BlendRGB(col, grain ? (grain == 1 ? "#3a4145" : "#1b1f22") : "#07090a", min(1, loss + 0.2))
+	return fade_cache[key]
 
 /mob/observer/cyberspace/proc/floor_alpha(level)
 	return round(CYBER_FLOOR_ALPHA_FAR + (CYBER_FLOOR_ALPHA_NEAR - CYBER_FLOOR_ALPHA_FAR) * level / CYBER_FADE_STEPS)
@@ -523,6 +550,7 @@
 	var/list/purge_list = web.purges
 	for (var/turf/T in visible)
 		var/level = closeness(T)
+		var/loss = round(web.signal_loss_at(T), 0.1)      // где связь плоха, Сеть серая и зернистая: видно издали
 		if (length(purge_list))
 			for (var/datum/cyber_purge/P as anything in purge_list)
 				if (P.turfs[T])
@@ -537,19 +565,23 @@
 			var/cracked = web.ice_crack(T)    // 0..1: трещины от ледокола светлеют
 			if (cracked)
 				col = BlendRGB(col, "#ffffff", cracked * 0.6)
-			place(shown_ice, T, T, cyber_ice_state(T, ice), CYBER_LAYER_ICE, col, look[2])
+			if (loss >= 0.2)
+				col = dead_color(col, T, loss)
+			var/image/was = shown_ice[T]
+			place(shown_ice, T, T, (was && ice <= 1 && copytext(was.icon_state, 1, 6) != "ice_h") ? was.icon_state : cyber_ice_state(T, ice), CYBER_LAYER_ICE, col, look[2])
 			continue
 		if (!web.can_enter(T))
 			continue
 		keep_floor[T] = TRUE
 		// отсек под прокси APC подсвечивается; по свежей плитке пускаем волну
-		var/floor_alt = !((T.x + T.y) % 5)
 		var/floor_col = web.floor_tint(T) || (proxied[T.loc] ? CYBER_COLOR_PROXY : CYBER_COLOR_FLOOR)
+		if (loss >= 0.2)
+			floor_col = dead_color(floor_col, T, loss)
 		var/image/old_floor = shown_floor[T]
 		var/fresh_floor = !old_floor || old_floor.color != floor_col   // новая плитка или сменился цвет отсека
-		var/image/FI = place(shown_floor, T, T, cyber_floor_state(T), CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))
-		if (fresh_floor)
-			floor_wave(FI, T, floor_col, floor_alt)
+		var/image/FI = place(shown_floor, T, T, old_floor ? old_floor.icon_state : cyber_floor_state(T), CYBER_LAYER_FLOOR, floor_col, floor_alpha(level))
+		if (fresh_floor && !(cyber_hash(T, 24) % CYBER_FLOOR_ALIVE))
+			floor_wave(FI, T, floor_col, TRUE)
 		var/occupied = (T == entry_turf)
 		var/list/streams_here = web.stream_index[T]
 		if (streams_here)
@@ -608,10 +640,11 @@
 	for (var/datum/cyber_proxy/P in web.proxies)
 		if (!QDELETED(P.target))
 			cands[P.target] = TRUE
+	node_spots = list()
 	for (var/obj/O in cands)
 		// КПК в кармане рисуется на том, кто его несёт, и ходит вместе с ним
 		var/atom/movable/AN = QDELETED(O) ? null : cyber_anchor(O)
-		if (!AN || AN.z != z || get_dist(src, AN) > CYBER_NODE_VIEW)
+		if (!AN || AN.z != z || get_dist(src, AN) > CYBER_NODE_VIEW || web.in_void(get_turf(AN)))
 			continue
 		var/singleton/cyber_node/N = web.node_for(O)
 		if (!N)
@@ -633,6 +666,7 @@
 		if (N.is_dead(O))
 			col = CYBER_COLOR_DEAD
 			a = min(a, 130)
+		node_spots[AN.loc] = TRUE
 		remember_device(O)            // NID увиденного устройства годится для консоли
 		// Раскрытый только пингом узел: подпись NID (настоящий у NTOS и ntnet, у остальных --
 		// псевдо-NID Веба), иконка -- лишь под курсором (NID тогда убирается, чтобы её было видно).
@@ -641,7 +675,7 @@
 		var/hovered = (hover_turf == AN.loc)
 		if (ping_only && !hovered && felt && !shown_until)      // чутьё ИИ: тусклый знак без подписи
 			keep_icon[O] = TRUE
-			set_node_mode(cyber_follow(place(shown_nodes, O, AN, N.status_state(O), CYBER_LAYER_NODE, col, a), AN), O, "glyph", a)
+			set_node_mode(cyber_follow(place(shown_nodes, O, AN, N.status_state(O), CYBER_LAYER_NODE, col, a), AN), O, "felt", a)
 		else if (ping_only && !hovered)
 			keep_label[O] = TRUE
 			cyber_follow(place_label(O, AN, web.nid_of(O), col, a), AN)
@@ -677,6 +711,8 @@
 		I.transform = matrix(0.2, 0, 0, 0, 0.2, 0)
 		I.alpha = 0
 		animate(I, transform = matrix(), alpha = a, time = 4, easing = BACK_EASING | EASE_OUT)
+		if (mode == "felt")      // своих у ИИ полный отсек: парят только те, с кем работают
+			return
 		animate(I, pixel_y = 3, time = 12, loop = -1, easing = SINE_EASING, flags = ANIMATION_PARALLEL)
 		animate(pixel_y = 0, time = 12, easing = SINE_EASING)
 
@@ -686,8 +722,9 @@
 	var/turf/T = istype(A) ? get_turf(A) : null
 	if (T == hover_turf)
 		return
+	var/turf/old = hover_turf
 	hover_turf = T
-	if (client && !leaving && !web_suspended)
+	if (client && !leaving && !web_suspended && ((old && node_spots[old]) || (T && node_spots[T])))
 		sync_nodes()
 		hover_blip(T)
 
@@ -1049,7 +1086,7 @@
 	check_device_session()
 	if (!web_suspended)
 		set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS | SEE_SELF)
-		refresh_view()
+		tick_view()
 		if (world.time >= next_pulse)
 			next_pulse = world.time + CYBER_PULSE_PERIOD
 			grid_pulse()

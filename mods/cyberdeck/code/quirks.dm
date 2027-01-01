@@ -100,7 +100,7 @@
 /singleton/cyber_quirk/flicker/fire(mob/observer/cyberspace/user, turf/T)
 	var/area/A = get_area(T)
 	if (A && A.apc)
-		A.apc.flicker_lighting(6)
+		A.apc.cyber_flicker(6)
 	cyber_malfunction_fx(T, CYBER_QUIRK_COLOR, TRUE)
 
 /singleton/cyber_quirk/recompile/fire(mob/observer/cyberspace/user, turf/T)

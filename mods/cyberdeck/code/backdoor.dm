@@ -329,7 +329,7 @@
 		if ("Cut power", "Restore power")
 			A.toggle_breaker()
 		if ("Flicker lights")
-			A.flicker_lighting(10)
+			A.cyber_flicker(10)
 		if ("Unlock panel")
 			A.locked = FALSE
 			A.update_icon()

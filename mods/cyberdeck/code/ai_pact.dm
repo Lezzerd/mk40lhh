@@ -5,8 +5,9 @@
 // карту к ядру. Условия пишет сам ИИ, своими словами; правда ли это, игра не проверяет. Глава читает
 // и подписывает, из ядра выходит бумага. Свободный ИИ не спрашивает: дошёл до ядра крепости и воткнулся.
 //
-// ЦЕНА. Весь доступ подписавшего: двери, консоли и блокировки слушаются ИИ как владельца карты.
-// Отсеки отдела добавляются к тому, что оставляют ему оковы.
+// ЧТО ПОЛУЧАЕТ. Дар ядра и дорогу: отсеки отдела добавляются к тому, где оковы дают ему стоять. Доступов
+// карты ИИ не получает, карта нужна только для подписи. Устройства отдела слушаются его, как и любые
+// другие, пока он стоит с ними в одном отсеке (ai_room.dm).
 //
 // РАЗОРВАТЬ НЕЛЬЗЯ. Договор кончается вместе с ИИ.
 //
@@ -25,13 +26,10 @@
 /mob/living/silicon/ai
 	/// отдел -> договор
 	var/list/cyber_pacts = list()
-	/// доступы, которые ИИ получил
-	var/list/cyber_access = list()
 	/// отсек -> TRUE: куда договоры открыли дорогу
 	var/list/cyber_pact_areas = list()
 	/// до какого времени ядро занято разговором с главой
 	var/cyber_bargain_until = 0
-	var/obj/item/card/id/cyber_card
 
 /// Отсеки отдела: по путям, чтобы мод собирался на любой карте.
 /datum/cyber_fortress/proc/pact_paths()
@@ -147,11 +145,11 @@
 	user.visible_message(SPAN_WARNING("\The [user] presses a card into \the [src], and the core pulls it in and gives it back warm."))
 	var/obj/item/paper/P = new (get_turf(user))
 	P.SetName("agreement: [F.name]")
-	P.set_content("<center><b>[F.name]</b><br>AGREEMENT</center><hr>[replacetext(text, "\n", "<br>")]<hr>Signed: <i>[who]</i><br>For the other side: <i>[name]</i><br><br><font size='1'>The undersigned lends the other side every door the undersigned can open. This agreement ends when the other side does.</font>", null, FALSE)
+	P.set_content("<center><b>[F.name]</b><br>AGREEMENT</center><hr>[replacetext(text, "\n", "<br>")]<hr>Signed: <i>[who]</i><br>For the other side: <i>[name]</i><br><br><font size='1'>The undersigned lets the other side into every room of this department. This agreement ends when the other side does.</font>", null, FALSE)
 	user.put_in_hands(P)
 	cyber_log("signed the AI into the [F.name]. Terms: [text]", user, src)
 	log_and_message_admins("connected the AI to the [F.name].", user, get_turf(src))
-	cyber_connect(F, id.GetAccess(), who)
+	cyber_connect(F, who)
 
 /mob/living/silicon/ai/proc/cyber_bargain_stands(datum/cyber_fortress/F, obj/item/card/id/id, mob/living/user)
 	return !QDELETED(id) && !QDELETED(user) && user.use_sanity_check(src, id) && cyber_pact_on_table(id) == F
@@ -168,7 +166,7 @@
 // ---------------------------------------------------------------------------
 // Подключение
 // ---------------------------------------------------------------------------
-/mob/living/silicon/ai/proc/cyber_connect(datum/cyber_fortress/F, list/access, who)
+/mob/living/silicon/ai/proc/cyber_connect(datum/cyber_fortress/F, who)
 	if (cyber_pacts[F.dept])
 		return
 	var/datum/cyber_pact/P = new
@@ -176,17 +174,14 @@
 	P.name = F.name
 	P.signer = who
 	cyber_pacts[F.dept] = P
-	cyber_access |= access
 	cyber_pact_areas |= F.pact_areas()
 	for (var/area/A in cyber_pact_areas)
 		cyber_pact_areas[A] = TRUE
-	cyber_card_sync()
 	cyber_grant_scripts()
 	if (F.dept == "CMD")
 		cyber_take_engines()
 	if (F.core)                                 // в кабинете на секунду садится свет
-		for (var/obj/machinery/light/L in F.core.loc)
-			L.flicker(6)
+		cyber_blink_lights(F.core, 7, 6, 5)
 		playsound(F.core, 'sound/effects/phasein.ogg', 30, FALSE)
 	var/mob/observer/cyberspace/ai/M = cyber_avatar
 	if (M && !M.leaving && !M.web_suspended)
@@ -197,37 +192,17 @@
 	else
 		cyber_tell("[F.name]: YOURS.")
 
-/// Карта, которой ИИ отвечает на запрос доступа.
-/mob/living/silicon/ai/proc/cyber_card_sync()
-	if (!length(cyber_access))
-		return
-	if (!cyber_card)
-		cyber_card = new (src)
-		cyber_card.assignment = "AI"
-	cyber_card.registered_name = real_name
-	cyber_card.access = cyber_access.Copy()
-	if (istype(idcard))
-		idcard.access = cyber_access.Copy()
-
-/mob/living/silicon/ai/cyber_strip()
-	..()
-	cyber_card_sync()
-
 /mob/living/silicon/ai/death(gibbed, deathmessage, show_dead_message)
 	cyber_void_pacts()
 	return ..()
 
 /mob/living/silicon/ai/Destroy()
 	cyber_void_pacts()
-	QDEL_NULL(cyber_card)
 	return ..()
 
 /mob/living/silicon/ai/proc/cyber_void_pacts()
 	cyber_pacts.Cut()
-	cyber_access.Cut()
 	cyber_pact_areas.Cut()
-	if (istype(idcard))
-		idcard.access = list()
 	if (cyber_lattice)
 		cyber_lattice.cyber_close_rifts()
 
@@ -263,56 +238,9 @@
 		return
 	if (core.cyber_pacts[F.dept] || (core.cyber_leash && !core.cyber_leash.broken))
 		return
-	var/list/access = list()
-	for (var/one in get_all_station_access())
-		if (cyber_access_dept(one) == F.dept)
-			access += one
 	cyber_log("(AI) plugged itself into the [F.name].", src, F.core)
 	log_and_message_admins("(AI) plugged itself into the [F.name].", src, F.core)
-	core.cyber_connect(F, access, null)
-
-
-// ---------------------------------------------------------------------------
-// Что открывает карта
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace/ai/GetAccess()
-	return core ? core.cyber_access.Copy() : list()
-
-/mob/observer/cyberspace/ai/GetIdCard()
-	return core?.cyber_card
-
-/// Устройство стоит в его отделе, или карта подходит к замку: взламывать нечего.
-/mob/observer/cyberspace/ai/proc/pact_opens(obj/O)
-	if (!core || !length(core.cyber_pacts) || QDELETED(O) || !covers(get_turf(O)))
-		return FALSE
-	if (core.cyber_pact_areas[get_area(O)])
-		return TRUE
-	var/list/need = O.get_req_access()
-	return length(need) && has_access(need, core.cyber_access)
-
-/mob/observer/cyberspace/ai/can_reach(obj/O)
-	return (!QDELETED(O) && get_z(O) == z && pact_opens(O)) || ..()
-
-/mob/observer/cyberspace/ai/has_hacked(obj/O)
-	return ..() || pact_opens(O)
-
-/singleton/cyber_node/apc/denial(mob/observer/cyberspace/user, obj/O)
-	var/mob/observer/cyberspace/ai/M = user
-	if (istype(M) && M.pact_opens(O))
-		return null
-	return ..()
-
-/mob/observer/cyberspace/ai/gate_denial(obj/machinery/door/airlock/D)
-	if (pact_opens(D))
-		return null
-	return ..()
-
-/mob/observer/cyberspace/ai/bump_gate(turf/T)
-	var/obj/machinery/door/airlock/D = web.gate_at(T)
-	if (D && pact_opens(D))
-		web.open_gate(D)
-		return
-	return ..()
+	core.cyber_connect(F, null)
 
 #undef CYBER_PACT_COLOR
 #undef CYBER_PACT_WAIT

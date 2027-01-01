@@ -76,7 +76,7 @@
 /mob/observer/cyberspace/proc/no_carrier(mob/living/carbon/human/H, zlevel)
 	if (web.ntnet_on(zlevel))
 		return FALSE
-	to_chat(H, SPAN_WARNING("NO CARRIER. There is no NTNet here. A working relay or a portable NET station would bring the Web up."))
+	to_chat(H, SPAN_WARNING("NO CARRIER."))
 	sound_to(H, sound('sound/machines/buzz-two.ogg', volume = 25))
 	return TRUE
 
@@ -95,7 +95,7 @@
 		return
 	if (!net_lost_at)
 		net_lost_at = world.time + CYBER_NET_GRACE
-		console_error("NTNET CARRIER LOST. The Web folds in [CYBER_NET_GRACE / 10]s: reach your entry point or be thrown out.")
+		console_error("NTNET CARRIER LOST.")
 		cyber_title("CARRIER LOST", "THE WEB IS FOLDING", CYBER_COLOR_BREACHED, 30)
 		system_voice("carrier", TRUE)
 		purge_flash()
@@ -140,7 +140,7 @@
 /obj/item/device/cyber_netstation/examine(mob/user, distance)
 	. = ..()
 	if (distance <= 1)
-		to_chat(user, SPAN_NOTICE("[cell ? "Battery: [round(cell.percent())]%." : "The battery slot is empty."] Use it in hand to unfold it."))
+		to_chat(user, SPAN_NOTICE("[cell ? "Battery: [round(cell.percent())]%." : "The battery slot is empty."]"))
 
 /obj/item/device/cyber_netstation/use_tool(obj/item/tool, mob/living/user, list/click_params)
 	if (istype(tool, /obj/item/cell) && !istype(tool, /obj/item/cell/device))
@@ -257,7 +257,6 @@
 	. = ..()
 	if (distance <= 2)
 		to_chat(user, SPAN_NOTICE("[operable() ? "The carrier is up." : "The carrier is down."] [on_grid() ? "Running on area power." : "Running on battery."] [cell ? "Battery: [round(cell.percent())]%." : "The battery slot is empty."]"))
-		to_chat(user, SPAN_NOTICE("Plug a datajack into it to enter the Web."))
 
 /obj/machinery/ntnet_relay/portable/interface_interact(mob/living/user)
 	var/list/options = list()

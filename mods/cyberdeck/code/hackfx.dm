@@ -160,11 +160,6 @@
 	cyber_twitch()
 	cyber_show_intrusion(time)
 
-/mob/living/carbon/human/examine(mob/user, distance)
-	. = ..()
-	if (cyber_intrusion)
-		to_chat(user, SPAN_DANGER("Broken light crawls over their body, and their implants stutter out of time. They are being hacked through the network."))
-
 
 // ---------------------------------------------------------------------------
 // Сеть

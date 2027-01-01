@@ -91,10 +91,6 @@
 	for (var/singleton/cyber_channel/C in want)
 		taps[C] = new /obj/item/device/radio/cyber_tap(src, C.freq)
 
-/mob/observer/cyberspace/refresh_view(force = FALSE)
-	. = ..()
-	sync_taps()
-
 /mob/observer/cyberspace/tick()
 	. = ..()
 	if (!leaving)

@@ -49,7 +49,7 @@
 			discharge(P, get_turf(victim))
 		return
 	cyber_sparks(P, 2)
-	P.flicker_lighting(1)
+	P.cyber_flicker(1)
 	user.cyber_ring(get_turf(P), hand_color, CYBER_ARC_REACH * 2 + 1, 9)
 	addtimer(new Callback(src, PROC_REF(charge), user, P), 10)
 
@@ -60,7 +60,7 @@
 		return
 	var/share = cell.percent() / 100
 	cell.charge = 0
-	P.flicker_lighting(6)
+	P.cyber_flicker(6)
 	P.update_channels()
 	P.update_icon()
 	cyber_sparks(P, 6)

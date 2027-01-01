@@ -23,7 +23,7 @@
 /atom/movable/renderer/cyber_web/Initialize(mapload, mob/owner)
 	. = ..()
 	// неоновое свечение всей плоскости разом (дешевле, чем фильтры на каждом спрайте)
-	filters = list(filter(type = "bloom", size = 2, offset = 1, alpha = 150))
+	filters = list(filter(type = "bloom", size = 2, offset = 1, alpha = 110))
 
 
 /// Текст Веба (NID-подписи, имена отсеков): отдельная плоскость без bloom -- чёткие буквы.

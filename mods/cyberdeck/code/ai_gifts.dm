@@ -142,12 +142,12 @@ goto *next(door);"}
 	var/flesh = core.cyber_has_pact("SEC")
 	var/sensors = core.cyber_has_pact("MED")
 	for (var/mob/living/carbon/human/machine/cyber_husk/H in core.cyber_husks)
-		if (H.z == z && !H.cyber_session && covers(get_turf(H)))
+		if (H.z == z && !H.cyber_session)
 			contacts[H] = world.time + 15
 	if (!flesh && !sensors)
 		return
 	for (var/mob/living/M in GLOB.alive_mobs)
-		if (M.z != z || get_dist(src, M) > CYBER_GIFT_SIGHT || cyber_puppet_kind(M) || !covers(get_turf(M)))
+		if (M.z != z || get_dist(src, M) > CYBER_GIFT_SIGHT || cyber_puppet_kind(M))
 			continue
 		var/mob/living/carbon/human/H = M
 		if ((flesh && M.cyber_is_flesh()) || (sensors && istype(H) && H.cyber_sensors_on()))
@@ -207,7 +207,7 @@ goto *next(door);"}
 			.["cleanse"] = "petal_op"
 
 /mob/observer/cyberspace/ai/extra_act(atom/A, action)
-	if (leaving || web_suspended || QDELETED(A) || !core || get_z(A) != z || !covers(get_turf(A)))
+	if (leaving || web_suspended || QDELETED(A) || !core || get_z(A) != z)
 		return ..()
 	var/mob/living/bot/B = A
 	if (istype(B) && B.cyber_lord == core)
@@ -281,7 +281,7 @@ goto *next(door);"}
 	emagged = cyber_cruel
 	var/turf/simulated/floor/best
 	for (var/turf/simulated/floor/T in view(5, src))
-		if ((!best || get_dist(src, T) < get_dist(src, best)) && cyber_lord.cyber_covers(T) && !T.density && confirmTarget(T))
+		if ((!best || get_dist(src, T) < get_dist(src, best)) && !T.density && confirmTarget(T))
 			best = T
 	if (best && cyber_walk(best, 0))
 		cyber_lay(best)
@@ -420,7 +420,7 @@ while (t < 60) solid(light);"}
 /singleton/cyber_script/ai/bulkhead/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/C = get_turf(target) || user.loc
 	for (var/turf/T in cyber_gap(C))
-		if (user.covers(T) && !(locate(/obj/machinery/shield/cyber) in T))
+		if (!(locate(/obj/machinery/shield/cyber) in T))
 			new /obj/machinery/shield/cyber(T)
 	playsound(C, 'sound/effects/phasein.ogg', 50, FALSE)
 	user.cyber_ring(C, hand_color, 4, 8)
@@ -652,14 +652,15 @@ var/global/cyber_burning = FALSE
 /mob/living/carbon/human/machine/cyber_husk/get_skill_value(skill_path)
 	return cyber_session ? SKILL_MAX : ..()
 
-/mob/living/carbon/human/machine/cyber_husk/GetAccess()
-	. = ..()
-	var/mob/living/silicon/ai/A = cyber_session?.jailer()
-	if (A)
-		. |= A.cyber_access
+/// Чужой карты у него нет: слушаются только двери того отсека, в котором тело стоит.
+/mob/living/carbon/human/machine/cyber_husk/proc/opens(obj/O)
+	return cyber_session && cyber_session.jailer() && cyber_borders(O, get_area(src))
 
-/// В теле Machine и в оболочке B.O.R.I.S. оков нет: иди куда хочешь. Но выход в Сеть -- это снова свой отсек, и до тела, оставленного
-/// за его стенами, оттуда уже не дотянуться.
+/obj/machinery/door/allowed(mob/M)
+	var/mob/living/carbon/human/machine/cyber_husk/H = M
+	return (istype(H) && H.opens(src)) || ..()
+
+/// В теле Machine и в оболочке B.O.R.I.S. оков нет: иди куда хочешь. Но выход в Сеть -- это снова свой отсек.
 /mob/observer/cyberspace/ai/puppet_roams()
 	return istype(puppet, /mob/living/carbon/human/machine/cyber_husk) || (puppet && cyber_puppet_kind(puppet) == "shell")
 

@@ -30,8 +30,6 @@
 	ai_face = CYBER_FACE_PLAIN
 /singleton/cyber_script/protocol
 	ai_face = CYBER_FACE_HALO
-/singleton/cyber_script/ai/dominion
-	ai_face = CYBER_FACE_HALO
 /singleton/cyber_script/ai/entropy
 	ai_face = CYBER_FACE_SPLIT
 /singleton/cyber_script/ai/nightfall

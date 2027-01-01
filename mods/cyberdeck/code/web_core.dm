@@ -43,7 +43,7 @@
 // ---------------------------------------------------------------------------
 // ICE
 // ---------------------------------------------------------------------------
-/// 0 -- льда нет; 1 -- обычный (стена); 2 -- усиленный (укреплённая стена).
+/// 0 -- льда нет; 1 -- обычный (стена, окно); 2 -- усиленный (укреплённая стена, армированное окно).
 /singleton/cyber_web/proc/ice_level(turf/T)
 	if (!T)
 		return 0
@@ -54,6 +54,10 @@
 	if (istype(T, /turf/simulated/wall))
 		var/turf/simulated/wall/W = T
 		return W.reinf_material ? 2 : 1
+	// окно во весь тайл; тонкие перегородки по краю тайла лёд не держат
+	for (var/obj/structure/window/G in T)
+		if (G.anchored && G.is_fulltile())
+			return G.reinf_material ? 2 : 1
 	return 0
 
 
@@ -70,6 +74,7 @@
 /// Временно растопить лёд на тайле (для скриптов-ледоколов).
 /singleton/cyber_web/proc/melt_ice(turf/T, duration)
 	ice_melted[T] = world.time + duration
+	view_rev++
 
 
 /// Может ли аватар находиться на тайле.
@@ -101,47 +106,62 @@
 	if (isnull(range_y))
 		range_y = range_x
 	var/list/vis = list()
-	var/list/block_cache = list()
+	var/datum/cyber_sight/S = sight_for(range_x, range_y)
+	var/count = length(S.dx)
+	var/list/open = new /list(count)
 	var/ox = origin.x
 	var/oy = origin.y
 	var/oz = origin.z
-	for (var/dx = -range_x to range_x)
-		for (var/dy = -range_y to range_y)
-			var/turf/T = locate(ox + dx, oy + dy, oz)
-			if (T && line_clear(ox, oy, T.x, T.y, oz, block_cache))
-				vis[T] = TRUE
+	for (var/i = 1 to count)
+		var/before = S.parent[i]
+		if (before && !open[before])
+			continue
+		var/turf/T = locate(ox + S.dx[i], oy + S.dy[i], oz)
+		if (!T)
+			continue
+		vis[T] = S.near[i]
+		if (!before || !(ice_level(T) || gate_shut(T)))
+			open[i] = TRUE
 	return vis
 
 
-/singleton/cyber_web/proc/line_clear(ox, oy, tx, ty, z, list/block_cache)
-	var/dx = abs(tx - ox)
-	var/dy = abs(ty - oy)
-	var/sx = (ox < tx) ? 1 : -1
-	var/sy = (oy < ty) ? 1 : -1
-	var/err = dx - dy
-	var/x = ox
-	var/y = oy
-	while (TRUE)
-		if (x == tx && y == ty)
-			return TRUE
-		var/e2 = 2 * err
-		if (e2 > -dy)
-			err -= dy
-			x += sx
-		if (e2 < dx)
-			err += dx
-			y += sy
-		if (x == tx && y == ty)
-			return TRUE
-		var/turf/T = locate(x, y, z)
-		if (!T)
-			return FALSE
-		var/blocked = block_cache[T]
-		if (isnull(blocked))
-			blocked = (ice_level(T) || gate_shut(T)) ? TRUE : FALSE
-			block_cache[T] = blocked
-		if (blocked)
-			return FALSE
+/// Разложенный по кольцам прямоугольник обзора: для каждого тайла известен предыдущий на луче от середины, поэтому
+/// видимость всего экрана считается за один проход. Таблица одна на размер экрана.
+/datum/cyber_sight
+	var/list/dx = list()
+	var/list/dy = list()
+	/// номер предыдущего тайла луча; 0 -- сама середина
+	var/list/parent = list()
+	/// ступень близости + 1: сразу и "видно", и насколько ярко
+	var/list/near = list()
+
+/datum/cyber_sight/New(range_x, range_y)
+	..()
+	var/list/index = list()
+	for (var/ring = 0 to max(range_x, range_y))
+		for (var/x = -min(ring, range_x) to min(ring, range_x))
+			for (var/y = -min(ring, range_y) to min(ring, range_y))
+				if (max(abs(x), abs(y)) != ring)
+					continue
+				dx += x
+				dy += y
+				parent += ring ? index["[round(x * (ring - 1) / ring, 1)],[round(y * (ring - 1) / ring, 1)]"] : 0
+				index["[x],[y]"] = length(dx)
+				var/fx = x / max(1, range_x - CYBER_DRAW_MARGIN + 0.5)
+				var/fy = y / max(1, range_y - CYBER_DRAW_MARGIN + 0.5)
+				near += clamp(round((1 - sqrt(fx * fx + fy * fy)) * CYBER_FADE_STEPS), 0, CYBER_FADE_STEPS) + 1
+
+/singleton/cyber_web
+	/// "ШxВ" -> таблица обзора
+	var/list/sights = list()
+	/// растёт, когда меняется то, что нарисовано на плитках: раннеры перерисуют их, не дожидаясь срока
+	var/view_rev = 0
+
+/singleton/cyber_web/proc/sight_for(range_x, range_y)
+	var/key = "[range_x]x[range_y]"
+	if (!sights[key])
+		sights[key] = new /datum/cyber_sight (range_x, range_y)
+	return sights[key]
 
 
 // ---------------------------------------------------------------------------
@@ -327,6 +347,7 @@
 	proxies += P
 	if (P.area)
 		proxied_areas[P.area] = TRUE
+	view_rev++
 	refresh_apc_button(P.target)   // на взломанном APC загорается кнопка антивируса
 
 /singleton/cyber_web/proc/remove_proxy(datum/cyber_proxy/P)
@@ -338,6 +359,7 @@
 				still = TRUE
 		if (!still)
 			proxied_areas -= P.area
+	view_rev++
 	var/obj/target = P.target
 	qdel(P)
 	refresh_apc_button(target)     // после qdel: APC уже вернул свой вид, прокси снят

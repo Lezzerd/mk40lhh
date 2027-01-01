@@ -21,6 +21,7 @@
 #define CYBER_ANOM_LIFE       (6 MINUTES)
 #define CYBER_ANOM_MAX        2
 #define CYBER_ANOM_TICK       (2 SECONDS)
+#define CYBER_ANOM_AUDIENCE   16             // дальше от живых игроков сбоев не устраивает
 #define CYBER_ANOM_RADIUS     4              // в этом радиусе ломается техника
 #define CYBER_ANOM_FAULT_GAP  (6 SECONDS)
 #define CYBER_ANOM_GRACE      (20 SECONDS)   // тишина после появления
@@ -111,7 +112,8 @@
 	touch_runners(web)
 	if (world.time >= next_fault)
 		next_fault = world.time + CYBER_ANOM_FAULT_GAP + rand(0, 30)
-		fault()
+		if (watched())
+			fault()
 		fed()
 		if (world.time >= next_report)
 			next_report = world.time + 100 SECONDS
@@ -237,10 +239,32 @@
 /datum/cyber_anomaly/proc/fault()
 	return
 
+/// Есть ли рядом живой игрок: без зрителей железо не мучаем, это только нагрузка на сервер.
+/datum/cyber_anomaly/proc/watched()
+	for (var/mob/M in GLOB.player_list)
+		var/turf/T = get_turf(M)
+		if (T && T.z == spot.z && get_dist(T, spot) <= CYBER_ANOM_AUDIENCE && !isghost(M))
+			return TRUE
+	return FALSE
+
+/// Мигнуть несколькими лампами. Каждое мигание -- пересчёт освещения, поэтому отсек целиком не трогаем никогда.
+/proc/cyber_blink_lights(atom/center, radius, count, times, area/only)
+	var/turf/T = get_turf(center)
+	if (!T)
+		return
+	var/list/lamps = list()
+	for (var/obj/machinery/light/L in range(radius, T))
+		if (L.on && !L.flickering && (!only || get_area(L) == only))
+			lamps += L
+	while (length(lamps) && count-- > 0)
+		var/obj/machinery/light/L = pick_n_take(lamps)
+		L.flicker(times)
+
+/obj/machinery/power/apc/proc/cyber_flicker(times = 4)
+	cyber_blink_lights(src, 7, 5, min(times, 6), area)
+
 /datum/cyber_anomaly/polter/fault()
-	for (var/obj/machinery/light/L in range(CYBER_ANOM_RADIUS, spot))
-		if (prob(40))
-			L.flicker(5)
+	cyber_blink_lights(spot, CYBER_ANOM_RADIUS, 3, 4)
 	for (var/obj/machinery/door/airlock/D in machines(/obj/machinery/door/airlock, 2))
 		if (D.locked || D.welded || !D.arePowerSystemsOn())
 			continue
@@ -273,8 +297,8 @@
 			redraw()
 	cyber_malfunction_fx(P, color)
 	playsound(P, 'sound/effects/sparks2.ogg', 30, TRUE)
-	P.flicker_lighting(4)
-	if (prob(12))
+	P.cyber_flicker(4)
+	if (prob(5))
 		P.energy_fail(8)
 
 /datum/cyber_anomaly/screamer/fault()

@@ -6,8 +6,6 @@
 //    свои). Проявленную мину можно разминировать: DEFUSE рядом с ней и не двигаться
 //    CYBER_MINE_DEFUSE_TIME; шаг в сторону во время разминирования -- подрыв.
 //  * СМОЛА -- вязкий код вокруг ядра: шаг по ней втрое медленнее.
-//  * ЛОЖНОЕ ЯДРО (приманка) -- выглядит как настоящее. ACCESS у него -- ожог деки,
-//    тревога и предупреждение инфотехнику. PING вблизи выдаёт "нестабильную сигнатуру".
 //  * ТРАССИРОВЩИК -- выходит из ядра по тревоге, медленно идёт за раннером и не
 //    бьёт; догнал -- местоположение ТЕЛА раннера уходит инфотехнику. Гусар рубит и его.
 //
@@ -21,8 +19,6 @@
 #define CYBER_MINE_STUN          (2 SECONDS)
 #define CYBER_MINE_DEFUSE_TIME   (3 SECONDS)
 #define CYBER_TAR_SLOW           3              // множитель задержки шага на смоле
-#define CYBER_DECOY_HEAT         30
-#define CYBER_DECOY_DAMAGE       8
 
 /datum/cyber_defense
 	var/name = "defense"
@@ -117,43 +113,6 @@
 	animate(alpha = 170, time = 12, easing = SINE_EASING)
 	return I
 
-/datum/cyber_defense/decoy
-	name = "decoy core"
-	kind = "decoy"
-	/// "\ref раннера" -> TRUE: кто распознал приманку пингом
-	var/list/exposed_to = list()
-
-/datum/cyber_defense/decoy/make_image(mob/observer/cyberspace/C)
-	var/col = fortress ? fortress.color : CYBER_COLOR_ICE_BLACK
-	var/image/I = image(CYBER_ICON, spot, "sigil")
-	I.plane = CYBER_PLANE_WEB
-	I.layer = CYBER_LAYER_NODE
-	I.color = col
-	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.appearance_flags = PIXEL_SCALE
-	var/image/label = image(loc = spot)
-	label.plane = CYBER_PLANE_TEXT
-	label.color = exposed_to["\ref[C]"] ? "#ff6a6a" : col
-	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(label, exposed_to["\ref[C]"] ? "ECHO?" : "[fortress ? fortress.dept : "SYS"]-CORE", 30)
-	I.overlays += label
-	I.overlays += cyber_tracker_label(spot, col)
-	// пульс чуть сбит по фазе с настоящим ядром -- единственная подсказка глазом
-	animate(I, transform = matrix(1.45, 0, 0, 0, 1.45, 0), alpha = 255, time = 9, loop = -1, easing = SINE_EASING)
-	animate(transform = matrix(1.15, 0, 0, 0, 1.15, 0), alpha = 170, time = 11, easing = SINE_EASING)
-	return I
-
-/datum/cyber_defense/decoy/proc/trip(mob/observer/cyberspace/C)
-	for (var/mob/observer/cyberspace/R in C.web.runners)
-		R.mine_blast_fx(spot)
-	C.console_error("HONEYPOT: that core was a decoy. Your handshake was logged.")
-	C.cyber_shake(6, 8)
-	sound_to(C, sound('sound/machines/warning-buzzer.ogg', volume = 40))
-	if (fortress)
-		fortress.alarm(C)
-		fortress.warn_technicians("DECOY TRIPPED IN THE [fortress.name]", "A runner tried root access on a honeypot core. Their jack-in point: the APC in [C.entry_apc ? cyber_area_name(C.entry_apc) : "an unknown compartment"].", TRUE)
-	tell_owner("Your decoy core at [cyber_area_name(spot)] was tripped.")
-	C.defense_burn(CYBER_DECOY_HEAT, CYBER_DECOY_DAMAGE, "HONEYPOT", 15)
 
 
 // ---------------------------------------------------------------------------
@@ -179,7 +138,7 @@
 /singleton/cyber_web/proc/defense_at(turf/T)
 	return defenses[T]
 
-/// Крепость при постройке ставит смолу у ядра, мины по кабинету и одно ложное ядро.
+/// Крепость при постройке ставит смолу у ядра и мины по кабинету.
 /datum/cyber_fortress/build(singleton/cyber_web/web)
 	. = ..()
 	if (!.)
@@ -193,14 +152,6 @@
 		if (get_dist(T, core) == 1)
 			web.add_defense(/datum/cyber_defense/tar, T, src)
 			free -= T
-	// ложное ядро -- подальше от настоящего
-	var/turf/far
-	for (var/turf/T in free)
-		if (!far || get_dist(T, core) > get_dist(far, core))
-			far = T
-	if (far && get_dist(far, core) >= 3)
-		web.add_defense(/datum/cyber_defense/decoy, far, src)
-		free -= far
 	for (var/i = 1 to CYBER_MINES_PER_FORTRESS)
 		if (!length(free))
 			break
@@ -266,34 +217,8 @@
 		if (istype(D, /datum/cyber_defense/mine) && !D.revealed_to[key])
 			D.revealed_to[key] = TRUE
 			found++
-		else if (istype(D, /datum/cyber_defense/decoy) && get_dist(src, T) <= 3)
-			var/datum/cyber_defense/decoy/Y = D
-			if (!Y.exposed_to[key])
-				Y.exposed_to[key] = TRUE
-				var/image/old = shown_defenses[Y]
-				if (old)   // перерисовать подпись
-					client?.images -= old
-					shown_defenses -= Y
-				console_print("UNSTABLE CORE SIGNATURE [get_dist(src, T)]m [dir2text(get_dir(src, T))]: looks like an echo.", "#ff6a6a")
 	if (found)
 		console_print("PING: [found] logic mine\s exposed.", CYBER_COLOR_PURGE)
-
-/mob/observer/cyberspace/console_access()
-	for (var/turf/T in range(CYBER_ACCESS_RANGE, src))
-		var/datum/cyber_defense/decoy/Y = web.defense_at(T)
-		if (!istype(Y))
-			continue
-		var/real = FALSE
-		for (var/datum/cyber_fortress/F in web.fortresses)
-			if (F.core && F.core.z == z && get_dist(src, F.core) <= get_dist(src, T))
-				real = TRUE
-		if (!real)
-			if (core_key())
-				console_print("That is a decoy core of your own network.", CYBER_COLOR_DEAD)
-			else
-				Y.trip(src)
-			return
-	return ..()
 
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
@@ -303,7 +228,9 @@
 	if (!client)
 		return
 	var/list/keep = list()
-	for (var/turf/T in visible)
+	for (var/turf/T in web.defenses)
+		if (!visible[T])
+			continue
 		var/datum/cyber_defense/D = web.defenses[T]
 		if (!D || !D.visible_to(src))
 			continue
@@ -353,7 +280,7 @@
 	M.tell_owner("A runner disarmed your logic mine at [cyber_area_name(M.spot)].")
 	qdel(M)
 
-/// Взрыв мины/приманки: красные кольца, искры, тряска (виден всем раннерам рядом).
+/// Взрыв мины: красные кольца, искры, тряска (виден всем раннерам рядом).
 /mob/observer/cyberspace/proc/mine_blast_fx(turf/T)
 	if (!client || web_suspended || T.z != z || get_dist(src, T) > 12)
 		return

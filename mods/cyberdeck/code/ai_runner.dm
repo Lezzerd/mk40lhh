@@ -26,12 +26,14 @@
 /obj/item/organ/internal/augment/active/cyberdeck/ai
 	name = "neural lattice"
 	desc = "Not a deck. The thing decks were copied from."
-	// PING, SUDO, BREACH и PROXY ему незачем: устройства он чует, остывает сам, отсек берёт целиком
+	// свой отсек слушается его и так (ai_room.dm); PING, BREACH и PROXY -- для всего остального
 	default_scripts = list(
 		/singleton/cyber_script/ai/collapse,
 		/singleton/cyber_script/ai/seize,
 		/singleton/cyber_script/ai/window,
-		/singleton/cyber_script/ai/dominion,
+		/singleton/cyber_script/ping,
+		/singleton/cyber_script/breach,
+		/singleton/cyber_script/proxy,
 		/singleton/cyber_script/ai/entropy,
 		/singleton/cyber_script/ai/conscript,
 		/singleton/cyber_script/tech/quarantine
@@ -41,7 +43,7 @@
 		/singleton/cyber_script/ai/nightfall = 1
 	)
 	endless = TRUE
-	script_bays = 7
+	script_bays = 9
 	max_heat = 400
 	max_damage = 200
 	hack_power = 3

@@ -38,7 +38,7 @@
 		for (var/singleton/cyber_trojan/T in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_trojan))
 			if (T.name != action)
 				continue
-			if (get_z(A) == z && covers(get_turf(A)) && T.fits(src, A))
+			if (get_z(A) == z && T.fits(src, A))
 				T.fire(src, A)
 			else
 				console_error("It is not where you left it.")

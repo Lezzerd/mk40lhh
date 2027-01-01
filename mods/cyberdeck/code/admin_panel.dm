@@ -325,6 +325,24 @@
 		sense_nodes()
 	return ..()
 
+/// Все устройства и машины вокруг, не чаще раза в секунду.
+/mob/observer/cyberspace/watcher/sense_nodes()
+	if (world.time < next_sense)
+		return
+	next_sense = world.time + 1 SECOND
+	sensed.Cut()
+	felt_puppets.Cut()
+	for (var/atom/movable/A in range(CYBER_NODE_VIEW, src))
+		if (isobj(A) ? ((istype(A, /obj/machinery) || istype(A, /obj/item/modular_computer) || istype(A, /obj/item/device/radio/intercom)) && web.node_for(A)) : FALSE)
+			sensed[A] = world.time + 3 SECONDS
+		else if (isliving(A) && cyber_puppet_kind(A))
+			felt_puppets[A] = TRUE
+
+/mob/observer/cyberspace/watcher/body_candidates()
+	. = ..()
+	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), src))
+		. |= H
+
 /// Лёд ему не помеха.
 /mob/observer/cyberspace/watcher/seen_turfs(turf/T)
 	. = list()
@@ -332,7 +350,7 @@
 		for (var/dy = -view_hy to view_hy)
 			var/turf/N = locate(T.x + dx, T.y + dy, T.z)
 			if (N)
-				.[N] = TRUE
+				.[N] = CYBER_FADE_STEPS + 1
 
 /mob/observer/cyberspace/watcher/body_visible(mob/living/H)
 	return TRUE

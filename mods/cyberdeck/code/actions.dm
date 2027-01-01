@@ -58,14 +58,14 @@
 	var/atom/menu_last
 	var/menu_last_until = 0
 
-/// Дотягивается ли раннер до этого места вообще. Скованный ИИ и его энграммы -- только до своего отсека (ai_cage.dm).
+/// Может ли раннер там СТОЯТЬ. Оковы ИИ держат его самого и его энграмм, но не то, что они делают (ai_cage.dm).
 /mob/observer/cyberspace/proc/covers(turf/T)
 	var/mob/living/silicon/ai/A = jailer()
 	return !A || A.cyber_covers(T)
 
 /mob/observer/cyberspace/proc/menu_scripts(atom/A)
 	. = list()
-	if (!deck || !A || !covers(get_turf(A)))
+	if (!deck || !A)
 		return
 	for (var/singleton/cyber_script/S in deck.loaded())
 		if (S.menu_only && S.menu_fits(src, A))

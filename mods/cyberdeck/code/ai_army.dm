@@ -101,7 +101,7 @@
 	if (!cyber_lord)
 		cyber_unit_loop = FALSE
 		return
-	if (stat || !on || QDELETED(cyber_lord) || cyber_lord.stat == DEAD || !cyber_lord.cyber_covers(get_turf(src)))
+	if (stat || !on || QDELETED(cyber_lord) || cyber_lord.stat == DEAD)
 		cyber_unit_loop = FALSE
 		cyber_dismiss()
 		return
@@ -114,7 +114,7 @@
 	if (cyber_order == "attack" || cyber_order == "work")
 		foe = cyber_order_at
 		// лежачих не добиваем без приказа, но приказ на лежачего -- это приказ
-		if (!cyber_prey_ok(foe) || !cyber_lord.cyber_covers(get_turf(foe)))
+		if (!cyber_prey_ok(foe))
 			cyber_give(null)
 			return
 		if (cyber_shoot(foe) || !cyber_walk(foe, 1))
@@ -126,7 +126,7 @@
 		return
 	if (cyber_at_will)
 		for (var/mob/living/M in view(CYBER_ARMY_CHASE, src))
-			if (cyber_prey_ok(M) && !M.incapacitated() && cyber_lord.cyber_covers(get_turf(M)) && (!foe || get_dist(src, M) < get_dist(src, foe)))
+			if (cyber_prey_ok(M) && !M.incapacitated() && (!foe || get_dist(src, M) < get_dist(src, foe)))
 				foe = M
 	if (foe)
 		if (cyber_shoot(foe))
@@ -198,10 +198,17 @@
 		return TRUE
 	if (cyber_pathing)
 		return FALSE
-	if (!length(cyber_route) || get_dist(cyber_route[length(cyber_route)], G) > 1)
+	// близкая цель на виду: путь искать незачем
+	if (!length(cyber_route) && !cyber_stuck && get_dist(src, G) <= 5 && (G in view(5, src)))
+		var/turf/was = loc
+		step_towards(src, G)
+		if (loc == was)
+			cyber_stuck = 1
+		return FALSE
+	if (!length(cyber_route) || get_dist(cyber_route[length(cyber_route)], G) > 2)
 		if (world.time < cyber_next_path)
 			return FALSE
-		cyber_next_path = world.time + 1 SECOND
+		cyber_next_path = world.time + rand(15, 25)
 		cyber_pathing = TRUE
 		cyber_find_path(G)
 		return FALSE
@@ -212,9 +219,6 @@
 	var/turf/N = cyber_route[1]
 	if (get_dist(src, N) > 1)                 // снесли с пути
 		cyber_route = null
-		return FALSE
-	if (cyber_lord && !cyber_lord.cyber_covers(N))   // дальше оковы ИИ его не поведут
-		cyber_give(null)
 		return FALSE
 	step_towards(src, N)
 	if (loc == N)
@@ -349,7 +353,7 @@
 /mob/observer/cyberspace/ai/proc/select_units(list/found)
 	units = list()
 	for (var/mob/living/bot/B in found)
-		if (QDELETED(B) || !core || !covers(get_turf(B)))
+		if (QDELETED(B) || !core)
 			continue
 		if (B.cyber_lord != core)
 			if (deck.heat + CYBER_ARMY_HEAT > deck.max_heat || !B.cyber_enlist(core))
@@ -398,9 +402,6 @@
 	prune_units()
 	if (!T || !length(units))
 		return
-	if (!covers(T))
-		leash_bump(T)
-		return
 	var/mob/living/M = living_at(T)
 	var/mob/living/bot/friend = M
 	if (istype(friend) && friend.cyber_lord == core)
@@ -428,7 +429,7 @@
 	var/list/spots = list()
 	for (var/r = 0 to 3)
 		for (var/turf/N in (r ? orange(r, T) : list(T)))
-			if (!(N in spots) && N.z == T.z && !N.density && covers(N) && web.can_enter(N))
+			if (!(N in spots) && N.z == T.z && !N.density && web.can_enter(N))
 				spots += N
 		if (length(spots) >= length(units))
 			break
@@ -489,7 +490,7 @@
 		return
 	prune_units()
 	var/mob/living/M = A
-	if (get_z(M) != z || !covers(get_turf(M)))
+	if (get_z(M) != z)
 		console_error("It is not where you left it.")
 		return
 	var/mob/living/bot/B = A
@@ -542,7 +543,7 @@
 		if (QDELETED(B) || B.z != z)
 			continue
 		for (var/mob/living/M in view(CYBER_ARMY_SIGHT, B))
-			if (!cyber_puppet_kind(M) && !istype(M, /mob/living/silicon/ai) && covers(get_turf(M)))
+			if (!cyber_puppet_kind(M) && !istype(M, /mob/living/silicon/ai))
 				contacts[M] = world.time + 15
 
 /mob/observer/cyberspace/ai/all_stores()

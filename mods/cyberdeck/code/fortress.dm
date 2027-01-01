@@ -298,7 +298,6 @@
 			label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
 			cyber_draw_text(label, "[F.dept]-CORE", 30)
 			I.overlays += label
-			I.overlays += cyber_tracker_label(F.core, F.color)
 			shown_cores[F] = I
 			client.images += I
 			animate(I, transform = matrix(1.5, 0, 0, 0, 1.5, 0), alpha = 255, time = 10, loop = -1, easing = SINE_EASING)

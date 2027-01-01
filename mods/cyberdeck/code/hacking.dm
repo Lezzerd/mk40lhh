@@ -105,6 +105,14 @@
 	var/list/times = web.bodies_seen[H]
 	return times && world.time >= times[1] && world.time < times[2]
 
+/// Кого вообще проверять: раскрытых пингом и свою цель, а не всё, что лежит вокруг.
+/mob/observer/cyberspace/proc/body_candidates()
+	. = list()
+	for (var/mob/living/carbon/human/H in web.bodies_seen)
+		. += H
+	if (hack_mark && world.time < hack_mark_until)
+		. |= hack_mark
+
 /mob/observer/cyberspace/proc/sync_bodies(turf/T0, list/keep)
 	for (var/mob/living/silicon/robot/R in web.bodies_seen)
 		if (QDELETED(R) || R.z != z || !isturf(R.loc) || !visible[R.loc] || !body_visible(R))
@@ -112,8 +120,8 @@
 		keep[R] = TRUE
 		var/image/RI = place(shown_actors, R, R, "body_full", CYBER_LAYER_ACTOR, "#f0cae0", 255)
 		RI.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-	for (var/mob/living/carbon/human/H in range(max(view_hx, view_hy), T0))
-		if (H == body || !isturf(H.loc) || !visible[H.loc] || !body_visible(H))
+	for (var/mob/living/carbon/human/H in body_candidates())
+		if (H == body || H.z != z || !isturf(H.loc) || !visible[H.loc] || !body_visible(H))
 			continue
 		var/metal = H.cyber_metal()
 		if (!metal)

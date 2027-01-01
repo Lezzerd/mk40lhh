@@ -3,6 +3,8 @@
 // взломанном устройстве и меняет его, пока его не уберут:
 //   * хозяин снял (команда withdraw);
 //   * устройство обесточили или сломали: рубильник APC лечит всё;
+//   * её разбили: оружие раннера (strikes) бьёт и в темноту. Закладка огрызается: на каждый удар расходится шире,
+//     а скрипты ударившего глохнут на CYBER_WARD_JAM; если её не добивать, она зарастает;
 //   * сброс антивируса накрыл устройство (на APC отсека горит кнопка), SCRUB, волшебник (netwizard.dm).
 //
 //   ECLIPSE      в семи метрах вокруг нет ни радио, ни NTNet, ни Сети;
@@ -13,6 +15,9 @@
 #define CYBER_WARD_MANY      6              // у ИИ и админской деки
 #define CYBER_WARD_TICK      (2 SECONDS)
 #define CYBER_WARD_WINDUP    15             // чуть позже вспышки обычного протокола
+#define CYBER_WARD_WOUNDS    14
+#define CYBER_WARD_JAM       25
+#define CYBER_WARD_SURGE     4              // на столько тайлов темнота выплёскивается от удара
 #define CYBER_ECLIPSE_RANGE  7
 #define CYBER_ECLIPSE_LOSS   0.9
 
@@ -26,6 +31,57 @@
 	var/obj/item/organ/internal/augment/active/cyberdeck/deck
 	/// APC, на котором из-за закладки горит кнопка антивируса
 	var/obj/machinery/power/apc/apc
+
+/datum/cyber_ward
+	var/wounds = 0
+	/// до какого времени она раздута ударом
+	var/surge_until = 0
+
+/datum/cyber_ward/proc/hurt(amount, mob/observer/cyberspace/R, quiet = FALSE)
+	if (QDELETED(src))
+		return
+	wounds += amount
+	if (wounds >= CYBER_WARD_WOUNDS)
+		var/turf/T = spot
+		var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+		for (var/mob/observer/cyberspace/M in web.runners)
+			M.cyber_ring(T, "#ffffff", 10, 10)
+			if (M.z == T.z && get_dist(M, T) <= 12)
+				M.ice_shards(T, 14, 50, color)
+				sound_to(M, sound('sound/effects/Glassbr3.ogg', volume = 40))
+		collapse("BROKEN")
+		return
+	strike_back(R, quiet)
+
+/// Отпор. Отступать от неё надо сразу после удара.
+/datum/cyber_ward/proc/strike_back(mob/observer/cyberspace/R, quiet)
+	var/fresh = world.time >= surge_until
+	surge_until = world.time + CYBER_WARD_JAM
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	web.view_rev++
+	if (fresh)
+		addtimer(new Callback(src, PROC_REF(ebb)), CYBER_WARD_JAM + 1)
+		for (var/mob/observer/cyberspace/M in web.runners)
+			M.cyber_ring(spot, color, CYBER_ECLIPSE_RANGE + CYBER_WARD_SURGE, 8)
+	if (QDELETED(R) || R.leaving)
+		return
+	R.jammed_until = world.time + CYBER_WARD_JAM
+	if (quiet && !fresh)
+		return
+	R.shot_fx(spot, R.loc, color, 3, 0, 2)
+	R.cyber_shake(5, 6)
+	R.command_flash()
+	sound_to(R, sound('sound/effects/EMPulse.ogg', volume = 35, frequency = 0.7))
+	R.defense_burn(12, 1, name, 0)
+
+/datum/cyber_ward/proc/ebb()
+	if (QDELETED(src))
+		return
+	if (world.time < surge_until)
+		addtimer(new Callback(src, PROC_REF(ebb)), surge_until - world.time + 1)
+		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	web.view_rev++
 
 /datum/cyber_ward/New(obj/O, obj/item/organ/internal/augment/active/cyberdeck/D, col)
 	..()
@@ -82,6 +138,8 @@
 		collapse("LOST")
 		return
 	addtimer(new Callback(src, PROC_REF(beat)), CYBER_WARD_TICK)
+	if (world.time >= surge_until)
+		wounds = max(0, wounds - 0.5)
 	tick(GET_SINGLETON(/singleton/cyber_web))
 
 /// Закладки больше нет. why -- что прочтёт хозяин.
@@ -228,7 +286,7 @@ while (powered(host)) carrier = 0;"}
 	if (!T || !length(eclipses))
 		return FALSE
 	for (var/datum/cyber_ward/eclipse/W in eclipses)
-		if (W.spot && W.spot.z == T.z && get_dist(W.spot, T) <= CYBER_ECLIPSE_RANGE)
+		if (W.spot && W.spot.z == T.z && get_dist(W.spot, T) <= CYBER_ECLIPSE_RANGE + (world.time < W.surge_until ? CYBER_WARD_SURGE : 0))
 			return TRUE
 	return FALSE
 
@@ -279,10 +337,10 @@ while (powered(host)) carrier = 0;"}
 		return "NO CARRIER. It is dark around the core."
 
 /mob/observer/cyberspace/can_reach(obj/O)
-	return !web.in_dark(get_turf(O)) && ..()
+	return !web.cut_off(get_turf(O)) && ..()
 
 /mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
-	if (web.in_dark(loc) || web.in_dark(get_turf(target)))
+	if (world.time < jammed_until || (!S.strikes && (web.in_dark(loc) || web.in_dark(get_turf(target)))))
 		console_error("[S.name]: ...")
 		return FALSE
 	return ..()
@@ -342,7 +400,60 @@ while (powered(host)) carrier = 0;"}
 		animate(transform = matrix(1.5, 0, 0, 0, 1.5, 0), time = 12)
 	prune(shown_wards, keep)
 
+// ---------------------------------------------------------------------------
+// Чем её бьют
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace
+	/// до какого времени скрипты не отвечают: закладка огрызнулась
+	var/jammed_until = 0
+
+/singleton/cyber_script
+	/// оружие: темнота затмения ему не помеха
+	var/strikes = FALSE
+
+/singleton/cyber_script/shiv
+	strikes = TRUE
+/singleton/cyber_script/lance
+	strikes = TRUE
+/singleton/cyber_script/logic_bomb
+	strikes = TRUE
+/singleton/cyber_script/tech/vulcan
+	strikes = TRUE
+/singleton/cyber_script/ai/collapse
+	strikes = TRUE
+
+/mob/observer/cyberspace/shot_turf(datum/D)
+	var/datum/cyber_ward/W = D
+	if (istype(W))
+		return QDELETED(W) ? null : W.spot
+	return ..()
+
+/// Свою закладку не бьём: для неё есть withdraw.
+/mob/observer/cyberspace/shot_targets(reach)
+	. = ..()
+	for (var/datum/cyber_ward/W in web.wards)
+		if (W.deck != deck && W.spot && W.spot.z == z && get_dist(src, W.spot) <= reach)
+			. += W
+
+/mob/observer/cyberspace/shot_hit(datum/D, amount, quiet = FALSE, weapon = "SHOT", turf/from)
+	var/datum/cyber_ward/W = D
+	if (istype(W))
+		W.hurt(amount, src, quiet)
+		return
+	return ..()
+
+/mob/observer/cyberspace/bomb_blast(turf/T)
+	. = ..()
+	if (QDELETED(src) || !web || !T)
+		return
+	for (var/datum/cyber_ward/W in web.wards.Copy())
+		if (W.spot && W.spot.z == T.z && get_dist(W.spot, T) <= 2)
+			W.hurt(9, src)
+
 #undef CYBER_WARD_LIMIT
+#undef CYBER_WARD_WOUNDS
+#undef CYBER_WARD_JAM
+#undef CYBER_WARD_SURGE
 #undef CYBER_WARD_MANY
 #undef CYBER_WARD_TICK
 #undef CYBER_WARD_WINDUP

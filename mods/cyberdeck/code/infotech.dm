@@ -63,7 +63,6 @@
 /obj/structure/bed/chair/office/netrunner/examine(mob/user, distance)
 	. = ..()
 	if (distance <= 1)
-		to_chat(user, SPAN_NOTICE("Sit down, buckle in and use the <b>Dive into the Web</b> verb. Telecommunications access required."))
 		if (deck)
 			to_chat(user, SPAN_NOTICE("Sysop deck: [deck.integrity_percent()]%, heat [round(deck.heat)]/[deck.max_heat]."))
 
@@ -184,7 +183,7 @@
 		chair.update_icon()
 		return FALSE
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
-	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION.", CYBER_COLOR_LINKED), CYBER_LOADING_TIME + 5)
+	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION.", CYBER_COLOR_LINKED), loading_time + 5)
 	return TRUE
 
 /mob/observer/cyberspace/link_ok()

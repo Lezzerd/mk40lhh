@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ЗАХВАТ МАШИН И ОКНО В ЯДРЕ.
 //
-// SEIZE -- взять станок целиком, а не открыть его окно. Устройство должно быть уже взломано (DOMINION).
+// SEIZE -- взять станок целиком, а не открыть его окно. Устройство должно стоять в его отсеке или быть взломано.
 // Несколько секунд машина искрит и гудит, потом служит ИИ: в её лепестках появляется то, чего обычным
 // путём она не умеет. Держит он не больше CYBER_SEIZE_MAX машин сразу.
 //   робототехнический фабрикатор  BORIS    собрать готовую оболочку из стали, что лежит внутри;
@@ -80,7 +80,7 @@
 	return ..()
 
 /datum/cyber_seizure/proc/holds()
-	if (QDELETED(target) || QDELETED(lord) || lord.stat == DEAD || !lord.cyber_covers(get_turf(target)))
+	if (QDELETED(target) || QDELETED(lord) || lord.stat == DEAD)
 		return FALSE
 	var/obj/machinery/M = target
 	return !istype(M) || !M.inoperable()
@@ -186,7 +186,7 @@ machine->operator = NULL; machine->will = mine;"}
 	if (QDELETED(O) || leaving || !core || web.seizure_of(O))
 		return
 	var/obj/machinery/M = O
-	if (get_z(O) != z || !has_hacked(O) || !covers(get_turf(O)) || (istype(M) && M.inoperable()))
+	if (get_z(O) != z || !has_hacked(O) || (istype(M) && M.inoperable()))
 		console_error("SEIZE: it slipped.")
 		return
 	new /datum/cyber_seizure(O, core)
@@ -198,7 +198,7 @@ machine->operator = NULL; machine->will = mine;"}
 /mob/observer/cyberspace/ai/can_reach(obj/O)
 	if (length(web.seizures))
 		var/datum/cyber_seizure/S = web.seizure_of(O)
-		if (S && S.lord == core && get_z(O) == z && covers(get_turf(O)))
+		if (S && S.lord == core && get_z(O) == z)
 			return TRUE
 	return ..()
 

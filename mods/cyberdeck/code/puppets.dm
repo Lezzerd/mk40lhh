@@ -841,14 +841,14 @@
 		user.visible_message(SPAN_NOTICE("\The [user] starts wiping \the [src]'s uplink memory with \the [tool]."), SPAN_NOTICE("You start wiping \the [src]'s uplink memory."))
 		if (do_after(user, CYBER_REWIRE_TIME, src) && cyber_owner && opened && user.use_sanity_check(src, tool))
 			cyber_unbind()
-			to_chat(user, SPAN_NOTICE("The foreign binding is gone. An AI can use the shell again."))
+			to_chat(user, SPAN_NOTICE("The uplink diode goes dark."))
 		return TRUE
 	return ..()
 
 /mob/living/silicon/robot/examine(mob/user, distance, is_adjacent)
 	. = ..()
 	if (shell && cyber_owner && distance <= 2)
-		to_chat(user, SPAN_WARNING("The B.O.R.I.S. uplink diode glows magenta: the shell is bound to an unknown controller. A multitool behind the open panel would wipe it."))
+		to_chat(user, SPAN_WARNING("The uplink diode glows magenta."))
 
 // Оболочка -- только руки. Доступа у неё нет ни к чему, а навыки приносит тот, кто внутри: у ИИ свои,
 // у раннера -- его собственные, вместе с чипами.

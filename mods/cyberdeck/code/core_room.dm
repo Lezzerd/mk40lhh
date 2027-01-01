@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // ВНУТРИ КРЕПОСТИ.
-//  КЛЮЧ. Дека кибертехника -- ключ от ядер: чёрный лёд крепостей его пропускает, мины, смола и
-//    ложное ядро не трогают, у ядра открывается корень без тревоги. Служебные операции доступны,
+//  КЛЮЧ. Дека кибертехника -- ключ от ядер: чёрный лёд крепостей его пропускает, мины и
+//    смола не трогают, у ядра открывается корень без тревоги. Служебные операции доступны,
 //    саботаж -- нет: ключ подписан именем владельца. Сисоп в кресле умеет то же издалека.
-//  УБРАНСТВО. Пол цвета отдела, вдоль стен стойки, к ядру сходятся шины данных, между ними
-//    голограммы отдела; над самим ядром вращается нимб. Чистый декор, ничего не хранится.
+//  УБРАНСТВО. Пол цвета отдела, редкие стойки вдоль стен, тусклые шины сходятся к ядру. Середина комнаты пустая:
+//    видно должно быть ядро и то, что вокруг него ходит. Новых украшений сюда не добавлять.
 //  ОБЕСТОЧИТЬ ОТДЕЛ. RUN BLACKOUT в любом ядре гасит APC этого отдела волной от ядра. Любой
 //    инженер поднимет щиток вручную.
 // ---------------------------------------------------------------------------
@@ -44,32 +44,6 @@
 // ---------------------------------------------------------------------------
 // Убранство
 // ---------------------------------------------------------------------------
-/datum/cyber_fortress
-	/// голограмма отдела в cyber_core.dmi
-	var/prop = "cmd"
-	/// что бормочут стойки
-	var/list/chatter = list()
-
-/datum/cyber_fortress/engineering
-	prop = "eng"
-	chatter = list("GRID 49.98 HZ", "SMES LOAD 71%", "COOLANT NOMINAL", "BREAKER MAP R7", "HULL STRESS OK")
-
-/datum/cyber_fortress/medical
-	prop = "med"
-	chatter = list("BLOOD BANK O- LOW", "CLONE LOG EMPTY", "PATIENT 0 SEALED", "MORGUE 4/12", "TRIAGE QUEUE")
-
-/datum/cyber_fortress/security
-	prop = "sec"
-	chatter = list("WARRANTS 3 OPEN", "BRIG LOG", "ARMORY SEAL OK", "WATCHLIST", "CAMERA BUS 14")
-
-/datum/cyber_fortress/command
-	prop = "cmd"
-	chatter = list("COURSE LOCKED", "FLEET CIPHER", "CREW MANIFEST", "SELF-DESTRUCT: ARMABLE", "BOARD MEMO")
-
-/datum/cyber_fortress/science
-	prop = "sci"
-	chatter = list("SAMPLE 0413 ALIVE", "TOXINS MIX #7", "ANOMALY INDEX", "PROTOTYPE QUEUE", "XENO TANKS OK")
-
 /singleton/cyber_web
 	/// отсек -> крепость, которая в нём стоит
 	var/list/fortress_areas = list()
@@ -118,58 +92,20 @@
 		if (N && web.guards[N])
 			wall = dir
 			break
-	if (wall && d > 1)
-		var/tall = roll % 3 == 0
-		var/image/R = piece(T, tall ? "tower" : "rack", tall ? BlendRGB(F.color, "#ffffff", 0.35) : F.color, 215, 0.3)
+	if (wall && d > 2 && roll % 4 == 0)
+		var/image/R = piece(T, roll % 3 ? "rack" : "tower", F.color, 130, 0.3)
 		R.pixel_x = (wall & EAST) ? 5 : ((wall & WEST) ? -5 : 0)
 		R.pixel_y = (wall & NORTH) ? 8 : ((wall & SOUTH) ? -4 : 2)
-		R.underlays += under(F.color, 70)
-		if (roll < 380 && length(F.chatter))
-			mutter(R, T, F, roll)
 		return R
 	// шины: прямые линии от ядра
 	if (d > 0 && (T.x == F.core.x || T.y == F.core.y))
-		var/image/C = piece(T, "conduit", F.color, 190)
+		var/image/C = piece(T, "conduit", F.color, 90)
 		if (T.x == F.core.x)
 			C.transform = turn(matrix(), T.y > F.core.y ? 90 : -90)
 		else if (T.x > F.core.x)
 			C.transform = turn(matrix(), 180)
 		return C
-	// вокруг ядра -- помост, дальше голограммы отдела вперемежку с плитами
-	if (d >= 2 && (T.x + T.y) % 2)
-		var/image/H = piece(T, F.prop, BlendRGB(F.color, "#ffffff", 0.2), 200, 0.3)
-		H.underlays += under(F.color, 90)
-		animate(H, alpha = 120, time = 14 + roll % 9, loop = -1, easing = SINE_EASING)
-		animate(alpha = 210, time = 14 + roll % 9, easing = SINE_EASING)
-		return H
-	var/image/P = piece(T, "plate", F.color, 60)
-	// свет расходится от ядра кругами
-	var/late = 1 + min(d, 12) * 3
-	animate(P, alpha = 60, time = late, loop = -1)
-	animate(alpha = 200, time = 4)
-	animate(alpha = 60, time = 14)
-	animate(alpha = 60, time = 40 - late)
-	return P
-
-/singleton/cyber_decor/core/proc/under(col, under_alpha)
-	var/image/U = image(CYBER_CORE_ICON, "plate")
-	U.color = col
-	U.alpha = under_alpha
-	U.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-	return U
-
-/// Строчка над стойкой, время от времени гаснет.
-/singleton/cyber_decor/core/proc/mutter(image/R, turf/T, datum/cyber_fortress/F, roll)
-	var/image/M = image(loc = T)
-	M.plane = CYBER_PLANE_TEXT
-	M.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-	M.alpha = 170
-	M.maptext_width = 96
-	M.maptext_height = 12
-	M.maptext_x = -32
-	M.maptext_y = 26
-	M.maptext = "<center>[cyber_mt(F.chatter[roll % length(F.chatter) + 1], F.color, 6)]</center>"
-	R.overlays += M
+	return image(loc = T)                 // пусто, но место занято: обычный декор Сети сюда не лезет
 
 
 /mob/observer/cyberspace
@@ -180,7 +116,7 @@
 	. = ..()
 	. += list(shown_halos)
 
-/// Нимб над ядром: два кольца крутятся навстречу.
+/// Нимб над ядром: одно тусклое кольцо, медленно.
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
 	if (!client)
@@ -189,25 +125,24 @@
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (!F.core || F.core.z != z || !visible[F.core])
 			continue
-		for (var/ring in list("halo", "halo_in"))
+		for (var/ring in list("halo"))
 			var/key = "\ref[F]-[ring]"
 			keep[key] = TRUE
 			if (shown_halos[key])
 				continue
-			var/spin = (ring == "halo") ? 120 : -120
 			var/image/I = image(CYBER_HALO_ICON, F.core, ring)
 			I.plane = CYBER_PLANE_WEB
 			I.layer = CYBER_LAYER_NODE - 0.1
-			I.color = (ring == "halo") ? F.color : BlendRGB(F.color, "#ffffff", 0.5)
+			I.color = F.color
 			I.pixel_x = -32
 			I.pixel_y = -32
-			I.alpha = 170
+			I.alpha = 90
 			I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 			shown_halos[key] = I
 			client.images += I
-			var/time = (ring == "halo") ? 50 : 24
-			animate(I, transform = turn(matrix(), spin), time = time, loop = -1)
-			animate(transform = turn(matrix(), spin * 2), time = time)
+			var/time = 70
+			animate(I, transform = turn(matrix(), 120), time = time, loop = -1)
+			animate(transform = turn(matrix(), 240), time = time)
 			animate(transform = matrix(), time = time)
 	prune(shown_halos, keep)
 
@@ -287,7 +222,7 @@
 	if (QDELETED(P) || !P.operating)
 		return
 	cyber_malfunction_fx(P, col)
-	P.flicker_lighting(3)
+	P.cyber_flicker(3)
 	P.energy_fail(CYBER_BLACKOUT_TICKS)
 
 #undef CYBER_KEY_ROOT_TIME

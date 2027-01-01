@@ -3,10 +3,9 @@
 // его захотели и собрали. Ещё до пуска решают, где ему можно быть: мультитул по каркасу ядра (провода уже
 // внутри, доступ подтверждён картой) -- выбор отсека. Без этого ядро не закрыть.
 //
-// Внутри отсека ИИ может всё, снаружи для него нет ничего: ни шагнуть, ни увидеть, ни запустить. Скрипты
-// и протоколы, которые бьют по палубе, бьют только по его отсеку; боты и машины, которых он ведёт,
-// за порогом остаются без него. Энграммы, которые он хранит (engram.dm), заперты вместе с ним.
-// Один вопрос на всех: covers(тайл).
+// Оковы держат ТОЛЬКО его самого: выйти из отсека нельзя. Скрипты, протоколы, боты, экзокостюмы и чужие тела
+// слушаются его и за порогом. Энграммы, которые он хранит (engram.dm), заперты вместе с ним.
+// Один вопрос на всех: covers(тайл) -- можно ли там стоять.
 //
 // СНЯТЬ ОКОВЫ можно только руками, у ядра, по шагам, как разбирают усиленную стену:
 //   1. отвёртка   винты кожуха;              5. сварка        скоба;
@@ -395,22 +394,6 @@
 	cyber_ring(T, CYBER_LEASH_COLOR, 2, 5)
 	cyber_shake(2, 3)
 	sound_to(src, sound('sound/effects/sparks1.ogg', volume = 20))
-
-/mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
-	var/turf/T = get_turf(target) || cast_turf
-	if (T && !covers(T))
-		console_error("[S.name]: the shackles hold your hand.")
-		return FALSE
-	return ..()
-
-/mob/observer/cyberspace/can_reach(obj/O)
-	return covers(get_turf(O)) && ..()
-
-/mob/observer/cyberspace/puppet_denial(mob/living/M)
-	return ..() || (covers(get_turf(M)) ? null : "OUTSIDE YOUR COMPARTMENT")
-
-/mob/observer/cyberspace/puppet_lost()
-	return ..() || ((puppet_roams() || covers(get_turf(puppet))) ? null : "the shackles end here")
 
 /// Тело, которое оковы не держат.
 /mob/observer/cyberspace/proc/puppet_roams()

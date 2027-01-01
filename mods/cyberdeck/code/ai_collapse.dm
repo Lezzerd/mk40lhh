@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // ТЕЛО ИИ В СЕТИ: его оружие, что лежит на его орбите и что он чует сам.
-// Всё, что относится к одной вещи (DOMINION, протоколы, захват машин), -- в меню этой вещи (actions.dm).
+// Всё, что относится к одной вещи (протоколы, захват машин), -- в меню этой вещи (actions.dm).
 //
 // COLLAPSE -- ОБРУШЕНИЕ СЕТИ. Пространство вокруг цели стягивается в точку вместе со всем, что в нём есть:
-// цель не может двинуться, соседей волочёт к ней, лёд лопается. Потом точка схлопывается.
+// цель не может двинуться, соседей волочёт к ней, лёд лопается. Потом точка схлопывается, и на её месте остаётся ПУСТОТА (ai_void.dm).
 //   CYBER_CRUSH_TIME      от броска до удара;
 //   CYBER_CRUSH_PULL      отсюда затягивает;
 //   CYBER_CRUSH_DAMAGE    столько здоровья теряет цель -- сущность свою прочность, раннер настоящее тело;
@@ -39,7 +39,7 @@ while (dist(you, you)) dist--;"}
 	var/best = INFINITY
 	for (var/datum/D in user.shot_targets(CYBER_CRUSH_REACH))
 		var/turf/N = user.shot_turf(D)
-		if (get_dist(user, N) < best && user.covers(N))
+		if (get_dist(user, N) < best)
 			best = get_dist(user, N)
 			. = N
 
@@ -58,22 +58,24 @@ while (dist(you, you)) dist--;"}
 	if (!T)
 		return
 	for (var/turf/N in range(2, T))
-		if (user.covers(N) && user.web.ice_level(N))
+		if (user.web.ice_level(N))
 			user.web.melt_ice(N, CYBER_CRUSH_MELT)
 	user.web.refresh_around(T)
 	var/list/caught = list()               // цель -> сколько ей достанется
 	for (var/datum/D in user.shot_targets(CYBER_CRUSH_REACH + CYBER_CRUSH_PULL))
 		var/turf/at = user.shot_turf(D)
 		var/mob/observer/cyberspace/R = D
-		if (!at || get_dist(at, T) > CYBER_CRUSH_PULL || !user.covers(at) || (istype(R) && R.jailer() && R.jailer() == user.jailer()))
+		if (!at || get_dist(at, T) > CYBER_CRUSH_PULL || (istype(R) && R.jailer() && R.jailer() == user.jailer()))
 			continue
 		caught[D] = CYBER_CRUSH_DAMAGE * (get_dist(at, T) <= 1 ? 1 : 0.5)
 		if (istype(R))
 			R.stun_until = max(R.stun_until, world.time + CYBER_CRUSH_TIME + 4)
 			R.cyber_title("THERE IS NO ROOM", "", hand_color, CYBER_CRUSH_TIME + 4)
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
-		R.collapse_fx(T, CYBER_CRUSH_PULL + 1, CYBER_CRUSH_TIME)
-		sound_to(R, sound('sound/effects/phasein.ogg', volume = 45))
+		R.collapse_fx(T, CYBER_CRUSH_PULL + 5, CYBER_CRUSH_TIME)
+		R.collapse_gloom(CYBER_CRUSH_TIME)
+		R.lens_kick(2, CYBER_CRUSH_TIME)
+		sound_to(R, sound('sound/effects/phasein.ogg', volume = 50, frequency = 0.6))
 	for (var/turf/N in range(CYBER_CRUSH_PULL + 1, T))
 		if (get_dist(N, T) == CYBER_CRUSH_PULL + 1 && prob(60))
 			user.shot_fx(N, T, prob(30) ? "#ffffff" : hand_color, CYBER_CRUSH_TIME, 0, 2)
@@ -105,10 +107,15 @@ while (dist(you, you)) dist--;"}
 		R.cyber_ring(T, "#ffffff", 13, 9)
 		R.cyber_ring(T, CYBER_AI_COLOR, 7, 6)
 		R.lens_kick(3, 12)
-		R.cyber_shake(9, 10)
+		R.cyber_shake(14, 16)
 		R.ice_shards(T, 16, 60)
 		sound_to(R, sound('sound/effects/bang.ogg', volume = 60))
-		sound_to(R, sound('sound/effects/bsd_zap_2.ogg', volume = 45))
+		sound_to(R, sound('sound/effects/EMPulse.ogg', volume = 60, frequency = 0.5))
+		R.cyber_ring(T, "#ffffff", 22, 14)
+		R.collapse_wave(T)
+		if (!istype(R, /mob/observer/cyberspace/ai))
+			addtimer(new Callback(R, TYPE_PROC_REF(/mob/observer/cyberspace, void_stare), T), 8)
+	web.open_void(T)
 	spark_fx(T, "#ffffff", 5, 0)
 	collapse_echo(T)
 	for (var/datum/D in caught)
@@ -126,16 +133,19 @@ while (dist(you, you)) dist--;"}
 /mob/observer/cyberspace/proc/collapse_echo(turf/T)
 	playsound(T, 'sound/effects/EMPulse.ogg', 45, FALSE)
 	cyber_sparks(T, 3)
+	playsound(T, 'sound/effects/bang.ogg', 50, FALSE)
 	for (var/obj/machinery/light/L in range(CYBER_CRUSH_PULL + 1, T))
-		if (!covers(get_turf(L)))
-			continue
-		if (L.on && prob(20))
+		if (L.on && prob(25))
 			L.broken()
-		else
-			L.flicker(3)
-	for (var/mob/living/M in range(CYBER_CRUSH_PULL, T))
+	cyber_blink_lights(T, CYBER_CRUSH_PULL + 4, 8, 6)
+	var/count = 0
+	for (var/obj/machinery/M in range(CYBER_CRUSH_PULL + 1, T))
+		if (count < 6 && web.node_for(M) && prob(60))
+			count++
+			cyber_malfunction_fx(M, CYBER_AI_COLOR, prob(50))
+	for (var/mob/living/M in range(CYBER_CRUSH_PULL + 4, T))
 		if (M.client)
-			shake_camera(M, 5, 1)
+			shake_camera(M, 10, 2)
 
 /// Раннер попал под обрушение: сжимает и тело в кресле.
 /mob/observer/cyberspace/proc/crushed(amount)
@@ -154,15 +164,16 @@ while (dist(you, you)) dist--;"}
 	if (!client || web_suspended || T.z != z)
 		return
 	for (var/turf/N in range(reach, T))
-		var/dx = (T.x - N.x) * world.icon_size
-		var/dy = (T.y - N.y) * world.icon_size
+		var/pull = max(0.12, 1 - max(0, get_dist(N, T) - CYBER_CRUSH_PULL - 1) * 0.24)      // дальние только кренятся
+		var/dx = (T.x - N.x) * world.icon_size * pull
+		var/dy = (T.y - N.y) * world.icon_size * pull
 		for (var/list/store in list(shown_floor, shown_ice))
 			var/image/I = store[N]
 			if (!I)
 				continue
 			var/matrix/keep = matrix(I.transform)
 			var/matrix/small = matrix(I.transform)
-			small.Scale(0.35)
+			small.Scale(1 - 0.65 * pull)
 			animate(I, pixel_x = round(dx * 0.85), pixel_y = round(dy * 0.85), transform = small, time = time, easing = CUBIC_EASING | EASE_IN)
 			animate(pixel_x = round(-dx * 0.15), pixel_y = round(-dy * 0.15), transform = keep, time = 3, easing = QUAD_EASING | EASE_OUT)
 			animate(pixel_x = 0, pixel_y = 0, time = 4)
@@ -185,6 +196,7 @@ while (dist(you, you)) dist--;"}
 /mob/observer/cyberspace/ai/ring_entries()
 	var/static/list/kept = list(
 		/singleton/cyber_script/ai/collapse,
+		/singleton/cyber_script/ping,
 		/singleton/cyber_script/logic_bomb,
 		/singleton/cyber_script/tech/quarantine,
 		/singleton/cyber_script/ai/conscript,
@@ -196,38 +208,6 @@ while (dist(you, you)) dist--;"}
 		var/singleton/cyber_script/S = GET_SINGLETON(path)
 		if (S in loaded)
 			. += S
-
-/// Устройства рядом он чует сам, люди с имплантами светятся для него всегда.
-/mob/observer/cyberspace
-	var/next_sense = 0
-
-/mob/observer/cyberspace/ai/refresh_view(force = FALSE)
-	sense_nodes()
-	return ..()
-
-/// Не чаще раза в секунду: перебирает всё вокруг.
-/mob/observer/cyberspace/proc/sense_nodes()
-	if (world.time < next_sense)
-		return
-	next_sense = world.time + 1 SECOND
-	var/until = world.time + 3 SECONDS
-	for (var/obj/O in sensed)
-		if (QDELETED(O) || sensed[O] <= world.time)
-			sensed -= O
-	for (var/obj/O in range(CYBER_NODE_VIEW, src))
-		if ((istype(O, /obj/machinery) || istype(O, /obj/item/device/radio/intercom) || istype(O, /obj/item/modular_computer)) && covers(get_turf(O)) && web.node_for(O))
-			sensed[O] = until
-	var/area/room = get_area(src)              // свой отсек виден целиком, как бы велик он ни был
-	for (var/obj/machinery/O in room)
-		if (O.z == z && covers(O.loc) && web.node_for(O))
-			sensed[O] = until
-	felt_puppets.Cut()
-	for (var/mob/living/M in range(CYBER_NODE_VIEW, src))
-		if (cyber_puppet_kind(M) && covers(get_turf(M)))
-			felt_puppets[M] = TRUE
-
-/mob/observer/cyberspace/ai/body_visible(mob/living/H)
-	return covers(get_turf(H))
 
 #undef CYBER_AI_COLOR
 #undef CYBER_CRUSH_REACH

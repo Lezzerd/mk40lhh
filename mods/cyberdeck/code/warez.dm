@@ -1,25 +1,10 @@
 // ---------------------------------------------------------------------------
-// WAREZ. Картинку Сети рисует ОКНО: военный рендер Sinnesloschen Electronics, который увела и взломала
-// релиз-группа NIGHT SHIFT -- уволенные инженеры с Новой Земли (ГКК).
-//
-// WAREZ здесь только загрузочный экран и тексты: имена, подписи, редкие надписи. Спрайты льда, ворот, существ
-// и скриптов прежние. Не расширять без просьбы.
-//
-// Отсюда правила стиля:
-//  * скрипты подписаны группой, автором и его почерком; у кодов ИИ подписи нет -- и это страшнее;
-//  * софт кибертехников лицензионный, сухой, с копирайтом DAIS; приветы и полосы им не показывают;
-//  * английский кривой, кириллица -- только в логотипе;
-//  * палитра Сети холодная, пёстрое -- только на входе.
-// Названия групп и ников выдуманы; настоящих не брать.
+// WAREZ -- только тексты: чужие скрипты подписаны релиз-группой, автором и его почерком. Никакой графики: ни логотипов,
+// ни полос, ни подписей на ядрах и экранах. Не расширять без просьбы.
+//  * у кодов ИИ подписи нет -- и это страшнее;
+//  * софт кибертехников лицензионный, сухой, с копирайтом DAIS;
+//  * названия групп и ников выдуманы; настоящих не брать.
 // ---------------------------------------------------------------------------
-#define CYBER_OKNO_ICON    'mods/cyberdeck/icons/cyber_okno.dmi'    // логотип, 224x72
-#define CYBER_TAPE_ICON    'mods/cyberdeck/icons/cyber_tape.dmi'    // полосы загрузки с кассеты
-#define CYBER_BANNER_TIME  90      // сколько висит заголовок после входа
-#define CYBER_TAPE_SCROLL_LAYER (HUD_ABOVE_ITEM_LAYER + 2.55)   // под кассетной рамкой, над сеткой загрузки
-
-GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#48b8d8", "#5a62e0", "#b854c8"))
-
-
 
 // ---------------------------------------------------------------------------
 // Релизы: кто собрал скрипт и что приписал
@@ -121,104 +106,3 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 		"perekup"    = "turncoat")
 	return releases[cmd]
 
-
-// ---------------------------------------------------------------------------
-// Копия и серийник
-// ---------------------------------------------------------------------------
-/mob/observer/cyberspace
-	var/web_serial
-
-/// Видит ли раннер Сеть через ломаное ОКНО.
-/mob/observer/cyberspace/proc/unlicensed()
-	return !is_cybertech()
-
-/mob/observer/cyberspace/ai/unlicensed()
-	return FALSE
-
-/mob/observer/cyberspace/proc/license_line()
-	return "REGISTERED COPY // LICENSED TO THIS VESSEL"
-
-/mob/observer/cyberspace/ai/license_line()
-	return "NO INTERFACE REQUIRED"
-
-/mob/observer/cyberspace/proc/serial()
-	if (!web_serial)
-		web_serial = "[rand(1000, 9999)]-[rand(1000, 9999)]-[rand(1, 9)]"
-	return web_serial
-
-
-// ---------------------------------------------------------------------------
-// Защита от копирования
-// ---------------------------------------------------------------------------
-/// Крепость -- закрытый трекер. Ложное ядро подписано так же.
-/proc/cyber_tracker_label(atom/where, col)
-	var/image/I = image(loc = where)
-	I.plane = CYBER_PLANE_TEXT
-	I.color = col
-	I.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(I, "PRIVATE TRACKER", -8, FALSE)
-	return I
-
-
-// ---------------------------------------------------------------------------
-// Вход: логотип, полосы с кассеты, бегущие приветы
-// ---------------------------------------------------------------------------
-/proc/cyber_release_title(obj/screen/S)
-	S.icon = CYBER_OKNO_ICON
-	S.icon_state = "logo"
-	cyber_center(S, 224, 72, 0, 64)
-	S.maptext_width = 416
-	S.maptext_height = 48
-	S.maptext_x = -96
-	S.maptext_y = -50
-	S.maptext = "<center>[cyber_mt("3.1  render, unpacked and set free", "#a9d6da", 7)]<br>[cyber_mt("NIGHT SHIFT", "#f6ecd6", 11)]<br>[cyber_mt("Novaya Zemlya, under the dome", "#8ba3a9", 6)]</center>"
-
-/mob/observer/cyberspace/proc/loading_tape()
-	for (var/at in list("WEST,SOUTH to WEST,NORTH", "EAST,SOUTH to EAST,NORTH", "WEST,NORTH to EAST,NORTH", "WEST,SOUTH to EAST,SOUTH"))
-		var/obj/screen/cyber_fx/F = loading_layer(CYBER_TAPE_ICON, "leader", 0.58)
-		F.screen_loc = at
-		animate(F, alpha = 255, time = 14)          // сначала пилот-тон, потом данные
-		animate(icon_state = "data", time = 1)
-	var/text = "greetz fly to TSEH 3, KUPOL, KUZNYA and the girl from shop nine *** no greetz to TERRA *** if you payed for this, you was robbed *** stay on the seed *** "
-	var/line = ""
-	for (var/i = 1 to length(text) step 4)
-		line += "<span style='color: [GLOB.cyber_raster[round(i / 4) % 7 + 1]]'>[copytext(text, i, i + 4)]</span>"
-	var/obj/screen/cyber_fx/text/R = new
-	R.layer = CYBER_TAPE_SCROLL_LAYER
-	R.screen_loc = "CENTER,CENTER-2"
-	R.maptext_width = 1600
-	R.maptext_height = 24
-	R.maptext = cyber_mt(line, "#ffffff", 9)
-	R.pixel_x = 200
-	R.filters += filter(type = "wave", x = 90, y = 0, size = 4, offset = 0, flags = WAVE_SIDEWAYS)
-	animate(R.filters[length(R.filters)], offset = 1, time = 10, loop = -1)
-	animate(R, pixel_x = -700, time = CYBER_LOADING_TIME)
-	loading_fx += R
-	var/obj/screen/cyber_fx/text/U = new
-	U.layer = CYBER_TAPE_SCROLL_LAYER
-	U.screen_loc = "EAST-5,SOUTH+1:-4"
-	U.maptext_width = 128
-	U.maptext_height = 12
-	U.maptext = "<div align='right'>[cyber_mt("UNREGISTERED COPY", "#ff7a5c", 6)]</div>"
-	animate(U, alpha = 90, time = 5, loop = -1)
-	animate(alpha = 255, time = 5)
-	loading_fx += U
-
-/// Заголовок держится недолго: постоянных надписей на экране нет.
-/mob/observer/cyberspace/end_loading(with_shutters)
-	. = ..()
-	if (!with_shutters || !client || leaving)
-		return
-	if (!hud_banner)
-		hud_banner = new
-	hud_banner.maptext = unlicensed() ? cyber_mt("OKNO 3.1 \[cracked by NIGHT SHIFT\]<br>&gt; SN [serial()] // UNREGISTERED COPY", "#6fd0dc") : cyber_mt("[license_line()]", "#6fd0dc")
-	client.screen |= hud_banner
-	animate(hud_banner, alpha = 255, time = 6)
-	animate(time = CYBER_BANNER_TIME)
-	animate(alpha = 0, time = 20)
-
-
-#undef CYBER_OKNO_ICON
-#undef CYBER_TAPE_ICON
-#undef CYBER_BANNER_TIME
-#undef CYBER_TAPE_SCROLL_LAYER

@@ -203,6 +203,7 @@ var/global/list/cyber_gates = list()
 
 /singleton/cyber_web/proc/open_gate(obj/machinery/door/airlock/D, time = CYBER_GATE_TIME)
 	gate_open[D] = max(gate_open[D], world.time + time)
+	view_rev++
 	addtimer(new Callback(src, PROC_REF(close_gate), D), time + 1)
 	refresh_around(get_turf(D))
 
@@ -210,6 +211,7 @@ var/global/list/cyber_gates = list()
 	if (gate_open[D] > world.time)
 		return
 	gate_open -= D
+	view_rev++
 	if (!QDELETED(D))
 		refresh_around(get_turf(D))
 
@@ -318,6 +320,8 @@ var/global/list/cyber_gates = list()
 
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
+	if (!tiles_fresh)
+		return
 	var/list/keep = list()
 	for (var/turf/T in visible)
 		var/obj/machinery/door/airlock/D = cyber_gates[T] ? web.gate_at(T) : null

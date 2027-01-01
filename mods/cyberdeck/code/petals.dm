@@ -235,9 +235,6 @@
 			return TRUE
 	var/datum/cyber_defense/D = web.defense_at(T)
 	if (D && D.visible_to(src))
-		if (istype(D, /datum/cyber_defense/decoy))
-			console_access()
-			return TRUE
 		if (istype(D, /datum/cyber_defense/mine) && get_dist(src, T) <= 1)
 			console_defuse()
 			return TRUE
