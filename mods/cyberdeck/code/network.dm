@@ -175,7 +175,7 @@
 /obj/machinery/ntnet_relay/portable
 	name = "portable NET station"
 	desc = "An unfolded field relay. While its battery lasts, the whole sector has NTNet and the Web."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "station"
 	density = FALSE
 	use_power = POWER_USE_OFF
@@ -261,7 +261,7 @@
 /obj/machinery/ntnet_relay/portable/interface_interact(mob/living/user)
 	var/list/options = list()
 	options[enabled ? "Switch off" : "Switch on"] = image(CYBER_ICON, "act_power")
-	options["Fold up"] = image(CYBER_ICON, "station_item")
+	options["Fold up"] = image(CYBER_ITEM_ICON, "station_item")
 	if (cell)
 		options["Remove battery"] = image(cell.icon, cell.icon_state)
 	var/choice = show_radial_menu(user, src, options, require_near = TRUE, tooltips = TRUE)

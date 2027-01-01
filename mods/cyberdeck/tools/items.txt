@@ -1,340 +1,307 @@
-# палитра снята с icons/obj/augment.dmi, datadisks.dmi, modular_components.dmi
-C k=16161a K=1b1b1d n=27272d N=36363c o=333941 O=424242 m=515151 M=7b7b7b l=a3a3a3 L=c9c9c9 w=ebe6df
-C r=c1293f R=632834 b=3f79c1 B=353e7b c=b88430 C=c6ac70 d=806733 t=3cb8a5 T=23768f i=6bffff e=ffffff
-C h=9399a7 H=b8becc g=767e8f G=555c6b j=3b404a J=222630 s=313335 S=484848 x=171717 X=242424
-C q=595652 Q=72706b u=8f8c86 U=bdb8b0
-# ---------------- импланты
-MACRO DECK
-W b B 9,17 7,20 9,23 14,23 18,26 21,26
-W r R 7,17 5,20 6,24 11,26 15,24 19,22 22,22
-D c 22,26 23,27 23,22 24,23
-G 6 5
-|..ooooooooooooooo
-|.oMlLLLLllMMMMmmoo
-|oMlMMMMMMMMMmmmmmOo
-|oMloooooooMmxMxMxOo
-|oMMo123321mmxlxlxOo
-|omMo112332mmxlxLxOo
-|omMo111222OmxMxlxNo
-|ommoooooooOOxMxMxNo
-|oOmmmmmmmmmmmmOOONo
-|oOxCxCxCxCxCxCxONNo
-|onxdxdxdxdxdxdxNNno
-|.onnNOOOONNNNNNnno
-|..kkkkkkkkkkkkkkk
+# палитра -- icons/obj/augment.dmi, datadisks.dmi, modular_components.dmi. MAT: правая грань, левая, верх, блик, тень
+C o=333941 K=1b1b1d r=c1293f R=632834 b=3f79c1 B=353e7b c=b88430 F=72452a t=3cb8a5 T=23768f E=79f8e6 e=ffffff S=515151 M=7b7b7b
+MAT g 333941 515151 7b7b7b a3a3a3 1b1b1d
+MAT d 1b1b1d 27272d 36363c 515151 16161a
+MAT s 49475c 8a8a9e c2c1c9 ebe6df 333941
+MAT h 3b404a 767e8f 9399a7 b8becc 2a2e36
+MAT j 222630 3b404a 555c6b 767e8f 1b1b1d
+MAT c 72452a b88430 e6b412 ffe070 4a2a18
+MAT k 16161a 16161a 1b1b1d 27272d 16161a
+MAT r 632834 a62228 c1293f f05060 3b1f2b
+MAT p c1293f c1293f e8404a ff8a70 632834
+MAT 1 c1293f e8404a ff8a70 ffd0c0 632834
+MAT 2 23768f 3cb8a5 79f8e6 d0fff8 243a61
+MAT 3 c88000 e6b412 ffe070 fff4c0 72452a
+MAT w 8a8a9e c2c1c9 ebe6df ffffff 49475c
+MAT q 484642 595652 72706b 8f8c86 262626
+MAT G 585858 a0a0a0 d8d8d8 ffffff 484848
+MAT M 515151 7b7b7b a3a3a3 c2c1c9 333941
+MAT n 204120 2e5e2e 397439 5a9a50 173018
+# ---------------- импланты: крупные
+MACRO DECKWIRES
+W b B 20,21 25,22 28,25 25,28 21,28
+W r R 18,22 22,24 24,26 20,29 16,28
+D c 20,28 20,29 15,28 15,29
+W r R 7,18 4,20 3,23 6,25
+W r R 9,19 8,22 10,25
+D E 7,25 7,26 10,26 11,26 3,24
 END
-C 1=59272a 2=a62228 3=e8503c
+MACRO DECK
+USE DECKWIRES
+Y j z 6 6.5 0 6.4 2
+Y j z 12 5 0 5 2
+Y g z 6 6.5 2 6 2
+Y d z 12.5 4.5 2 4 1.4
+Y s z 6 6.5 4 4.9 0.8
+Y k z 6 6.5 4.8 3.8 0.1
+Y A z 6 6.5 4.9 2.8 0.1
+Y B z 6 6.5 5 1.1 0.1
+Y g x 10.5 4 4.6 2.5 1.6
+Y d x 12.1 4 4.6 1.9 1
+Y g x 13.1 4 4.6 2.5 1.6
+Y d x 14.7 4 4.6 1.9 1
+Y g x 15.7 4 4.6 2.5 1.2
+Y c x 16.9 4 4.6 1.2 0.8
+Y c z 2.2 11.8 0 0.9 2.6
+Y c z 5.2 13 0 0.9 2.6
+Y c z 8.4 12.6 0 0.9 2.6
+REND 14 12
+END
+MAT A 632834 c1293f e8404a ff8a70 632834
+MAT B c1293f e8404a ffb0a0 ffffff 632834
 S deck
 USE DECK
-C 1=1b4a4f 2=23768f 3=3cb8a5
+MAT A 243a61 23768f 3cb8a5 79f8e6 243a61
+MAT B 23768f 79f8e6 d0fff8 ffffff 243a61
 S deck_tech
+Y j z 11.5 -0.5 4 2.4 4
+Y s z 11.5 -0.5 8 2 1
+Y 2 z 11.5 -0.5 9 1.2 0.2
 USE DECK
-G 17 1
-|..ooooo
-|.ohHHhgo
-|.oHetThgo
-|.ohtTTggo
-|.oggTgGGo
-|..oGGGjo
-|...ooo
-C 1=6a4a18 2=b88430 3=f0c050
+MAT A 72452a c88000 e6b412 ffe070 72452a
+MAT B c88000 ffe070 fff4c0 ffffff 72452a
 S deck_sysop
 USE DECK
 S deck_zero
-G 6 9
-|..GGGGGGGGGGGGGGG
-|.GhHHHHHHHHHHhhhGG
-|GhHeeeeHHHHHHHhhhgG
-|GHeeeHHHHHHHHHHhhgG
-|GHeHHHHHHHHHHHHhhgG
-|GHHHHHHHHHHHHHhhhgG
-|GhHHHHHHHHHHHhhhhgG
-|GhhhhhhhhhhhhhhhggG
-|GggggggggggggggggGG
-|GghhhhhhhhhihhhggGj
-|.GgggggggggggggGGj
-|..jjjjjjjjjjjjjjj
-C 1=632834 2=c1293f 3=ff8070
+O w 4 5 4.6 4.7
+O w 5.5 5 4.6 4.7
+O w 7 5 4.6 4.7
+O w 8.5 5 4.6 4.7
+O w 10 5 4.6 4.7
+O w 11.5 5 4.6 4.7
+O w 13 5 4.6 4.7
+Y s x 8 5 4.6 4.9 1
+Y 2 z 11.2 5 9 1 0.5
+REND 13 17
 S neuroport
-W r R 21,13 25,13 27,15 27,19 24,22 20,23
-W b B 20,17 23,17 24,19 21,21 17,26
-D c 19,23 18,24 16,27 15,27
-G 4 5
-|.....oooooooo
-|...oomMMMMMmmoo
-|..omMlLLLlMMmmmo
-|.omMlLooooooMmmOo
-|.oMlLoNmMMmNomMmOo
-|omMlooMxxxxMoomMONo
-|omMMoNx1122xmooMONo
-|omMmoMx1233xmoNmONo
-|omMmomx1232xmoNmONo
-|oOMmoNx1122xNooONno
-|oOmmooNxxxxNoomONno
-|.oOmmonNmmNnommONo
-|.onOmmoooooomOONno
-|..onOOmmmmmOOONno
-|...konnOOOOONnko
-|.....kkknnnkkk
+W b B 20,18 25,19 28,22 26,25 21,27
+W r R 18,20 22,22 23,25 18,28
+D c 20,27 20,28 17,28 17,29
+Y j z 0 0 0 9 2
+Y g z 0 0 2 8 3
+Y s z 0 0 5 6.5 1
+Y k z 0 0 6 4.6 0.2
+Y r z 0 0 6.2 3.2 0.2
+Y 1 z 0 0 6.4 1.6 0.3
+B c -5.9 -0.6 6 1.2 1.2 0.5
+B c 4.7 -0.6 6 1.2 1.2 0.5
+B c -0.6 -5.9 6 1.2 1.2 0.5
+B c -0.6 4.7 6 1.2 1.2 0.5
+REND 14 15
+MACRO TRAY
+Y j z 5 5.5 0 5.8 2
+Y j z 14 5.5 0 5.8 2
+B j 7 2.5 0 5 6 3
+Y h z 5 5.5 2 5.4 3
+Y h z 14 5.5 2 5.4 3
+Y s z 5 5.5 5 4.6 0.5
+Y s z 14 5.5 5 4.6 0.5
+Y k z 5 5.5 5.5 3.8 0.1
+Y k z 14 5.5 5.5 3.8 0.1
+Y c z 9.5 9.2 0 1 4
+Y c z 9.5 2 3 1 1.5
+Y p y 9.5 8.5 1.6 0.1 0.1
+END
 S chipset
-W r R 8,17 6,19 5,22 7,25
-W b B 10,18 9,20 10,23 9,27
-D c 8,26 8,27 9,29
-W r R 22,17 24,19 24,22 22,24
-D c 21,25 21,26
-G 4 6
-|...oooooooooooooooo
-|..ohHHHHHHhhhhhhhggo
-|.ohHhhhhhhhhhhhhggggo
-|.oHhxxxxxxghxxxxxxgGo
-|.ohhxnNNNxghxnNNNxgGo
-|.ohgxNnnnxggxNnnnxgGo
-|.ohgxNnnnxggxNnnnxgGo
-|.oggxnnnnxggxnnnnxGGo
-|.oggxCxCxxgGxCxCxxGGo
-|.ogggggggggggggGGGGjo
-|..oGcGGcGGcGGcGGcGjo
-|...oooooooooooooooo
+W b B 8,19 5,21 4,24 8,27 12,27
+W r R 11,20 9,23 13,25 17,28
+D c 13,27 13,28 18,28 18,29
+USE TRAY
+REND 13 12
 S chipset_bay1
-G 9 10
-|TTtT
-|TeiT
-|tiTT
-|CdCd
+USE TRAY
+B q 2.8 3.3 5.6 4.4 4.4 1.2
+B 2 3.8 4.3 6.8 2.4 2.4 0.2
+REND 13 12 only=q2
 S chipset_bay2
-G 17 10
-|RRrR
-|RerR
-|rrRR
-|CdCd
-# ---------------- чип скрипта: маленькая плата
-MACRO SCRIPT
-G 9 10
-|.1111111111111.
-|142222222222221
-|12xxxxx23323231
-|12xSsXx2C2C2321
-|12xsXXx32323221
-|12xXXXx2C2C2321
-|12xxxxx23222231
-|122323232222221
-|.1dCdCdCdC1111.
-|..CdCdCdC
-|..dCdCdCd
+USE TRAY
+B q 11.8 3.3 5.6 4.4 4.4 1.2
+B 1 12.8 4.3 6.8 2.4 2.4 0.2
+REND 13 12 only=q1
+# ---------------- флешка: маленькая. Кристалл G серый, его красит игра; огонёк отдельно
+MACRO FLASH
+B s 0 0.5 0.5 3 3 1
+B d 3 0 0 1 4 2
+B c 4 0 0 0.6 4 2
+B G 4.6 0 0 5.4 4 2
+B d 10 0 0 1.2 4 2
+B k 7.5 1.4 2 2 1.2 0.1
 END
-C 1=4a0c0c 2=812429 3=a62228 4=c85048
-S script_red
-USE SCRIPT
-C 1=202d41 2=27364f 3=3f5c94 4=5a86c8
-S script_blue
-USE SCRIPT
-C 1=173018 2=274f27 3=397439 4=5a9a50
-S script_green
-USE SCRIPT
-C 1=4a3510 2=806733 3=a98638 4=d8b860
-S script_gold
-USE SCRIPT
-C 1=100c10 2=242424 3=484848 4=6f6f6f
-S script_ai
-USE SCRIPT
-D r 12,13 13,13 12,14 13,14 12,15
-D e 12,13
-# ---------------- дискета: та же, что у ядра, на наклейке слои льда
-MACRO FLOPPY
-G 10 11
-|111OllOlO111
-|132OlxOlO231
-|132OlxOlO231
-|122OOOOOO221
-|12wwwwwwww21
-END
-C 1=202d41 2=3788bd 3=61a5d1
-S ice_disk
-USE FLOPPY
-|12wBbbbbBw21
-|12wwwwwwww21
-|12wBbbbbBw21
-|12wwwwwwww21
-|122222222221
-|1x1x1x1x1x11
-C 1=4a3510 2=a98638 3=d8b860
-S ice_disk_corporate
-USE FLOPPY
-|12wddddddw21
-|12wwwwwwww21
-|12wddddddw21
-|12wddddddw21
-|122222222221
-|1x1x1x1x1x11
-C 1=000000 2=242424 3=484848
-S ice_disk_black
-USE FLOPPY
-G 10 15
-|12KKKKKKKK21
-|12KrrrrrrK21
-|12KRRRRRRK21
-|12KrrrrrrK21
-|12KRRRRRRK21
-|122222222221
-|1x1x1x1x1x11
-C 1=232a18 2=4f5a34 3=78874c
-S ice_disk_military
-USE FLOPPY
-|12wrrrrrrw21
-|12wRRRRRRw21
-|12wrrrrrrw21
-|12wwwwwwww21
-|122222222221
-|1x1x1x1x1x11
-C 1=353535 2=828282 3=acacac
-S tuning_disk
-USE FLOPPY
-G 10 15
-|12uwUuUuwU21
-|12UUuQuUUu21
-|12uQUUuQUU21
-|12UuUwUuQu21
-|12uUuuUUuU21
-|122222222221
-|1x1x1x1x1x11
-# ---------------- нейрочип: процессор
+S flash
+USE FLASH
+REND 13 14
+D K 12,15
+S flash_shell
+USE FLASH
+REND 13 14 only=G
+S flash_led
+CLR
+USE FLASH
+B 2 7.5 1.4 2.1 2 1.2 0.1
+REND 13 14 only=2
+# ---------------- нейрочип: мелкий процессор
 MACRO CHIP
-G 10 10
-|...C2C2C2C
-|..xxxxxxxxx
-|.xqQQQQQQqqx
-|CxQquqqqqqqxC
-|2xQqxxxxxqqx2
-|CxQqxxxxxqqxC
-|2xQqxxxxxqqx2
-|CxQqxxxxxqqxC
-|2xqqxxxxxqSx2
-|CxqqqqqqqqSxC
-|.xqqqqqqSSSx
-|..xxxxxxxxx
-|...C2C2C2C
+B n 0 0 0 9 9 0.7
+B q 1 1 0.7 7 7 1.3
+B k 2.5 2.5 2 4 4 0.1
+B c 0.6 9 0 0.9 0.8 0.5
+B c 2.6 9 0 0.9 0.8 0.5
+B c 4.6 9 0 0.9 0.8 0.5
+B c 6.6 9 0 0.9 0.8 0.5
+B c 9 0.6 0 0.8 0.9 0.5
+B c 9 2.6 0 0.8 0.9 0.5
+B c 9 4.6 0 0.8 0.9 0.5
+B c 9 6.6 0 0.8 0.9 0.5
 END
-C 2=204120
 S neurochip_blank
 USE CHIP
-D s 15,15 16,15 15,16
+REND 16 13
 S neurochip
 USE CHIP
+REND 16 13
 S neurochip_label
-G 14 14
-|eeeee
-|eeeee
-|eeeee
-|eeeee
-|eeeee
+USE CHIP
+B w 2.5 2.5 2.1 4 4 0.1
+REND 16 13 only=w bare
 S engram
 USE CHIP
-C 3=6a4a18 4=c07828 5=ffd070
-G 14 14
-|33333
-|34443
-|345e3
-|34553
-|33333
+B 3 2.5 2.5 2.1 4 4 0.1
+B w 3.8 3.8 2.2 1.4 1.4 0.1
+REND 16 13
+MAT 4 4a2a18 72452a 9a5a20 c88000 4a2a18
 S engram_dim
 USE CHIP
-C 3=4a3018 4=805020 5=c07828
-G 14 14
-|33333
-|33433
-|34543
-|33433
-|33333
-# ---------------- датаджек
-MACRO JACK
-G 4 20
-|....ooo
-|...omlMo
-|..omlMmo
-|.cCoMmOo
-|cCcdoOo
-|dcd..
+B 4 2.5 2.5 2.1 4 4 0.1
+B 3 3.8 3.8 2.2 1.4 1.4 0.1
+REND 16 13
+# ---------------- датаджек: бухта кабеля на полу и штекер
+MACRO PLUG
+Y c x 0 0 2 0.8 3
+Y s x 3 0 2 1.6 2
+Y g x 5 0 2 2.2 6
+Y L x 7 0 2 2.35 1
+REND 5 19
 END
+MAT L 23768f 3cb8a5 79f8e6 d0fff8 243a61
 S datajack
-W b B 11,21 16,21 21,19 24,15 23,10 19,7 13,7 9,10 9,14 12,17
-W r R 10,20 15,19 20,17 21,13 19,10 15,9 12,11 12,14
-USE JACK
-D i 9,22
+W b B 14,25 19,25 25,23 28,19 27,14 22,11 15,10 9,12 7,15 9,18 15,20 21,19 24,16 22,13 17,12 13,14 13,16
+W r R 16,24 21,22 26,19
+USE PLUG
+MAT L 632834 c1293f ff8a70 ffd0c0 3b1f2b
 S datajack_service
-C 1=d8b860 2=806733
-W 1 2 11,21 16,21 21,19 24,15 23,10 19,7 13,7 9,10 9,14 12,17
-W S x 10,20 15,19 20,17 21,13 19,10 15,9 12,11 12,14
-USE JACK
-D r 9,22
-# ---------------- прочее железо
-C 1=59272a 2=a62228
+C 1=e6b412 2=806733
+W 1 2 14,25 19,25 25,23 28,19 27,14 22,11 15,10 9,12 7,15 9,18 15,20 21,19 24,16 22,13 17,12 13,14 13,16
+USE PLUG
+# ---------------- железо
 S shackle
-G 8 7
-|....jjjjjjjj
-|...jHhhhhhhgj
-|..jHhjjjjjjggj
-|..jhgj....jgGj
-|..jhgj....jgGj
-|jjjjjjjjjjjjjjjj
-|jHHHHHHHHHHHHhhj
-|jHhhhhhhhhhhhhgj
-|jhhjjjjjjjjjjggj
-|jhhj1222223RjgGj
-|jhhj12222222jgGj
-|jhgj11111111jgGj
-|jggjjjjjjjjjjGGj
-|jgggggggggggGGGj
-|jGcGGGGGGGGGGcGj
-|jjjjjjjjjjjjjjjj
-C 1=59272a 2=a62228 3=e8503c
+B j 0 0 0 11 9 1
+B h 0 0 1 11 9 6
+B j 0 0 7 11 9 1
+B g 2 3.5 8 1.5 2 4
+B g 7.5 3.5 8 1.5 2 4
+B s 2 3.5 11 7 2 1.5
+B k 2.5 9 2 6 0.1 4
+B r 3.5 9.1 3 4 0.1 2
+B 1 3.5 9.2 4 4 0.1 1
+B c 11 3 3 0.2 3 2
+REND 15 18
 S fuse
-G 10 7
-|..CC....CC
-|..dd....dd
-|.jjjjjjjjjj
-|jHhhhhhhhggj
-|jhhgggggGGGj
-|122223332221
-|123333332221
-|1CCxxCCxxCC1
-|1CxxCCxxCCx1
-|1xxCCxxCCxx1
-|122333322221
-|122222222211
-|112222222111
-|jhhgggggGGGj
-|jggGGGGGGjjj
-|.jjjjjjjjjj
-S station_item
-D S 23,5 23,6 23,7 23,8 23,9
-D r 23,4
-G 5 8
-|.......jjjjjj
-|......jhj..jgj
-|.jjjjjjjjjjjjjjjjjjj
-|jHHHHHHHHHHHHHHHhhhgj
-|jHhhhhhhhhhhhhhhhhggj
-|jhhxxxxxxxhhgGGGGgggj
-|jhhxTttixxhhGxxxxGggj
-|jhhxxxxxxxhgGxixrGgGj
-|jhggggggggggGxxxxGgGj
-|jGGGGGjCCjGGGjCCjGGGj
-|jhgggggddgggggddgGGGj
-|jgggggggggggggGGGGGGj
-|jGGGGGGGGGGGGGGGGGGjj
-|.jjjjjjjjjjjjjjjjjjj
+Y j z 0 0 0 4.6 1.5
+Y r z 0 0 1.5 4.2 3.5
+Y 3 z 0 0 5 4.3 1.2
+Y d z 0 0 6.2 4.3 1.2
+Y 3 z 0 0 7.4 4.3 1.2
+Y r z 0 0 8.6 4.2 2.4
+Y h z 0 0 11 4.6 1.2
+Y c z -1.6 1.2 12.2 0.9 2
+Y c z 1.6 -1.2 12.2 0.9 2
+REND 16 23
 S beacon
-D S 19,6 19,7 19,8 19,9
-D r 19,5
-G 11 10
-|xxxxxxxxxx
-|xSSSsssssx
-|xSxxxxxxsx
-|xSx1221xsx
-|xsx1231xXx
-|xsxxxxxxXx
-|xsMsMsMXXx
-|xsssssXXXx
-|xsMsMsrXXx
-|xssXXXXXXx
-|xxxxxxxxxx
+B j 0 0 0 7 4 1
+B d 0.3 0.3 1 6.4 3.4 9
+B g 0 0 10 7 4 1
+B k 1 3.7 5.4 4.8 0.1 3.8
+B r 1.5 3.8 6 3.8 0.1 2.4
+B 1 2.4 3.9 6.6 1.2 0.1 1.2
+B M 1.2 3.7 1.8 1 0.1 1
+B M 3 3.7 1.8 1 0.1 1
+B 1 4.8 3.7 1.8 1 0.1 1
+B M 1.2 3.7 3.4 1 0.1 1
+B M 3 3.7 3.4 1 0.1 1
+B M 4.8 3.7 3.4 1 0.1 1
+Y g z 1.5 1.5 11 0.7 6
+Y r z 1.5 1.5 17 0.9 1
+REND 14 21
+# ---------------- переносной роутер: машина, нарисована как portgen и relay ядра -- лицом к зрителю, без изометрии
+C a=515151 b=a3a3a3 c=333941 d=252d38 e=7b7b7b f=424b58 g=606b7a h=1b1b1d i=18202b m=181719 n=b9b9b9 o=717171 p=3f79c1 s=979797 t=6bffff u=232226 v=353e7b w=3e3d3f x=dfdfdf y=202d41 T=003131 U=006b6b Q=6b2329 W=1e4a1e D=61666b X=00b5b5 Y=6bffff R=ff4038 V=4be04b Z=f7a020
+MACRO CART
+G 0 9
+|.aaa......................aaa...
+|.abaccccddddddddddddddddddabaa..
+|.abaceecdffffffffffffffffdabaea.
+|.abaceecdfhhhhhhfhhhhhhhfdabaea.
+|.abacbbcdfhTTTThfhggggehfdabaaa.
+|.cechaahifhTUUThfheeeeahficecac.
+|.cechaahifhTTTThfhhhhhhhficecac.
+|.cechhhhifhhhhhhfhggggehficecac.
+|.cechcchifddddddfheeeeahficecac.
+|.cechhhhifhQhWhhfhhhhhhhficecac.
+|.cechhhhiiiiiiiiiiiiiiiiiicacac.
+|.ceacccccccccccccccccccccccccac.
+|.caeeeaeaeaaaaaaaaaaaaaaaacacac.
+|..ccmuuumccccccccccccccccccccac.
+|..aummmmmuacbanvpvnnnspvcabaccc.
+|..aumwwwmuaceaxvtvxxxstvcaeacac.
+|..amwuuuwmaceasyvysssovymaeaccc.
+|..cmwumuwmcceasyyysssoyymaeacac.
+|...mummmum.cecaaaaaaaaaaaceacc..
+|....muuum..caeeeeeeeeeeeeeac....
+|.....mmm....ccccccccccccccc.....
+END
+S station_item
+USE CART
+# сложенная тарелка и убранная мачта
+G 8 6
+|..cccccccccccc..
+|.ceggggggggggec.
+|caaeeeeeeeeeeaac
+|cccccccccccccccc
+G 26 7
+|ch
+|ce
+S station
+USE CART
+G 3 0
+|..........c...........h
+|..........c...........h
+|.cc......aba......cc..h
+|cbec......c......cebc.h
+|ceggcc.ccccccc.ccggec.h
+|.caegggeebbbeegggeac..h
+|..caaeegggggggeeaac..hhh
+|...cccaaeeeeeaaccc...heh
+|......cccchcccc......hah
+|.......caeeeac.......hah
+S station_lights
+D X 11,13 13,13 14,14
+D Y 12,14
+D R 11,18
+D Z 22,13
+D R 25,0
+S station_lights1
+D X 11,14 13,14
+D Y 12,13 14,13
+D V 13,18
+D Z 22,16
+S station_lights2
+D X 12,14 14,14 11,15
+D Y 13,13
+D V 13,18
+D Z 22,13
+D R 25,0
+S station_lights3
+D X 11,13 12,14 14,15
+D Y 13,14
+D R 11,18
+D V 13,18
+D Z 22,16

@@ -45,14 +45,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck/admin/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
 	return
 
-/// Чип -- копия: сам скрипт из деки не пропадает.
-/obj/item/organ/internal/augment/active/cyberdeck/admin/eject_script(slot, mob/living/carbon/human/H)
-	var/singleton/cyber_script/S = scripts[slot]
-	if (!S)
-		return FALSE
-	H.put_in_hands(new /obj/item/cyber_script_chip(get_turf(H), S.type))
-	return TRUE
-
+/// Скрипт пишется на флешку копией: из деки он не пропадает.
 /obj/item/organ/internal/augment/active/cyberdeck/admin/drop_script(slot)
 	return
 

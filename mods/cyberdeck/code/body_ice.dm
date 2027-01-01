@@ -175,46 +175,11 @@
 	to_chat(crew, SPAN_NOTICE("Your implants are covered by [crew.cyber_ice.name]."))
 
 
-// ---------------------------------------------------------------------------
-// Дискеты: многоразовые
-// ---------------------------------------------------------------------------
-/obj/item/cyber_ice_disk
-	name = "ICE disk (standard)"
-	desc = "An intrusion countermeasure image for implanted hardware. It is written with a neural reconfiguration table and can be used again and again."
-	icon = CYBER_ITEM_ICON
-	icon_state = "ice_disk"
-	w_class = ITEM_SIZE_TINY
-	var/singleton/cyber_body_ice/ice = /singleton/cyber_body_ice
-
-/obj/item/cyber_ice_disk/Initialize()
-	. = ..()
-	ice = GET_SINGLETON(ice)
-
-/obj/item/cyber_ice_disk/examine(mob/user, distance)
-	. = ..()
-	if (distance <= 1)
-		to_chat(user, SPAN_NOTICE("[ice.name], [ice.layers] layers. [ice.desc]"))
-
-/obj/item/cyber_ice_disk/corporate
-	name = "ICE disk (corporate)"
-	icon_state = "ice_disk_corporate"
-	ice = /singleton/cyber_body_ice/corporate
-
-/obj/item/cyber_ice_disk/black
-	name = "ICE disk (black)"
-	icon_state = "ice_disk_black"
-	ice = /singleton/cyber_body_ice/black
-
-/obj/item/cyber_ice_disk/military
-	name = "ICE disk (military)"
-	icon_state = "ice_disk_military"
-	ice = /singleton/cyber_body_ice/black/military
-
 /datum/uplink_item/item/augment/cyber_black_ice
-	name = "Black ICE disk"
-	desc = "A reusable disk with lethal ICE for implants. Whoever tries to hack you pays with their deck and their brain. Needs a neural reconfiguration table to install."
+	name = "Black ICE crystal"
+	desc = "A data crystal with lethal ICE for implants. Whoever tries to hack you pays with their deck and their brain. Needs a neural reconfiguration table to install."
 	item_cost = 16
-	path = /obj/item/cyber_ice_disk/black
+	path = /obj/item/stock_parts/computer/hard_drive/portable/cyber/ice_black
 
 /singleton/cyber_mil_file/black_ice
 	name = "Black ICE source code"

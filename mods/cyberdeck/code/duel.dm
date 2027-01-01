@@ -760,17 +760,6 @@
 			R.refresh_view(TRUE)
 
 
-// ---------------------------------------------------------------------------
-// Чипы
-// ---------------------------------------------------------------------------
-/obj/item/cyber_script_chip/parry
-	script_type = /singleton/cyber_script/parry
-/obj/item/cyber_script_chip/aegis
-	script_type = /singleton/cyber_script/aegis
-/obj/item/cyber_script_chip/hook
-	script_type = /singleton/cyber_script/hook
-/obj/item/cyber_script_chip/lance
-	script_type = /singleton/cyber_script/lance
 
 #undef CYBER_BLADE_REACH
 #undef CYBER_BLADE_BOUNCES

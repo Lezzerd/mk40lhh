@@ -2,8 +2,8 @@
 // НАСТРОЙКА ДЕКИ в реальном мире. Своего меню у деки нет: это скучная работа за компьютером.
 //  1. Скачать с NTNet программу "deckware" (доступна всем, любой модульный компьютер).
 //  2. Выпустить датаджек из нейропорта и щёлкнуть им по этому компьютеру.
-//  3. В программе: гнёзда (вставить чип, вынуть, сохранить на дискету, поменять местами, прочесть
-//     исходник), дискета (собрать исходник, поставить готовый скрипт), кэш деки (выписать
+//  3. В программе: гнёзда (сохранить скрипт на флешку, поменять местами, прочесть исходник),
+//     флешка (собрать исходник, поставить готовый скрипт), кэш деки (выписать
 //     добычу или сразу собрать), ход сборки, ботнет и бэкдоры.
 // Дискета -- в другой руке или в гнезде самого компьютера. Кабель держится, пока датаджек в
 // руке, а компьютер вплотную. Сисопу кабель не нужен: дека в кресле, компьютер рядом.
@@ -71,36 +71,6 @@
 	if (istype(N) && host && N.deck && !N.deck.is_broken() && get_dist(src, get_turf(host)) <= 1)
 		return N.deck
 
-/mob/living/carbon/human/proc/held_script_chip()
-	var/obj/item/cyber_script_chip/chip = get_active_hand()
-	if (!istype(chip))
-		chip = get_inactive_hand()
-	return istype(chip) ? chip : null
-
-
-// ---------------------------------------------------------------------------
-// Гнёзда
-// ---------------------------------------------------------------------------
-/obj/item/organ/internal/augment/active/cyberdeck/proc/load_chip(slot, obj/item/cyber_script_chip/chip, mob/living/carbon/human/H)
-	if (!chip || scripts[slot])
-		return FALSE
-	if (chip.script in scripts)
-		return FALSE
-	if (!H.unEquip(chip))
-		return FALSE
-	scripts[slot] = chip.script
-	qdel(chip)
-	return TRUE
-
-/// Вынуть скрипт: чип падает в руку тому, кто сидит за компьютером.
-/obj/item/organ/internal/augment/active/cyberdeck/proc/eject_script(slot, mob/living/carbon/human/H)
-	var/singleton/cyber_script/S = scripts[slot]
-	if (!S)
-		return FALSE
-	scripts[slot] = null
-	H.put_in_hands(new /obj/item/cyber_script_chip(get_turf(H), S.type))
-	return TRUE
-
 
 // ---------------------------------------------------------------------------
 // Дискеты. Скрипт на дискете -- файл .NSX: его пишет сборка или кнопка Save, обратно в деку
@@ -157,7 +127,7 @@
 	return host ? (locate(/obj/item/stock_parts/computer/hard_drive/portable) in host.contents) : null
 
 /obj/item/organ/internal/augment/active/cyberdeck
-	/// гнёзда опечатаны: чипы не вставить и не вынуть (дека кресла сисопа)
+	/// гнёзда опечатаны: скрипты не поставить и не снять (дека кресла сисопа)
 	var/sealed = FALSE
 
 /// Скрипт ушёл из гнезда на дискету.
@@ -170,7 +140,7 @@
 	if (!S)
 		return "That bay is empty."
 	if (!cyber_write_file(drive, cyber_script_file(S)))
-		return "The disk refuses the file: no space or write protection."
+		return "The crystal refuses the file: no space or write protection."
 	drop_script(slot)
 	return null
 
@@ -184,7 +154,7 @@
 	if (!slot)
 		return "Every script bay is taken."
 	if (!drive.remove_file(F))
-		return "The disk is write-protected: the script cannot be moved."
+		return "The crystal is write-protected: the script cannot be moved."
 	qdel(F)
 	scripts[slot] = S
 	return null
@@ -192,7 +162,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/write_loot(index, obj/item/stock_parts/computer/hard_drive/portable/drive)
 	var/singleton/L = loot[index]
 	if (!cyber_write_file(drive, cyber_loot_file(L)))
-		return "The disk refuses [cyber_loot_name(L)]: no space or write protection."
+		return "The crystal refuses [cyber_loot_name(L)]: no space or write protection."
 	loot.Cut(index, index + 1)
 	return null
 
@@ -210,7 +180,7 @@
 /datum/computer_file/program/cyber_deckware
 	filename = "deckware"
 	filedesc = "Neural Deck Configurator"
-	extended_desc = "Service utility for cranial cyberdecks: script bays, data disks, compiler. Requires a wired neuroport connection."
+	extended_desc = "Service utility for cranial cyberdecks: script bays, data crystals, compiler. Requires a wired neuroport connection."
 	program_icon_state = "generic"
 	program_key_state = "generic_key"
 	program_menu_icon = "wrench"
@@ -255,7 +225,6 @@
 
 /datum/nano_module/program/cyber_deckware/proc/fill_deck(list/data, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	var/obj/item/cyber_script_chip/chip = H.held_script_chip()
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
 	var/power = web.bot_power(deck)
 	data["deck"] = deck.name
@@ -263,8 +232,6 @@
 	data["heat"] = round(deck.heat)
 	data["max_heat"] = deck.max_heat
 	data["sealed"] = deck.sealed
-	data["chip"] = chip ? chip.script.name : null
-	data["chip_ok"] = chip && !(chip.script in deck.scripts)
 	data["power"] = power
 
 	var/list/bays = list()
@@ -315,7 +282,7 @@
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? S.schematic_power : 0, "can" = S && !deck.compiling && power >= S.schematic_power))
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
-				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && has_bay && !(S in deck.scripts)))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (!deck.sealed && deck.code[S] < S.stock_max) : (has_bay && !(S in deck.scripts)))))
 			else if (istype(F, /datum/computer_file/data/cyber_key))
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "need" = 0, "can" = TRUE))
 			else if (istype(F, /datum/computer_file/data/cyber_specimen))
@@ -365,7 +332,7 @@
 /datum/nano_module/program/cyber_deckware/proc/write_key(datum/cyber_backdoor/B, mob/living/carbon/human/H)
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
 	if (!drive)
-		return "No data disk."
+		return "No data crystal."
 	if (!istype(B) || QDELETED(B.target))
 		return "That backdoor is gone."
 	var/datum/computer_file/data/cyber_key/F = new
@@ -373,7 +340,7 @@
 	F.filename = "door_[rand(1000, 9999)]"
 	F.stored_data = "[B.label()]"
 	if (!cyber_write_file(drive, F))
-		return "The disk refuses the key: no space or write protection."
+		return "The crystal refuses the key: no space or write protection."
 	playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
 
 /datum/nano_module/program/cyber_deckware/proc/bay_act(act, slot, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
@@ -391,20 +358,16 @@
 	if (deck.sealed)
 		return
 	switch (act)
-		if ("load")
-			deck.load_chip(slot, H.held_script_chip(), H)
-		if ("eject")
-			deck.eject_script(slot, H)
 		if ("save")
 			var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
-			return drive ? deck.save_script(slot, drive) : "No data disk."
+			return drive ? deck.save_script(slot, drive) : "No data crystal."
 
 /datum/nano_module/program/cyber_deckware/proc/cache_act(act, index, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	switch (act)
 		if ("write")
 			var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
 			if (!drive)
-				return "No data disk."
+				return "No data crystal."
 			var/what = cyber_loot_name(deck.loot[index])
 			. = deck.write_loot(index, drive)
 			if (!.)
@@ -420,7 +383,7 @@
 /datum/nano_module/program/cyber_deckware/proc/file_act(act, uid, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
 	if (!drive)
-		return "No data disk."
+		return "No data crystal."
 	for (var/datum/computer_file/F in drive.stored_files)
 		if (F.uid != uid)
 			continue
@@ -431,7 +394,7 @@
 			if (.)
 				return
 			if (!drive.remove_file(C))
-				return "The disk is write-protected: the source cannot be moved."
+				return "The crystal is write-protected: the source cannot be moved."
 			qdel(C)
 			deck.start_compile(S)
 		else if (act == "install" && !deck.sealed && istype(F, /datum/computer_file/data/cyber_script_file))

@@ -40,8 +40,8 @@
 	var/schematic_color = CYBER_SCHEM_COLOR
 
 /// Что выдаёт сборка.
-/singleton/cyber_script/proc/compiled(atom/at)
-	return new /obj/item/cyber_script_chip(at, type)
+/singleton/cyber_script/proc/compiled_file()
+	return cyber_script_file(src)
 
 
 // ---------------------------------------------------------------------------
@@ -49,39 +49,33 @@
 // ---------------------------------------------------------------------------
 
 
-// Лёд для имплантов тоже пишут из исходников: сборка выдаёт не чип, а многоразовую дискету для
+// Лёд для имплантов тоже пишут из исходников: сборка выдаёт файл .ICE для
 // стола реконфигурации. Команды нет, в деку такое не ставится. Уровни льда -- body_ice.dm.
 /singleton/cyber_script/ice_image
 	schematic_label = "ICE CODE"
-	/// дискета, которую выдаёт сборка
-	var/disk
+	/// какой лёд собирается
+	var/ice_type
 
-/singleton/cyber_script/ice_image/compiled(atom/at)
-	return new disk (at)
+/singleton/cyber_script/ice_image/compiled_file()
+	return cyber_ice_file(ice_type)
 
 /singleton/cyber_script/ice_image/black
 	name = "BLACK ICE"
-	desc = "Lethal ICE for implants. Compiles into a reusable disk for a neural reconfiguration table."
+	desc = "Lethal ICE for implants. Compiles into an image for a neural reconfiguration table."
 	hand_color = CYBER_COLOR_ICE_BLACK
 	schematic_color = CYBER_COLOR_ICE_BLACK
 	schematic_weight = 5
 	schematic_power = 60
-	disk = /obj/item/cyber_ice_disk/black
+	ice_type = /singleton/cyber_body_ice/black
 
 /singleton/cyber_script/ice_image/military
 	name = "MILITARY ICE"
-	desc = "Fleet ICE for implants. Compiles into a reusable disk for a neural reconfiguration table."
+	desc = "Fleet ICE for implants. Compiles into an image for a neural reconfiguration table."
 	hand_color = CYBER_COLOR_MIL
 	schematic_color = CYBER_COLOR_MIL
 	schematic_weight = 2
 	schematic_power = 90
-	disk = /obj/item/cyber_ice_disk/military
-
-/obj/item/cyber_script_chip/tapeworm
-	script_type = /singleton/cyber_script/tapeworm
-
-/obj/item/cyber_script_chip/backdoor
-	script_type = /singleton/cyber_script/backdoor
+	ice_type = /singleton/cyber_body_ice/black/military
 
 
 // ---------------------------------------------------------------------------
@@ -514,13 +508,13 @@
 	if (H)
 		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
 		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace; font-size: 120%;'><b>[S.name] COMPILED.</b></span>")
-	// есть куда писать -- скрипт ложится файлом; дискеты для стола собираются только предметом
+	// есть куда писать -- файл ложится туда, иначе дека выплёвывает новую флешку
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H ? H.cyber_data_disk() : null
-	if (drive && !istype(S, /singleton/cyber_script/ice_image) && cyber_write_file(drive, cyber_script_file(S)))
-		to_chat(H, SPAN_NOTICE("The script is written to \the [drive]. [burned] bot\s burned out."))
+	if (drive && cyber_write_file(drive, S.compiled_file()))
+		to_chat(H, SPAN_NOTICE("The image is written to \the [drive]. [burned] bot\s burned out."))
 		cyber_log("compiled [S.name] (to \the [drive]).", H)
 		return
-	var/obj/item/product = S.compiled(get_turf(H || src))
+	var/obj/item/product = new /obj/item/stock_parts/computer/hard_drive/portable/cyber(get_turf(H || src), S.type)
 	if (H)
 		H.put_in_hands(product)
 		to_chat(H, SPAN_NOTICE("Your deck ejects \a [product]. [burned] bot\s burned out."))

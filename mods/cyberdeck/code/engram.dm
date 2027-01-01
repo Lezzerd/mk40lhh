@@ -882,7 +882,7 @@
 /singleton/cyber_node/reconfig/interact(mob/observer/cyberspace/user, obj/O)
 	var/obj/machinery/optable/cyber_reconfig/T = O
 	var/mob/living/carbon/human/H = T.patient()
-	user.console_print("TABLE: [H ? "[H.real_name], [length(H.cyber_hardware())] parts" : "empty"]. [T.tuner ? "Tuning disk" : "[length(T.disks)] disk\s"] in the slots.", CYBER_COLOR_LINKED)
+	user.console_print("TABLE: [H ? "[H.real_name], [length(H.cyber_hardware())] parts" : "empty"]. [T.service_mode() ? "SERVICE MODE" : "[length(T.ice_files())] ICE image\s"].", CYBER_COLOR_LINKED)
 
 
 #undef CYBER_COPY_COLOR

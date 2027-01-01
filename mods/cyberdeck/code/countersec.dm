@@ -33,9 +33,6 @@
   miss: the heat stays, the hunter too
 // everybody have a price. after, it remember the face. no refund"}
 
-/obj/item/cyber_script_chip/turncoat
-	script_type = /singleton/cyber_script/turncoat
-
 /singleton/cyber_script/turncoat/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/any = FALSE
 	for (var/datum/cyber_entity/sentry/S in user.sentries)

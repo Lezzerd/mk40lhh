@@ -298,7 +298,7 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 /datum/computer_file/program/cyber_chipburn
 	filename = "chipburn"
 	filedesc = "Neural Chip Writer"
-	extended_desc = "Burns skill images into blank neural chips. Put the data disk into the computer and hold the chip to the reader."
+	extended_desc = "Burns skill images into blank neural chips. Put the data crystal into the computer and hold the chip to the reader."
 	program_icon_state = "generic"
 	program_key_state = "generic_key"
 	program_menu_icon = "disk"

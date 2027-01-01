@@ -47,42 +47,6 @@
 
 
 // ---------------------------------------------------------------------------
-// ЧИП СКРИПТА. Вставляется в деку программой deckware (deckware.dm).
-// ---------------------------------------------------------------------------
-/obj/item/cyber_script_chip
-	name = "script chip"
-	desc = "A data chip holding one netrunner script."
-	icon = CYBER_ITEM_ICON
-	icon_state = "script_blue"
-	w_class = ITEM_SIZE_TINY
-	var/script_type
-	var/singleton/cyber_script/script
-
-
-/obj/item/cyber_script_chip/Initialize(mapload, new_script_type)
-	. = ..()
-	if (ispath(new_script_type))
-		script_type = new_script_type
-	script = GET_SINGLETON(script_type)
-	if (!script)
-		return INITIALIZE_HINT_QDEL
-	icon_state = script.chip_state
-	SetName("script chip ([script.name])")
-	desc = "A data chip holding the '[script.name]' script."
-
-
-/obj/item/cyber_script_chip/attack_self(mob/user)
-	to_chat(user, SPAN_NOTICE("A bare chip. Loading it takes a computer with deck software and a neuroport cable."))
-
-
-/obj/item/cyber_script_chip/ping
-	script_type = /singleton/cyber_script/ping
-
-/obj/item/cyber_script_chip/proxy
-	script_type = /singleton/cyber_script/proxy
-
-
-// ---------------------------------------------------------------------------
 // НЕЙРОПОРТ (любая рука). active/item: кнопка достаёт и убирает датаджек.
 // ---------------------------------------------------------------------------
 /obj/item/organ/internal/augment/active/item/neuroport
@@ -110,12 +74,6 @@
 	var/obj/item/organ/internal/augment/active/item/neuroport/N = locate() in internal_organs
 	if (N && !N.is_broken())
 		return N
-
-/obj/item/cyber_script_chip/breach
-	script_type = /singleton/cyber_script/breach
-
-/obj/item/cyber_script_chip/shiv
-	script_type = /singleton/cyber_script/shiv
 
 
 // Готовые имплантеры для проверки и спавна: ударить себя (выбрав голову / руку) -- имплант встанет сразу.

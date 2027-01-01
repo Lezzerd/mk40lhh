@@ -205,7 +205,7 @@
 	if (length(backdoors) >= backdoor_max)
 		return "The deck holds as many backdoors as it can."
 	if (!drive.remove_file(F))
-		return "The disk is write-protected: the key cannot be moved."
+		return "The crystal is write-protected: the key cannot be moved."
 	qdel(F)
 	if (B.deck)
 		B.deck.backdoors -= B

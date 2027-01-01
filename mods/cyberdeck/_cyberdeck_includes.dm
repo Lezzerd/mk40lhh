@@ -87,3 +87,4 @@
 #include "code\loadout.dm"
 #include "code\warez.dm"
 #include "code\items.dm"
+#include "code\flash.dm"

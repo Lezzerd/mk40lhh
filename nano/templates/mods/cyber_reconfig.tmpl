@@ -3,28 +3,30 @@
 	<div class="item"><span class="bad">No carrier.</span></div>
 	<div class="item">Connect a datajack to the table.</div>
 {{else}}
-	<h3>ICE disks</h3>
-	{{if data.disks.length}}
-		<table style="width: 100%">
+	<h3>ICE images</h3>
+	<table style="width: 100%">
+		{{for data.images}}
+			<tr>
+				<td style="white-space: nowrap"><b>{{:value.name}}</b> ({{:value.layers}})</td>
+				<td>{{:value.desc}}</td>
+				<td style="white-space: nowrap; width: 110px">{{:helper.link('Write', 'disk', {'act' : 'write', 'image' : value.uid}, (!data.patient || data.busy || data.load) ? 'disabled' : null)}}</td>
+			</tr>
+		{{empty}}
+			<tr><td><i>no images</i></td></tr>
+		{{/for}}
+	</table>
+	<div class="item">
+		<div class="itemLabel">Data crystals:</div>
+		<div class="itemContent">
 			{{for data.disks}}
-				<tr>
-					<td style="white-space: nowrap"><b>{{:value.name}}</b> ({{:value.layers}})</td>
-					<td>{{:value.desc}}</td>
-					<td style="white-space: nowrap; width: 110px">
-						{{:helper.link('Write', 'disk', {'act' : 'write', 'slot' : value.slot}, (!data.patient || data.busy || data.load) ? 'disabled' : null)}}
-						{{:helper.link('', 'eject', {'act' : 'eject', 'slot' : value.slot}, data.busy ? 'disabled' : null)}}
-					</td>
-				</tr>
+				{{:helper.link(value.name, 'eject', {'act' : 'eject', 'slot' : value.slot}, data.busy ? 'disabled' : null)}}
+			{{empty}}
+				<i>none</i>
 			{{/for}}
-		</table>
-	{{else}}
-		<div class="item"><i>no disks inserted</i></div>
-	{{/if}}
-	{{if data.tuning}}
-		<div class="item">
-			<div class="itemLabel">Service mode:</div>
-			<div class="itemContent"><span class="average">UNLOCKED. Limiters can be removed.</span> {{:helper.link('Eject disk', 'eject', {'act' : 'eject_tuner'}, data.busy ? 'disabled' : null)}}</div>
 		</div>
+	</div>
+	{{if data.tuning}}
+		<div class="item"><span class="average">SERVICE MODE. Limiters can be removed.</span></div>
 	{{/if}}
 	{{if !data.patient}}
 		<h3>Patient</h3>

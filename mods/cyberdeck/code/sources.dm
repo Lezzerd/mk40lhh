@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // ИСХОДНИКИ СКРИПТОВ -- единственная справка в моде. Команды консоли HELP нет: игрок узнаёт
-// команды и повадки скриптов, читая их код (осмотр чипа; программа deckware;
+// команды и повадки скриптов, читая их код (файлы на флешке; программа deckware;
 // Shift-щелчок со скриптом в ладони). Код намекает, а не объясняет.
 // ПРАВИЛО: у каждого нового скрипта должен быть свой source с его командой.
 // ---------------------------------------------------------------------------
@@ -12,11 +12,6 @@
 
 /mob/observer/cyberspace/proc/read_script(singleton/cyber_script/S)
 	to_chat(src, cyber_listing("[S.name].NFO", S.nfo(), S.hand_color))
-
-/obj/item/cyber_script_chip/examine(mob/user, distance, is_adjacent)
-	. = ..()
-	if (script && distance <= 1)
-		to_chat(user, cyber_listing("[script.name].NFO", script.nfo(), script.hand_color))
 
 /// Прошивка деки: читается в программе deckware.
 /proc/cyber_firmware()

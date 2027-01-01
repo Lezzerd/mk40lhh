@@ -85,16 +85,18 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/add_code(singleton/cyber_script/S, count = 1)
 	code[S] = min(S.stock_max, (code[S] || 0) + count)
 
-/// Чип с кодом -- это копии, а не скрипт в гнездо.
-/obj/item/organ/internal/augment/active/cyberdeck/load_chip(slot, obj/item/cyber_script_chip/chip, mob/living/carbon/human/H)
-	var/singleton/cyber_script/S = chip ? chip.script : null
+/// Файл с кодом -- это копии, а не скрипт в гнездо.
+/obj/item/organ/internal/augment/active/cyberdeck/install_file(datum/computer_file/data/cyber_script_file/F, obj/item/stock_parts/computer/hard_drive/portable/drive)
+	var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
 	if (!S || !S.stock_max)
 		return ..()
-	if (code[S] >= S.stock_max || !H.unEquip(chip))
-		return FALSE
+	if (code[S] >= S.stock_max)
+		return "There is no room for more copies of [S.name]."
+	if (!drive.remove_file(F))
+		return "The crystal is write-protected: the script cannot be moved."
+	qdel(F)
 	add_code(S, S.stock_max)
-	qdel(chip)
-	return TRUE
+	return null
 
 /mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
 	var/obj/item/organ/internal/augment/active/cyberdeck/D = deck
