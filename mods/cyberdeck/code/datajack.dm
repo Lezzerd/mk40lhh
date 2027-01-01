@@ -5,7 +5,8 @@
 /obj/item/cyber_datajack
 	name = "neuroport datajack"
 	desc = "A retractable fibre-optic cable running into the owner's forearm. Plug it into an APC to dive into the Web, or into an intercom to load a cracked channel key."
-	icon = CYBER_ITEM_ICON                       // в руках -- datajack.dmi
+	// в руках (datajack.dmi, tools/hands.ps1) он часть руки: кабель выходит из гнезда на предплечье
+	icon = CYBER_ITEM_ICON
 	icon_state = "datajack"
 	item_icons = list(
 		slot_l_hand_str = 'mods/cyberdeck/icons/datajack.dmi',

@@ -19,6 +19,10 @@
 /obj/item/cyber_datajack/service
 	name = "service datajack"
 	icon_state = "datajack_service"
+	// не имплант: обычный кабель в кулаке
+	item_state_slots = list(
+		slot_l_hand_str = "datajack_service_l",
+		slot_r_hand_str = "datajack_service_r")
 	desc = "A workshop datajack on a long lead, for people who service implants without having any. It fits reconfiguration tables; with no neuroport behind it, it opens nothing else."
 
 /obj/item/cyber_datajack/service/needs_neuroport()

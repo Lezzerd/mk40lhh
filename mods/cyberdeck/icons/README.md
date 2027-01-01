@@ -13,7 +13,7 @@
 | Декор | `mote` `glitch` `sigil` `pillar` `husk` |
 | Эффекты | `ping` (мелкое кольцо), большие волны -- `cyber_ring.dmi` (256x256, состояние `ping`, масштаб через `CYBER_RING_SCALE`), `beacon` (сейчас не используется), `dust` |
 | HUD | `btn_frame` `btn_ping` `btn_proxy` `btn_stop` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
-| Предметы | `cyber_items.dmi` (32x32, цвет запечён): `deck` `deck_tech` `deck_sysop` `deck_zero`, `neuroport`, `chipset` + `chipset_bay1/2` (занятые гнёзда), `flash` + `flash_shell` (серый, красится) + `flash_led`, `neurochip` `neurochip_blank` + `neurochip_label` (белая, красится), `engram` (2 кадра), `datajack` `datajack_service`, `shackle`, `fuse`, `station_item`, `beacon`; датаджек в руках — `datajack.dmi` |
+| Предметы | `cyber_items.dmi` (32x32, цвет запечён): `deck` `deck_tech` `deck_sysop` `deck_zero`, `neuroport`, `chipset` + `chipset_bay1/2` (занятые гнёзда), `flash` + `flash_shell` (серый, красится) + `flash_led`, `neurochip` `neurochip_blank` + `neurochip_label` (белая, красится), `engram` (2 кадра), `datajack` `datajack_service`, `shackle`, `fuse`, `station_item`, `beacon`; датаджек в руках — `datajack.dmi` (`datajack_l/_r` выходит из предплечья, `datajack_service_l/_r` — кабель в кулаке; рисует `tools/hands.ps1`) |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (огни, 4 кадра) — в `cyber_items.dmi` |
 | Оковы ИИ | `shackle` (модуль оков, 2 кадра) |
