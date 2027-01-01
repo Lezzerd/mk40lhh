@@ -132,6 +132,7 @@
 	user.cyber_ring(get_turf(O), hand_color, 3, 7)
 	user.data_stream_fx(get_turf(O), hand_color, 4)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 30))
+	cyber_residue(O, user.deck)
 	cyber_log("left [name] in \the [O], [cyber_area_name(O)].", user, get_turf(O))
 
 

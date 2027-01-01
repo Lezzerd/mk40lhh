@@ -72,6 +72,7 @@
 		R.cyber_ring(T, "#ffffff", 12, 16)
 	sound_to(user, sound('sound/machines/warning-buzzer.ogg', volume = 25))
 	cyber_malfunction_fx(target, hand_color)
+	cyber_residue(target, user.deck, 3)
 	addtimer(new Callback(src, PROC_REF(strike), target, T, A), CYBER_PROTOCOL_WINDUP)
 
 /singleton/cyber_script/protocol/proc/strike(obj/O, turf/T, area/A)
