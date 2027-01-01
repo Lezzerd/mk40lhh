@@ -11,6 +11,33 @@
 		<div class="itemLabel">Device:</div>
 		<div class="itemContent">{{:data.deck}}, integrity {{:data.integrity}}%, heat {{:data.heat}} / {{:data.max_heat}}</div>
 	</div>
+	<div class="item">
+		{{:helper.link('Deck', 'wrench', {'act' : 'tab', 'tab' : 'deck'}, data.tab == 'deck' ? 'selected' : null)}}
+		{{:helper.link('Signatures', 'key', {'act' : 'tab', 'tab' : 'sign'}, data.tab == 'sign' ? 'selected' : null)}}
+	</div>
+	{{if data.tab == 'sign'}}
+	<div class="item">
+		<div class="itemLabel">KEYGEN:</div>
+		<div class="itemContent">{{if data.loaded}}<span class="good">installed</span>{{else}}<span class="bad">not in a bay</span>{{/if}}</div>
+	</div>
+	<h3>Signatures</h3>
+	<table style="width: 100%">
+		{{for data.depts}}
+			<tr>
+				<td style="width: 60px"><b>{{:value.id}}</b></td>
+				<td>{{:value.name}}</td>
+				<td>{{if value.signed}}<span class="good">SIGNED</span>{{else}}<span class="average">missing</span>{{/if}}</td>
+			</tr>
+		{{/for}}
+	</table>
+	<div class="item">
+		{{if data.locked}}
+			<span class="bad">Too many bad codes. Compiler locked: {{:data.locked}}.</span>
+		{{else}}
+			{{:helper.link('Enter access code and recompile', 'key', {'act' : 'code'})}}
+		{{/if}}
+	</div>
+	{{else}}
 	<h3>Script bays</h3>
 	{{if data.sealed}}
 		<div class="item"><span class="average">The bays of this deck are sealed.</span></div>
@@ -27,15 +54,13 @@
 				{{else}}
 					<td colspan="3"><i>empty</i></td>
 				{{/if}}
-				<td style="white-space: nowrap; width: 320px">
+				<td style="white-space: nowrap; width: 170px">
 					{{if value.name}}
 						{{:helper.link('Source', 'note', {'act' : 'source', 'slot' : value.slot})}}
 						{{if !data.sealed}}
 							{{:helper.link('Save', 'disk', {'act' : 'save', 'slot' : value.slot}, data.disk ? null : 'disabled')}}
 						{{/if}}
 					{{/if}}
-					{{:helper.link('', 'arrowthick-1-n', {'act' : 'up', 'slot' : value.slot}, value.first ? 'disabled' : null)}}
-					{{:helper.link('', 'arrowthick-1-s', {'act' : 'down', 'slot' : value.slot}, value.last ? 'disabled' : null)}}
 				</td>
 			</tr>
 		{{/for}}
@@ -107,7 +132,5 @@
 			<tr><td><i>no bots or backdoors</i></td></tr>
 		{{/for}}
 	</table>
-	<div class="item">
-		{{:helper.link('Firmware notes', 'document', {'firmware' : 1})}}
-	</div>
+	{{/if}}
 {{/if}}

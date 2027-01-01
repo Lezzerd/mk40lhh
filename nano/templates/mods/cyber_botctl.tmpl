@@ -16,6 +16,24 @@
 		<div class="itemContent"><b>{{:data.power}} TFLOPS</b> (deck {{:data.own}}, nodes online {{:data.online}} / {{:data.nodes.length}})</div>
 	</div>
 
+	<h3>Load</h3>
+	<div class="item">
+		{{for data.modes}}
+			{{:helper.link(value.name, null, {'act' : 'mode', 'mode' : value.id}, value.on ? 'selected' : (data.restarting ? 'disabled' : null))}}
+		{{/for}}
+	</div>
+	<div class="item">
+		<div class="itemLabel">Nodes:</div>
+		<div class="itemContent">{{:data.raw}} TFLOPS{{if data.restarting}} <span class="average">restarting</span>{{/if}}</div>
+	</div>
+	<div class="item">
+		<div class="itemLabel">Wallet:</div>
+		<div class="itemContent">
+			{{:data.coins}}
+			{{:helper.link('Write wallet', 'disk', {'act' : 'wallet'}, data.disk && data.has_coins ? null : 'disabled')}}
+		</div>
+	</div>
+
 	<h3>Build queue</h3>
 	{{if data.queue.length}}
 		{{if data.busy}}
@@ -49,10 +67,8 @@
 			</tr>
 		{{/for}}
 	</table>
-	<div class="item">
-		{{:helper.link('Build one of each', 'gear', {'act' : 'fill'})}}
-	</div>
 
+	{{if data.protocols.length}}
 	<h3>Protocols</h3>
 	<table style="width: 100%">
 		<tr><th>Protocol</th><th>Copies</th><th>Time</th><th></th></tr>
@@ -68,6 +84,7 @@
 			</tr>
 		{{/for}}
 	</table>
+	{{/if}}
 
 	<h3>Nodes</h3>
 	<table style="width: 100%">

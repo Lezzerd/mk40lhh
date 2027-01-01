@@ -176,14 +176,14 @@
 
 /datum/computer_file/data/cyber_ice_file/cyber_readout()
 	var/singleton/cyber_body_ice/ice = ice_type ? GET_SINGLETON(ice_type) : null
-	return ice ? list(ice.name, "[ice.layers] layers. [ice.desc]", ice.color) : null
+	return ice ? list(ice.name, "[ice.maker ? "[ice.maker]. " : ""][ice.layers] layer\s. [ice.desc]", ice.color) : null
 
 /proc/cyber_ice_file(ice_type)
 	var/singleton/cyber_body_ice/ice = GET_SINGLETON(ice_type)
 	var/datum/computer_file/data/cyber_ice_file/F = new
 	F.ice_type = ice_type
 	F.filename = replacetext(lowertext(ice.name), " ", "_")
-	F.stored_data = "\[b\][ice.name]\[/b\]\[br\][ice.layers] layers. [ice.desc]"
+	F.stored_data = "\[b\][ice.name]\[/b\]\[br\][ice.maker ? "[ice.maker]. " : ""][ice.layers] layer\s. [ice.desc]"
 	return F
 
 /datum/computer_file/data/cyber_service_key

@@ -115,6 +115,8 @@
 	armor_penetration = 0
 
 /singleton/cyber_script/protocol/limelight
+	schematic_weight = 4
+	schematic_power = 40
 	name = "LIMELIGHT"
 	desc = "Protocol. Needs a hacked camera. You sit behind the lens and it burns where you point: six weak shots, then it goes blind."
 	command = "limelight"

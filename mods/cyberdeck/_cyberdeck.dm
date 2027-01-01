@@ -56,8 +56,11 @@
  *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
  *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
  *   code/botnet_hands.dm  бот без Сети: через датаджек и с флешки
+ *   code/botwar.dm        режимы ботнета, майнинг, война ботнетов; FITIL, GOSTINETS, PODNOZHKA
+ *   code/artillery.dm     тяжёлые орудия кресла: HOWITZER, STEAMROLLER, RECALL; питание кресла
+ *   code/ice_brands.dm    лёд имплантов от разных фирм
  *   code/desk.dm          взлом с терминала модульного компьютера без деки: команда rsh
- *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, SUDO, коды отделов и программа "sudoc"
+ *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, KEYGEN, коды отделов и вкладка Signatures в deckware
  *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
  *   code/protocols.dm     протоколы: сильный одноразовый код для взломанных устройств
  *   code/aimed.dm         протоколы с прицелом: DRUZHBA и LIMELIGHT

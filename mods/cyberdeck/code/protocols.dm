@@ -93,6 +93,8 @@
 // INSIGHT
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/insight
+	schematic_weight = 4
+	schematic_power = 50
 	name = "INSIGHT"
 	desc = "Protocol. Needs a hacked APC or console. Every lamp of the compartment goes off like a flashbang."
 	command = "insight"
@@ -140,6 +142,8 @@ for (l = area->lamps; l; l = l->next) l->power = INT_MAX;"}
 // DRUZHBA
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/druzhba
+	schematic_weight = 4
+	schematic_power = 50
 	name = "DRUZHBA"
 	desc = "Protocol. Needs a hacked APC. Arcs the whole cell into the tile you point at. The fuller the cell, the warmer the hug."
 	command = "druzhba"
@@ -165,6 +169,8 @@ spot = cursor(apc, 7) ?: nearest(apc, 7); arc(apc->cell, spot); apc->cell->charg
 // ICARUS
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/icarus
+	schematic_weight = 4
+	schematic_power = 50
 	name = "ICARUS"
 	desc = "Protocol. Needs a hacked APC. Switches the compartment's gravity off for eight seconds, then back on, all at once."
 	command = "icarus"
@@ -209,6 +215,8 @@ plates->g = 0; sleep(8); plates->g = 3 * G;"}
 // HOSPITALITY
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/hospitality
+	schematic_weight = 4
+	schematic_power = 50
 	name = "HOSPITALITY"
 	desc = "Protocol. Needs a hacked airlock or APC. All airlocks around the compartment slam shut and bolt for forty-five seconds, safeties off."
 	command = "hospitality"
@@ -258,6 +266,8 @@ for (d = doors; *d; d++) { slam(*d); bolt(*d); }"}
 // WINTER
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/winter
+	schematic_weight = 4
+	schematic_power = 50
 	name = "WINTER"
 	desc = "Protocol. Needs a hacked air alarm. Drops the air of the compartment to forty-five below zero in one breath."
 	command = "winter"

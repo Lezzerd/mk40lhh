@@ -15,7 +15,8 @@
 //     мощности хватает. Не хватает -- сборка ждёт. Итог -- файл скрипта на дискете, а без
 //     неё чип; треть ботов сгорает.
 //
-// Скрипт попадает в находки, если у него задан schematic_weight.
+// Скрипт попадает в находки, если у него задан schematic_weight. Каждый -- ОДИН на раунд: забрали -- больше не
+// всплывёт (taken_code, сюда же исходники с военных баз), истлел нетронутым -- вернулся в общую кучу.
 // ---------------------------------------------------------------------------
 #define CYBER_SCHEM_MAX        3
 #define CYBER_SCHEM_LIFE       (6 MINUTES)
@@ -93,6 +94,8 @@
 
 /singleton/cyber_web
 	var/list/schematics = list()
+	/// исходники, которые кто-то уже унёс
+	var/list/taken_code = list()
 	var/next_schematic = 0
 	var/list/botnet = list()
 
@@ -113,6 +116,15 @@
 	next_schematic = world.time + rand(CYBER_SCHEM_GAP_MIN, CYBER_SCHEM_GAP_MAX) / (away ? 2 : 1)
 	spawn_schematic(lucky.z)
 
+/// Исходники, которых ещё никто не забрал и которые сейчас нигде не лежат.
+/singleton/cyber_web/proc/loose_code()
+	. = list()
+	for (var/singleton/cyber_script/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_script))
+		if (S.schematic_weight && !(S in taken_code))
+			.[S] = S.schematic_weight
+	for (var/datum/cyber_schematic/F in schematics)
+		. -= F.script
+
 /// Выбросить обрывок на уровень z (или точно на тайл at).
 /singleton/cyber_web/proc/spawn_schematic(zlevel, turf/at)
 	if (!at)
@@ -123,10 +135,9 @@
 				break
 	if (!at)
 		return null
-	var/list/pool = list()
-	for (var/singleton/cyber_script/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_script))
-		if (S.schematic_weight)
-			pool[S] = S.schematic_weight
+	var/list/pool = loose_code()
+	if (!length(pool))                     // всё уже разобрали
+		return null
 	var/datum/cyber_schematic/F = new
 	F.spot = at
 	F.script = pickweight(pool)
@@ -244,6 +255,7 @@
 		return
 	grab_target = null
 	var/datum/cyber_cipher/C = new (S.script)
+	web.taken_code |= S.script
 	deck.loot += C
 	cyber_ring(S.spot, CYBER_SCHEM_COLOR, 6, 8)
 	cyber_title("UNKNOWN CODE", C.mark, CYBER_CIPHER_COLOR)
@@ -383,16 +395,16 @@
 /singleton/cyber_web/purge_entities(datum/cyber_purge/P)
 	. = ..()
 	for (var/datum/cyber_bot/B in botnet.Copy())
-		if (P.has_turf(B.target))
-			qdel(B)
+		if (!QDELETED(B) && P.has_turf(B.target))
+			B.burn(null, "antivirus")
 
 /// SCRUB вычищает ботов и бэкдоры вокруг.
 /singleton/cyber_script/tech/scrub/use(mob/observer/cyberspace/user, atom/target, mode)
 	. = ..()
 	var/count = 0
 	for (var/datum/cyber_bot/B in user.web.botnet.Copy())
-		if (B.deck != user.deck && get_z(B.target) == user.z && get_dist(user, get_turf(B.target)) <= 10)
-			qdel(B)
+		if (!QDELETED(B) && B.deck != user.deck && get_z(B.target) == user.z && get_dist(user, get_turf(B.target)) <= 10)
+			B.burn(user, "SCRUB")
 			count++
 	for (var/datum/cyber_backdoor/D in user.web.backdoors.Copy())
 		if (D.deck != user.deck && get_z(D.target) == user.z && get_dist(user, get_turf(D.target)) <= 10)
@@ -429,7 +441,7 @@
 
 /mob/observer/cyberspace/proc/console_botnet()
 	var/list/bots = web.bots_of(deck)
-	console_print("BOTNET: [length(bots)] machine\s, [web.bot_power(deck)] TFLOPS.", CYBER_SCHEM_COLOR)
+	console_print("BOTNET: [length(bots)] machine\s, [deck.raw_power()] TFLOPS, [deck.mode_until > world.time ? "restarting" : lowertext(cyber_bot_modes()[deck.bot_mode])].", CYBER_SCHEM_COLOR)
 	for (var/datum/cyber_bot/B in bots)
 		console_print("  [web.nid_of(B.target)]  [cyber_area_name(B.target)]  [B.power() ? "[B.power()] TFLOPS" : "OFFLINE"]", CYBER_SCHEM_COLOR)
 

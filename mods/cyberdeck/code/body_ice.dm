@@ -2,14 +2,11 @@
 // ЛЁД ИМПЛАНТОВ: один на человека, закрывает всё его железо сразу.
 //  Ставится при появлении на смене (уровень -- по должности) или на столе реконфигурации
 //  с дискеты (reconfig_table.dm). Разогнанный человек льда не держит (overclock.dm).
-//  Разбитый лёд нарастает целиком через CYBER_BODY_OPEN_TIME.
-//  В СЕТИ тот же лёд держит удары за деку: слой стоит CYBER_BODY_SOAK нагрева. Кончился --
+//  Разбитый лёд нарастает целиком через open_time. Лёд разных фирм -- ice_brands.dm.
+//  В СЕТИ тот же лёд держит удары за деку: слой стоит soak нагрева. Кончился --
 //  всё идёт в деку, а импланты открыты взлому: пора отступать.
 // ---------------------------------------------------------------------------
-#define CYBER_BODY_OPEN_TIME   (45 SECONDS)   // сколько импланты открыты после пролома
-#define CYBER_BODY_REGROW      (40 SECONDS)   // недобитый лёд затягивается без новых ударов
 #define CYBER_BODY_WARN_GAP    (8 SECONDS)
-#define CYBER_BODY_SOAK        20             // столько нагрева удара держит один слой
 
 /mob/living/carbon/human
 	var/singleton/cyber_body_ice/cyber_ice
@@ -26,19 +23,23 @@
 /mob/living/carbon/human/proc/body_ice_left()
 	if (body_ice_open())
 		return 0
-	if (cyber_ice_damage && world.time > cyber_ice_hit_at + CYBER_BODY_REGROW)
+	if (cyber_ice_damage && world.time > cyber_ice_hit_at + cyber_ice.regrow)
 		cyber_ice_damage = 0
 	return cyber_ice.layers - cyber_ice_damage
 
 /mob/living/carbon/human/proc/hit_body_ice(power)
-	. = body_ice_left() - power
+	var/left = body_ice_left()
+	if (power < 50)                         // больше -- лёд не бьют, а снимают целиком
+		power = cyber_ice.soften(src, power)
+	. = left - power
 	cyber_ice_damage += power
 	cyber_ice_hit_at = world.time
 	if (. <= 0)
 		cyber_ice_damage = 0
-		cyber_ice_open_until = world.time + CYBER_BODY_OPEN_TIME
+		cyber_ice_open_until = world.time + cyber_ice.open_time
 		to_chat(src, SPAN_DANGER("<b>[cyber_ice.name] BREACHED.</b> Your implants are open to the network."))
 		sound_to(src, sound('sound/machines/warning-buzzer.ogg', volume = 40))
+		cyber_ice.broken(src)
 
 /// path -- тип льда или null (снять).
 /mob/living/carbon/human/proc/set_body_ice(path)
@@ -57,10 +58,29 @@
 	var/color = CYBER_COLOR_ICE
 	var/layers = 2
 	var/heat = 4
+	var/maker
+	/// столько нагрева удара держит один слой в Сети
+	var/soak = 20
+	/// сколько импланты открыты после пролома
+	var/open_time = 45 SECONDS
+	/// через сколько без ударов недобитый лёд цел
+	var/regrow = 40 SECONDS
+	/// лишние тики на шаг аватара хозяина
+	var/slow = 0
+
+/singleton/cyber_body_ice/proc/soften(mob/living/carbon/human/H, power)
+	return power
+
+/singleton/cyber_body_ice/proc/bite(mob/observer/cyberspace/R, mob/living/carbon/human/H)
+	return
+
+/singleton/cyber_body_ice/proc/broken(mob/living/carbon/human/H)
+	return
 
 /// Ответ льда на каждый удар.
 /singleton/cyber_body_ice/proc/react(mob/observer/cyberspace/runner, mob/living/carbon/human/H)
 	runner.deck.add_heat(heat)
+	bite(runner, H)
 
 /// Лёд заметил взлом. Носитель об этом не узнаёт.
 /singleton/cyber_body_ice/proc/warn(mob/living/carbon/human/H, mob/observer/cyberspace/runner)
@@ -140,7 +160,9 @@
 	if (!istype(H) || heat <= 0 || H.body_ice_open())
 		return FALSE
 	var/singleton/cyber_body_ice/ice = H.cyber_ice
-	var/left = H.hit_body_ice(heat / CYBER_BODY_SOAK)
+	var/left = H.hit_body_ice(heat / ice.soak)
+	if (!quiet && struck_by && !QDELETED(struck_by) && !struck_by.leaving && struck_by.deck)
+		ice.bite(struck_by, H)
 	for (var/mob/observer/cyberspace/R in onlookers(loc))
 		R.ice_shards(loc, quiet ? 2 : 6, 22, ice.color)
 	if (left > 0)
@@ -249,7 +271,4 @@
 	source = /singleton/cyber_script/ice_image/military
 	weight = 6
 
-#undef CYBER_BODY_OPEN_TIME
-#undef CYBER_BODY_REGROW
 #undef CYBER_BODY_WARN_GAP
-#undef CYBER_BODY_SOAK

@@ -199,7 +199,7 @@
 	// добыча: два-три разных чертежа этой фракции
 	var/list/pool = list()
 	for (var/singleton/cyber_mil_file/M in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_mil_file))
-		if (M.faction == faction)
+		if (M.faction == faction && !(M.source && (GET_SINGLETON(M.source) in web.taken_code)))
 			pool[M] = M.weight
 	for (var/i = 1 to rand(2, 3))
 		if (!length(pool))
@@ -612,6 +612,8 @@
 	mil_base = null
 	M.files -= F
 	var/datum/cyber_cipher/C = F.source ? new /datum/cyber_cipher(GET_SINGLETON(F.source)) : null
+	if (C)
+		web.taken_code |= C.script
 	deck.loot += (C || F)
 	cyber_title("ACQUIRED", C ? C.mark : uppertext(F.name), "#e6bc46")
 	command_flash()

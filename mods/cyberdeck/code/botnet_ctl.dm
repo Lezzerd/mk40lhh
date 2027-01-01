@@ -2,6 +2,7 @@
 // ТЕРМИНАЛ УПРАВЛЕНИЯ БОТНЕТОМ: программа NTOS "botctl". Дека подключается так же, как к deckware:
 // датаджеком к компьютеру (сисоп -- из кресла, компьютер рядом).
 //  * машины: где стоит, сколько даёт, отпустить (след в журнале консоли остаётся);
+//  * режим нагрузки и кошелёк (botwar.dm);
 //  * сборка кода: заказать копии, очередь, ход. Чем больше ботнет, тем быстрее (payloads.dm).
 // ---------------------------------------------------------------------------
 /datum/computer_file/program/cyber_botctl
@@ -46,6 +47,14 @@
 	data["can_seed"] = host && !deck.seeding && !deck.bot_denial(host)
 	data["seeding"] = deck.seeding
 	data["online"] = online
+	data["raw"] = deck.raw_power()
+	data["restarting"] = deck.mode_until > world.time
+	data["coins"] = "[round(deck.coins, 0.01)]"
+	data["has_coins"] = deck.coins >= 0.01
+	var/list/modes = list()
+	for (var/key in cyber_bot_modes())           // botwar.dm
+		modes += list(list("id" = key, "name" = cyber_bot_modes()[key], "on" = (deck.bot_mode == key)))
+	data["modes"] = modes
 
 	var/list/queued = list()
 	for (var/singleton/cyber_script/S in deck.brew_queue)
@@ -92,16 +101,20 @@
 				to_chat(H, SPAN_WARNING(denial))
 			else
 				playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
+		if ("mode")
+			deck.set_bot_mode(href_list["mode"])
+		if ("wallet")
+			var/denial = deck.write_wallet(H.cyber_data_disk(get_host()))
+			if (denial)
+				to_chat(H, SPAN_WARNING(denial))
+			else
+				playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
 		if ("build")
 			var/path = text2path(href_list["code"])
 			var/singleton/cyber_script/S = ispath(path, /singleton/cyber_script) ? GET_SINGLETON(path) : null
 			var/denial = (S && S.ai_only) ? "Unknown code." : deck.queue_code(S)
 			if (denial)
 				to_chat(H, SPAN_WARNING(denial))
-		if ("fill")
-			for (var/singleton/cyber_script/S in deck.buildable())
-				if (!istype(S, /singleton/cyber_script/protocol))
-					deck.queue_code(S)
 		if ("cancel")
 			deck.unqueue_code(text2num(href_list["index"]))
 		if ("source")

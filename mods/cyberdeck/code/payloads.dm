@@ -25,7 +25,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck
 	/// /singleton/cyber_script -> сколько копий осталось
 	var/list/code
-	var/list/default_code = list(/singleton/cyber_script/proxy = 3, /singleton/cyber_script/hard_breach = 1, /singleton/cyber_script/logic_bomb = 1)
+	var/list/default_code = list(/singleton/cyber_script/proxy = 3, /singleton/cyber_script/hard_breach = 1, /singleton/cyber_script/logic_bomb = 2)
 	/// сколько TFLOPS дека считает сама, без ботнета
 	var/own_power = 2
 	/// очередь сборки кода и труд, вложенный в первую копию
@@ -93,8 +93,7 @@
 		return "The crystal is write-protected: the script cannot be moved."
 	qdel(F)
 	add_code(S, S.stock_max)
-	if (S.base)
-		known_code |= S                      // brands.dm
+	known_code |= S                          // brands.dm
 	return null
 
 /mob/observer/cyberspace/run_script(singleton/cyber_script/S, atom/target, mode)
@@ -220,6 +219,8 @@
 // LOGIC BOMB
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb
+	schematic_weight = 8
+	schematic_power = 30
 	name = "MATRYOSHKA"
 	desc = "One-shot code. Lands where you throw it and goes off a moment later: entities, nests, hunters, mines and plain ICE within two tiles. It does not care whose code you are."
 	heat = 12

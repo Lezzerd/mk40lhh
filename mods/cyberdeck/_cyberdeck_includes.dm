@@ -92,5 +92,8 @@
 #include "code\versions.dm"
 #include "code\corpware.dm"
 #include "code\decks.dm"
+#include "code\botwar.dm"
+#include "code\artillery.dm"
+#include "code\ice_brands.dm"
 #include "code\items.dm"
 #include "code\flash.dm"

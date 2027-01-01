@@ -2,9 +2,9 @@
 // НАСТРОЙКА ДЕКИ в реальном мире. Своего меню у деки нет: это скучная работа за компьютером.
 //  1. Скачать с NTNet программу "deckware" (доступна всем, любой модульный компьютер).
 //  2. Выпустить датаджек из нейропорта и щёлкнуть им по этому компьютеру.
-//  3. В программе: гнёзда (сохранить скрипт на флешку, поменять местами, прочесть исходник),
+//  3. В программе: гнёзда (сохранить скрипт на флешку, прочесть исходник),
 //     флешка (расшифровать находку, собрать исходник, поставить готовый скрипт), кэш деки (выписать
-//     добычу или сразу собрать), ход сборки, ботнет и бэкдоры.
+//     добычу или сразу собрать), ход сборки, ботнет и бэкдоры. Вкладка Signatures -- коды отделов (gates.dm).
 // Дискета -- в другой руке или в гнезде самого компьютера. Кабель держится, пока датаджек в
 // руке, а компьютер вплотную. Сисопу кабель не нужен: дека в кресле, компьютер рядом.
 // ---------------------------------------------------------------------------
@@ -198,6 +198,8 @@
 	var/ui_height = 720
 	/// FALSE -- программа работает и без деки: fill_deck() и deck_topic() получают null
 	var/needs_deck = TRUE
+	/// открытая вкладка: deck или sign
+	var/tab = "deck"
 
 /datum/nano_module/program/cyber_deckware/proc/get_host()
 	var/datum/extension/interactive/ntos/os = (program && program.computer) ? program.computer : get_extension(nano_host(), /datum/extension/interactive/ntos)
@@ -229,6 +231,9 @@
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(get_host())
 	var/power = web.bot_power(deck)
 	data["deck"] = deck.name
+	data["tab"] = tab
+	if (tab == "sign")
+		fill_signatures(data, deck)
 	data["integrity"] = deck.integrity_percent()
 	data["heat"] = round(deck.heat)
 	data["max_heat"] = deck.max_heat
@@ -242,9 +247,7 @@
 			"slot" = i,
 			"name" = S ? S.title() : null,
 			"heat" = S ? S.heat : 0,
-			"cooldown" = S ? round(S.cooldown / 10) : 0,
-			"first" = (i == 1),
-			"last" = (i == deck.script_bays)
+			"cooldown" = S ? round(S.cooldown / 10) : 0
 		))
 	data["bays"] = bays
 
@@ -314,10 +317,13 @@
 	return (deck || !needs_deck) ? deck_topic(href_list, deck, H) : TOPIC_REFRESH
 
 /datum/nano_module/program/cyber_deckware/proc/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
-	if (href_list["firmware"])
-		to_chat(H, cyber_listing("DECK.ROM", cyber_firmware(), CYBER_COLOR_NODE))
-		return TOPIC_HANDLED
 	var/act = href_list["act"]
+	if (act == "tab")
+		tab = href_list["tab"] == "sign" ? "sign" : "deck"
+		return TOPIC_REFRESH
+	if (act == "code")
+		enter_signature(deck, H)           // gates.dm
+		return TOPIC_REFRESH
 	var/denial
 	if (href_list["slot"])
 		var/slot = text2num(href_list["slot"])
@@ -353,12 +359,6 @@
 
 /datum/nano_module/program/cyber_deckware/proc/bay_act(act, slot, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
 	switch (act)
-		if ("up")
-			if (slot > 1)
-				deck.scripts.Swap(slot, slot - 1)
-		if ("down")
-			if (slot < deck.script_bays)
-				deck.scripts.Swap(slot, slot + 1)
 		if ("source")
 			var/singleton/cyber_script/S = deck.scripts[slot]
 			if (S)

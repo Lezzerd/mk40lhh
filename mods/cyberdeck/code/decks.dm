@@ -116,7 +116,7 @@
 	desc = "A cranial cyberdeck for ages nine and up, with five script bays and rounded corners. There is a smiling sun on the casing."
 	max_heat = 80
 	script_bays = 5
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/shiv, /singleton/cyber_script/parry, /singleton/cyber_script/sudo)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/parry, /singleton/cyber_script/sudo)
 	var/next_voice = 0
 
 /// Голос идёт из головы раннера: его слышат все, кто стоит у тела.
@@ -204,7 +204,7 @@
 	max_heat = 150
 	script_bays = 5
 	hack_power = 0.7
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/shiv, /singleton/cyber_script/parry, /singleton/cyber_script/sudo)
+	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/breach, /singleton/cyber_script/parry, /singleton/cyber_script/sudo)
 
 /obj/item/organ/internal/augment/active/cyberdeck/hephaestus/shot_mult()
 	return 0.9 + heat / max_heat

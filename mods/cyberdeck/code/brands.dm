@@ -3,13 +3,21 @@
 //   maker     кто выпустил; виден после расшифровки в deckware и в .NFO. О повадке игра молчит;
 //   base      оригинал. Две версии одного скрипта в гнёзда одной деки не встают;
 //   hand_color  цвет версии: значок тот же, что у оригинала, перекрашен целиком.
-// Версия кода в botctl не значится, пока деку ей не научили: первый же файл .NSX учит её навсегда.
+// botctl с завода умеет только код с common = TRUE (SEED и SERIAL). Всему остальному -- своему и чужому -- деку
+// учит первый же файл .NSX, а его собирают из найденного в Сети исходника.
 // Дека фирмы -- decks.dm.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script
 	var/maker
 	/// тип оригинала; пусто -- это он и есть
 	var/base
+	/// код, который любая дека собирает с завода
+	var/common = FALSE
+
+/singleton/cyber_script/proxy
+	common = TRUE
+/singleton/cyber_script/hard_breach
+	common = TRUE
 
 /singleton/cyber_script/proc/title()
 	return maker ? "[name] ([maker])" : name
@@ -40,7 +48,7 @@
 	tints[S.hand_color] = .
 
 /obj/item/organ/internal/augment/active/cyberdeck
-	/// чужие версии кода, которые дека умеет собирать
+	/// код, которому деку научили: его она умеет собирать
 	var/list/known_code = list()
 
 /// Есть ли в деке скрипт этой линейки: оригинал или любая версия.
@@ -59,5 +67,5 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/buildable()
 	. = list()
 	for (var/singleton/cyber_script/S in cyber_code_list())
-		if (!S.base || endless || (S in known_code))
+		if (S.common || endless || (S in known_code))
 			. += S

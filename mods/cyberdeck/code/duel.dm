@@ -398,6 +398,8 @@
 	var/blade_hot = 0
 
 /singleton/cyber_script/shiv
+	schematic_weight = 8
+	schematic_power = 20
 	name = "ZATOCHKA"
 	desc = "One blade on a long thread. Throw it, then call it back: it cuts on the way out and on the way home, and what it was stuck in comes along for a step. It comes off ICE sharper than it went in."
 	heat = 5
@@ -677,7 +679,7 @@
 	sound_to(user, sound('sound/effects/snap.ogg', volume = 35))
 	for (var/datum/D in user.shot_targets(CYBER_HOOK_REACH + 1))
 		var/turf/T = user.shot_turf(D)
-		if (!T || get_dist(T, target) > 0 || istype(D, /datum/cyber_nest))
+		if (!T || get_dist(T, target) > 0 || istype(D, /datum/cyber_nest) || istype(D, /datum/cyber_bot))
 			continue
 		var/mob/observer/cyberspace/R = D
 		if (istype(R) && R.deflects(user.loc))

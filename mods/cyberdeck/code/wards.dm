@@ -248,6 +248,8 @@
 // ECLIPSE
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/ward/eclipse
+	schematic_weight = 3
+	schematic_power = 60
 	name = "ECLIPSE"
 	desc = "Protocol, stationary. Needs a hacked APC or console. There is no signal around it. Of any kind."
 	command = "eclipse"

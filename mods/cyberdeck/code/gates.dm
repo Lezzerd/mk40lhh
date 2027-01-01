@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // MUTEX -- СЕТЕВЫЕ ДВЕРИ. Над каждым шлюзом корабля стоит блокировка: в Сети она закрывает проход и
 // обзор, как закрытая дверь. Открывает её скрипт SUDO -- он есть в любой деке, но в заводском виде не
-// подписан ни одним отделом. Подпись вводит программа NTOS "sudoc": код отдела с бумаги -> дека
+// подписан ни одним отделом. Подпись вводит вкладка Signatures программы deckware: код отдела с бумаги -> дека
 // собирает SUDO заново и с этого момента открывает все шлюзы отдела.
 //
 //  ЧЬЯ БЛОКИРОВКА -- решают требования самого шлюза (req_access) в момент обращения: каждый доступ
@@ -362,7 +362,7 @@ var/global/list/cyber_gates = list()
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/sudo
 	name = "KEYGEN"
-	desc = "Releases the MUTEX over an airlock for eight seconds. Out of the box it carries no department signature: recompile it with a department's access code in the sudoc program."
+	desc = "Releases the MUTEX over an airlock for eight seconds. Out of the box it carries no department signature: recompile it with a department's access code in the Neural Deck Configurator."
 	glyph = "btn_script"
 	heat = 2
 	cooldown = 5
@@ -377,7 +377,7 @@ var/global/list/cyber_gates = list()
  *   or throw it at the gate, or just walk into the gate.
  * The gate belongs to the department whose access the airlock asks for.
  * KEYGEN must be signed by that department. Factory build: no signatures.
- * Signing: NTOS program "sudoc", neuroport cable, the department's code.
+ * Signing: program "deckware", Signatures, neuroport cable, the department's code.
  * Heads of staff keep the codes on paper in their offices.
  */
 if (!signature_ok(gate.owner)) return EACCES;
@@ -420,42 +420,22 @@ gate.unlock(8);"}
 
 
 // ---------------------------------------------------------------------------
-// Программа "sudoc": подписать SUDO кодом отдела
+// Вкладка Signatures в программе deckware: подписать KEYGEN кодом отдела
 // ---------------------------------------------------------------------------
-/datum/computer_file/program/cyber_sudoc
-	filename = "sudoc"
-	filedesc = "Signature Compiler"
-	extended_desc = "Rebuilds the access script of a cranial deck with a department signature. Requires a wired neuroport connection and the department's access code."
-	program_icon_state = "generic"
-	program_key_state = "generic_key"
-	program_menu_icon = "key"
-	size = 3
-	requires_ntnet = FALSE
-	available_on_ntnet = TRUE
-	usage_flags = PROGRAM_ALL
-	nanomodule_path = /datum/nano_module/program/cyber_deckware/sudoc
-	category = PROG_UTIL
-
-/datum/nano_module/program/cyber_deckware/sudoc
-	name = "Signature Compiler"
-	template = "mods-cyber_sudoc.tmpl"
-	ui_height = 420
-
-/datum/nano_module/program/cyber_deckware/sudoc/fill_deck(list/data, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
-	data["deck"] = deck.name
-	data["loaded"] = (GET_SINGLETON(/singleton/cyber_script/sudo) in deck.scripts) ? TRUE : FALSE
+/datum/nano_module/program/cyber_deckware/proc/fill_signatures(list/data, obj/item/organ/internal/augment/active/cyberdeck/deck)
+	data["loaded"] = deck.has_line(/singleton/cyber_script/sudo) ? TRUE : FALSE
 	data["locked"] = deck.gate_lockout > world.time ? cyber_clock(deck.gate_lockout - world.time) : null
 	var/list/rows = list()
 	for (var/singleton/cyber_gate_dept/D in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_gate_dept))
 		rows += list(list("id" = D.id, "name" = D.name, "signed" = deck.gate_keys[D.id] ? TRUE : FALSE))
 	data["depts"] = rows
 
-/datum/nano_module/program/cyber_deckware/sudoc/deck_topic(href_list, obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
-	if (href_list["act"] != "code" || deck.gate_lockout > world.time)
-		return TOPIC_REFRESH
+/datum/nano_module/program/cyber_deckware/proc/enter_signature(obj/item/organ/internal/augment/active/cyberdeck/deck, mob/living/carbon/human/H)
+	if (deck.gate_lockout > world.time)
+		return
 	var/text = input(H, "Department access code:", name) as text|null
 	if (!text || QDELETED(deck) || get_deck(H) != deck || deck.gate_lockout > world.time)
-		return TOPIC_REFRESH
+		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/singleton/cyber_gate_dept/D = web.dept_by_code(copytext(text, 1, 40))
 	var/atom/host = get_host()
@@ -464,13 +444,12 @@ gate.unlock(8);"}
 		if (++deck.gate_tries >= CYBER_GATE_TRIES)
 			deck.gate_tries = 0
 			deck.gate_lockout = world.time + CYBER_GATE_LOCKOUT
-		to_chat(H, SPAN_WARNING("sudoc: bad signature, build aborted."))
-		return TOPIC_REFRESH
+		to_chat(H, SPAN_WARNING("Bad signature, build aborted."))
+		return
 	deck.gate_tries = 0
 	deck.gate_keys[D.id] = TRUE
 	playsound(host, 'sound/machines/twobeep.ogg', 30, FALSE)
-	to_chat(H, SPAN_NOTICE("sudoc: KEYGEN rebuilt. Signature added: <b><span style='color: [D.color]'>[D.id]</span></b>."))
-	return TOPIC_REFRESH
+	to_chat(H, SPAN_NOTICE("KEYGEN rebuilt. Signature added: <b><span style='color: [D.color]'>[D.id]</span></b>."))
 
 
 // ---------------------------------------------------------------------------
@@ -482,7 +461,7 @@ gate.unlock(8);"}
 		var/code = web.gate_code(D.id)
 		var/turf/T = D.paper_spot()
 		if (T)
-			new /obj/item/paper(T, "\[center\]\[b\][uppertext(D.name)] :: NETWORK ACCESS CODE\[/b\]\[/center\]\[hr\]\[center\]\[large\]\[b\][code]\[/b\]\[/large\]\[/center\]\[hr\]This code signs the access script of a cranial deck for every network gate of the department. Issued to the head of department. Hand it over at your own discretion; whoever knows it can walk your corridors in the network.\[br\]\[br\]\[small\]Entered in the NTOS program \"sudoc\" with a neuroport cable connected.\[/small\]", "[D.name] network access code")
+			new /obj/item/paper(T, "\[center\]\[b\][uppertext(D.name)] :: NETWORK ACCESS CODE\[/b\]\[/center\]\[hr\]\[center\]\[large\]\[b\][code]\[/b\]\[/large\]\[/center\]\[hr\]This code signs the access script of a cranial deck for every network gate of the department. Issued to the head of department. Hand it over at your own discretion; whoever knows it can walk your corridors in the network.\[br\]\[br\]\[small\]Entered in the Neural Deck Configurator, tab \"Signatures\", with a neuroport cable connected.\[/small\]", "[D.name] network access code")
 		log_debug("Cyberspace gate code [code]: [T ? "paper at [T.x],[T.y],[T.z]" : "no office on this map"].")
 	return TRUE
 

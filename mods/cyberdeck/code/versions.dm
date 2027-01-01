@@ -331,7 +331,7 @@
 /singleton/cyber_script/hook/harpoon/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/datum/prey
 	for (var/datum/D in user.shot_targets(7))
-		if (user.shot_turf(D) == target && !istype(D, /datum/cyber_nest))
+		if (user.shot_turf(D) == target && !istype(D, /datum/cyber_nest) && !istype(D, /datum/cyber_bot))
 			prey = D
 			break
 	..()

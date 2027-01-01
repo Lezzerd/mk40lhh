@@ -13,15 +13,6 @@
 /mob/observer/cyberspace/proc/read_script(singleton/cyber_script/S)
 	to_chat(src, cyber_listing("[S.name].NFO", S.nfo(), S.hand_color))
 
-/// Прошивка деки: читается в программе deckware.
-/proc/cyber_firmware()
-	return {"grip: hold SELF, pull, let go
-fast grip: wheel | 1..8 | 0
-tty: status, say, lift, clear, exit, emergency
-cord: home if home is under it. else: pull FAR, wait for the shake, let go
-code burns after use. "botctl" on any wired computer bakes more; the more machines think for you, the faster
-// rev.7: somebody keeps drawing on the floor. it is not from our crew. it answers"}
-
 /singleton/cyber_script/ping
 	source = {"on "ping" or release(SELF):
   shout(whole room); echoes live 45s
@@ -34,7 +25,7 @@ code burns after use. "botctl" on any wired computer bakes more; the more machin
   assert firewall(DEVICE) == down
   grow roots; console: 5 tiles. power node: the whole room
   then "connect" NID, "open" NID, "stop"
-  "install botnet" NID: teach it to think for you. "botnet": roll call
+  "install botnet" NID: teach it to think for you. "botnet": roll call. it understands one more word after that. "mining" is a word
   no dive needed: "botctl" does it over the cable, or puts it on a flash for a friend to carry
 // one copy, one seed. who takes and leaves is a leech. you seen them
 // three impatient handshakes in a row are a knock with a boot"}
