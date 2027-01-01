@@ -17,7 +17,7 @@
 #define CYBER_BLADE_STREAK   3
 #define CYBER_BLADE_CATCH    12              // столько после поимки серия ещё жива
 #define CYBER_BLADE_DAMAGE   3
-#define CYBER_BLADE_COLOR    "#d8e0e4"
+#define CYBER_BLADE_COLOR    "#8fe8ff"
 #define CYBER_PARRY_TIME     7
 #define CYBER_AEGIS_HEAT     2.2             // за CYBER_TICK; дека за это время остывает на 1
 #define CYBER_AEGIS_BLOCK    7               // жар за каждый принятый на щит удар
@@ -418,10 +418,9 @@
 	B.launch(user.loc, target)
 
 /datum/cyber_shot/blade
-	icon_from = CYBER_GLYPH_ICON
-	state = "shiv"
+	icon_from = CYBER_ICON
+	state = "blade"
 	color = CYBER_BLADE_COLOR
-	spin = 100
 	left = CYBER_BLADE_REACH
 	power = CYBER_BLADE_DAMAGE
 	var/mob/observer/cyberspace/owner
@@ -442,6 +441,23 @@
 	owner = null
 	host = null
 	cut = null
+	return ..()
+
+/// Летит остриём вперёд и оставляет за собой гаснущие копии.
+/datum/cyber_shot/blade/slide(turf/N, time = pace)
+	if (phase != "rest" && body && owner)
+		var/image/G = image(icon_from, spot, state)
+		G.plane = CYBER_PLANE_WEB
+		G.layer = CYBER_LAYER_FX + 0.2
+		G.color = color
+		G.alpha = 130
+		G.transform = body.transform
+		G.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+		G.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
+		for (var/mob/observer/cyberspace/R in owner.onlookers(spot))
+			R.client.images += G
+			addtimer(new Callback(R, TYPE_PROC_REF(/mob/observer/cyberspace, drop_fx_image), G), 5)
+		animate(G, alpha = 0, time = 4)
 	return ..()
 
 /datum/cyber_shot/blade/proc/slice(datum/D, turf/from, amount = power)
@@ -491,7 +507,8 @@
 /datum/cyber_shot/blade/spent()
 	phase = "rest"
 	if (body)
-		animate(body, transform = turn(matrix(size, 0, 0, 0, size, 0), rand(20, 160)), time = 2)
+		// в ране остаётся под тем же углом, на полу ложится как попало
+		animate(body, transform = turn(matrix(size, 0, 0, 0, size, 0), host ? -arctan(vx, vy) : rand(0, 359)), time = 2)
 	if (host)
 		follow()
 
@@ -538,7 +555,10 @@
 		return
 	var/turf/old = spot
 	// нитка тянет сквозь лёд: обратная дорога всегда прямая
-	slide(get_step_towards(spot, owner), 1)
+	var/turf/N = get_step_towards(spot, owner)
+	vx = N.x - spot.x
+	vy = N.y - spot.y
+	slide(N, 1)
 	for (var/datum/D in meat(spot))
 		slice(D, old)
 		if (QDELETED(src) || !owner)
