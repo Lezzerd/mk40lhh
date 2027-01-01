@@ -880,11 +880,11 @@
 			all += S
 	all += web.nests
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (R != src && !(is_cybertech() && R.is_cybertech()))
+		if (R != src && !(sysop_rights() && R.sysop_rights()))
 			all += R
 	for (var/datum/D in all.Copy())
 		var/datum/cyber_anomaly/A = D
-		if (istype(A) && A.signed && is_cybertech())
+		if (istype(A) && A.signed && sysop_rights())
 			all -= D
 			continue
 		var/turf/T = shot_turf(D)
@@ -940,11 +940,15 @@
 		if (answer == "parry")
 			defense_burn(max(6, amount * 3), 1, "[weapon], RETURNED", 0)
 		return
-	if (quiet)
-		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + amount * (istype(R, /mob/observer/cyberspace/ai) ? 1.5 : 3))
+	// живого раннера держит лёд, поэтому бьём вдвое сильнее; у ИИ и энграмм льда нет
+	var/live = istype(R.body)
+	if (!quiet)
+		R.defense_burn(amount * (live ? 6 : 3), live ? 3 : 1, weapon)
+		return
+	var/burn = amount * (live ? 6 : istype(R, /mob/observer/cyberspace/ai) ? 1.5 : 3)
+	if (!R.ice_soak(burn, weapon, TRUE))
+		R.deck.heat = min(R.deck.max_heat - 1, R.deck.heat + burn)
 		R.cyber_shake(2, 2)
-	else
-		R.defense_burn(amount * 3, 1, weapon)
 
 
 // ---------------------------------------------------------------------------
@@ -997,7 +1001,7 @@
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/tech/vulcan
 	name = "VULCAN"
-	desc = "Cybertech only. Six rotating threads empty themselves into one target: a dozen rounds a burst, nine tiles of reach. Hold it until it shakes and the burst runs twice as long."
+	desc = "Sysop only. Six rotating threads empty themselves into one target: a dozen rounds a burst, nine tiles of reach. Hold it until it shakes and the burst runs twice as long."
 	heat = 14
 	cooldown = 4 SECONDS
 	command = "vulcan"

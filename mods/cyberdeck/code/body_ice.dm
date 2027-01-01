@@ -3,10 +3,13 @@
 //  Ставится при появлении на смене (уровень -- по должности) или на столе реконфигурации
 //  с дискеты (reconfig_table.dm). Разогнанный человек льда не держит (overclock.dm).
 //  Разбитый лёд нарастает целиком через CYBER_BODY_OPEN_TIME.
+//  В СЕТИ тот же лёд держит удары за деку: слой стоит CYBER_BODY_SOAK нагрева. Кончился --
+//  всё идёт в деку, а импланты открыты взлому: пора отступать.
 // ---------------------------------------------------------------------------
 #define CYBER_BODY_OPEN_TIME   (45 SECONDS)   // сколько импланты открыты после пролома
 #define CYBER_BODY_REGROW      (40 SECONDS)   // недобитый лёд затягивается без новых ударов
 #define CYBER_BODY_WARN_GAP    (8 SECONDS)
+#define CYBER_BODY_SOAK        20             // столько нагрева удара держит один слой
 
 /mob/living/carbon/human
 	var/singleton/cyber_body_ice/cyber_ice
@@ -123,6 +126,60 @@
 	runner.console_error("MILITARY ICE: a hunter has your scent.")
 
 
+// ---------------------------------------------------------------------------
+// Удары в Сети
+// ---------------------------------------------------------------------------
+/mob/observer/cyberspace
+	/// лёд раннера разбит, он ещё не знает, что тот нарос
+	var/ice_was_down = FALSE
+
+/// Лёд принял удар на себя. Последний слой гибнет, но и этот удар до деки не доходит.
+/// quiet -- пуля из очереди. У ИИ и энграмм тела нет, льда тоже.
+/mob/observer/cyberspace/proc/ice_soak(heat, source, quiet = FALSE)
+	var/mob/living/carbon/human/H = body
+	if (!istype(H) || heat <= 0 || H.body_ice_open())
+		return FALSE
+	var/singleton/cyber_body_ice/ice = H.cyber_ice
+	var/left = H.hit_body_ice(heat / CYBER_BODY_SOAK)
+	for (var/mob/observer/cyberspace/R in onlookers(loc))
+		R.ice_shards(loc, quiet ? 2 : 6, 22, ice.color)
+	if (left > 0)
+		if (!quiet)
+			cyber_ring(loc, ice.color, 1, 5)
+			cyber_shake(2, 3)
+			H.cyber_show_strike(ice, left)
+		sound_to(src, sound('sound/effects/Glasshit.ogg', volume = quiet ? 15 : 35))
+		return TRUE
+	ice_was_down = TRUE
+	for (var/mob/observer/cyberspace/R in onlookers(loc))
+		R.ice_shards(loc, 14, 30, ice.color)
+		R.cyber_ring(loc, "#ffffff", 3, 7)
+	H.cyber_show_strike(ice, left)
+	cyber_title("ICE DOWN", source, CYBER_COLOR_PURGE)
+	cyber_shake(4, 6)
+	sound_to(src, sound('sound/effects/Glassbr3.ogg', volume = 50))
+	return TRUE
+
+/mob/observer/cyberspace/tick()
+	. = ..()
+	if (!ice_was_down || leaving || QDELETED(src))
+		return
+	var/mob/living/carbon/human/H = body
+	if (!istype(H) || !H.cyber_ice)
+		ice_was_down = FALSE
+	else if (!H.body_ice_open())
+		ice_was_down = FALSE
+		cyber_ring(loc, H.cyber_ice.color, 2, 6)
+		console_print("[H.cyber_ice.name]: SEALED.", H.cyber_ice.color)
+		sound_to(src, sound('sound/effects/phasein.ogg', volume = 25))
+
+/mob/observer/cyberspace/status_lines()
+	. = ..()
+	var/mob/living/carbon/human/H = body
+	if (istype(H))
+		. += "ICE   [H.cyber_ice ? cyber_bar(H.body_ice_left(), H.cyber_ice.layers) : "NONE"]"
+
+
 // BREACH берёт и людей: мягкий снимает два слоя, жёсткий -- три.
 /singleton/cyber_script/breach/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/mob/living/carbon/human/H = target
@@ -195,3 +252,4 @@
 #undef CYBER_BODY_OPEN_TIME
 #undef CYBER_BODY_REGROW
 #undef CYBER_BODY_WARN_GAP
+#undef CYBER_BODY_SOAK

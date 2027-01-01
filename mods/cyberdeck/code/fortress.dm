@@ -219,14 +219,14 @@
 		runner.spawn_sentry(src)
 	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? cyber_area_name(runner.entry_apc) : "an unknown compartment"].")
 
-/// Предупреждение кибертехникам и сисопу, если они сейчас в Сети. В реальный мир ничего не уходит.
+/// Предупреждение сисопу, если он сейчас в Сети. В реальный мир ничего не уходит.
 /datum/cyber_fortress/proc/warn_technicians(headline, details, force = FALSE)
 	if (!force && world.time < next_tech_warning)
 		return
 	next_tech_warning = world.time + CYBER_TECH_WARN_COOLDOWN
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (R.leaving || !R.is_cybertech())
+		if (R.leaving || !R.sysop_rights())
 			continue
 		R.console_print("!! [headline] !! [details]", color)
 		sound_to(R, sound('sound/misc/notice1.ogg', volume = 50))

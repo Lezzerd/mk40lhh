@@ -38,6 +38,8 @@
  *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
  *   code/backdoor_flesh.dm бэкдор в чужом протезе; ключ .KEY -- передача бэкдора другой деке
  *   code/schematics.dm   схематики скриптов, ботнет, сборка
+ *   code/cipher.dm       неизвестный код и его расшифровка в deckware
+ *   code/sysop_scripts.dm скрипты кресла сисопа: MEND, SCRUB, TRACE
  *   code/puppets.dm      перехват машин: боты, борги-оболочки, экзокостюмы
  *   code/hands.dm        орбита скриптов, бросок, скрипт в ладони, шнур выхода
  *   code/castfx.dm       маленький глитч там, где скрипт сработал
@@ -234,6 +236,7 @@
 // ---------------------------------------------------------------------------
 #define CYBER_COLOR_FLOOR     "#2a7488"
 #define CYBER_COLOR_ICE       "#86bccb"
+#define CYBER_CIPHER_COLOR    "#9aa4b0"     // нерасшифрованный код
 #define CYBER_COLOR_ICE_HARD  "#cf9f5c"
 #define CYBER_COLOR_ICE_BLACK "#d0358a"   // лёд крепости данных
 #define CYBER_COLOR_MIL       "#ff2b1c"   // военный сегмент: лёд, ядро, охотники

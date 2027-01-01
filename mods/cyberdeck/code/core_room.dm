@@ -1,14 +1,12 @@
 // ---------------------------------------------------------------------------
 // ВНУТРИ КРЕПОСТИ.
-//  КЛЮЧ. Дека кибертехника -- ключ от ядер: чёрный лёд крепостей его пропускает, мины и
-//    смола не трогают, у ядра открывается корень без тревоги. Служебные операции доступны,
-//    саботаж -- нет: ключ подписан именем владельца. Сисоп в кресле умеет то же издалека.
+//  КЛЮЧ. Сисоп в кресле -- сам себе ключ от ядер: чёрный лёд крепостей его пропускает, мины и
+//    смола не трогают, корень открывается издалека и без тревоги. Саботаж ему закрыт.
 //  УБРАНСТВО. Пол цвета отдела, редкие стойки вдоль стен, тусклые шины сходятся к ядру. Середина комнаты пустая:
 //    видно должно быть ядро и то, что вокруг него ходит. Новых украшений сюда не добавлять.
 //  ОБЕСТОЧИТЬ ОТДЕЛ. RUN BLACKOUT в любом ядре гасит APC этого отдела волной от ядра. Любой
 //    инженер поднимет щиток вручную.
 // ---------------------------------------------------------------------------
-#define CYBER_KEY_ROOT_TIME   (5 MINUTES)
 #define CYBER_BLACKOUT_TICKS  60              // тактов машин по 2 с
 #define CYBER_BLACKOUT_WAVE   3               // тайлов в тик проходит темнота
 
@@ -16,24 +14,7 @@
 // Ключ
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace/proc/core_key()
-	return sysop || istype(deck, /obj/item/organ/internal/augment/active/cyberdeck/tech)
-
-/// Корень по ключу: тихо и надолго.
-/mob/observer/cyberspace/proc/key_access()
-	for (var/datum/cyber_fortress/F in web.fortresses)
-		if (!F.core || F.core.z != z || get_dist(src, F.core) > CYBER_ACCESS_RANGE || !F.contains(src))
-			continue
-		root_fortress = F
-		root_until = world.time + CYBER_KEY_ROOT_TIME
-		cyber_title("KEY ACCEPTED", F.name, F.color, 14)
-		cyber_ring(F.core, F.color, 7, 9)
-		sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 30))
-		console_print("CORE KEY :: [F.name]. Maintenance root for [CYBER_KEY_ROOT_TIME / 600] min, no alarm raised.", F.color)
-		for (var/singleton/cyber_root_op/O in F.ops())
-			if (!O.sabotage && !O.hacker_only)
-				console_print("  [O.usage ? O.usage : O.id] -- [O.desc]", "#a0dce4")
-		return
-	console_error("No core within reach of the key.")
+	return sysop
 
 /datum/cyber_fortress/alarm(mob/observer/cyberspace/runner)
 	if (runner && runner.core_key())
@@ -225,6 +206,5 @@
 	P.cyber_flicker(3)
 	P.energy_fail(CYBER_BLACKOUT_TICKS)
 
-#undef CYBER_KEY_ROOT_TIME
 #undef CYBER_BLACKOUT_TICKS
 #undef CYBER_BLACKOUT_WAVE

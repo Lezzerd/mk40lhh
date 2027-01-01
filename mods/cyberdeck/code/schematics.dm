@@ -7,6 +7,7 @@
 //     деки (общий с военными чертежами); разрыв связи портит её с шансом 50%.
 //  3. ВЫНЕСТИ. Программа deckware пишет её на дискету. Осмотр дискеты показывает, сколько
 //     вычислительной мощности просит сборка.
+//     Найденный код неизвестен, пока его не расшифруют в той же программе (cipher.dm).
 //  4. БОТНЕТ. INSTALL BOTNET <NID> на взломанную консоль (10 TFLOPS) или КПК (5). Боты
 //     живут и после выхода из Сети. Их убивают антивирус, SCRUB и поломка консоли,
 //     а внимательный техник видит их в журнале консоли.
@@ -35,9 +36,6 @@
 	var/schematic_weight = 0
 	/// сколько TFLOPS нужно, чтобы собрать скрипт
 	var/schematic_power = 30
-	/// подпись и цвет обрывка в Сети
-	var/schematic_label = "SOURCE"
-	var/schematic_color = CYBER_SCHEM_COLOR
 
 /// Что выдаёт сборка.
 /singleton/cyber_script/proc/compiled_file()
@@ -52,7 +50,6 @@
 // Лёд для имплантов тоже пишут из исходников: сборка выдаёт файл .ICE для
 // стола реконфигурации. Команды нет, в деку такое не ставится. Уровни льда -- body_ice.dm.
 /singleton/cyber_script/ice_image
-	schematic_label = "ICE CODE"
 	/// какой лёд собирается
 	var/ice_type
 
@@ -63,7 +60,6 @@
 	name = "BLACK ICE"
 	desc = "Lethal ICE for implants. Compiles into an image for a neural reconfiguration table."
 	hand_color = CYBER_COLOR_ICE_BLACK
-	schematic_color = CYBER_COLOR_ICE_BLACK
 	schematic_weight = 5
 	schematic_power = 60
 	ice_type = /singleton/cyber_body_ice/black
@@ -72,7 +68,6 @@
 	name = "MILITARY ICE"
 	desc = "Fleet ICE for implants. Compiles into an image for a neural reconfiguration table."
 	hand_color = CYBER_COLOR_MIL
-	schematic_color = CYBER_COLOR_MIL
 	schematic_weight = 2
 	schematic_power = 90
 	ice_type = /singleton/cyber_body_ice/black/military
@@ -169,13 +164,13 @@
 		var/image/I = image(CYBER_ICON, S.spot, "schematic")
 		I.plane = CYBER_PLANE_WEB
 		I.layer = CYBER_LAYER_NODE
-		I.color = S.script.schematic_color
+		I.color = CYBER_CIPHER_COLOR
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 		var/image/label = image(loc = S.spot)
 		label.plane = CYBER_PLANE_TEXT
-		label.color = S.script.schematic_color
+		label.color = CYBER_CIPHER_COLOR
 		label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-		cyber_draw_text(label, S.script.schematic_label, 30)
+		cyber_draw_text(label, "UNKNOWN", 30)
 		I.overlays += label
 		shown_schematics[S] = I
 		client.images += I
@@ -249,13 +244,14 @@
 		addtimer(new Callback(src, PROC_REF(grab_step)), 1 SECOND)
 		return
 	grab_target = null
-	var/singleton/cyber_script/script = S.script
-	deck.loot += script
+	var/datum/cyber_cipher/C = new (S.script)
+	deck.loot += C
 	cyber_ring(S.spot, CYBER_SCHEM_COLOR, 6, 8)
-	cyber_title("SOURCE CODE", script.name, CYBER_SCHEM_COLOR)
+	cyber_title("UNKNOWN CODE", C.mark, CYBER_CIPHER_COLOR)
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 35))
-	console_print("[script.name] schematic is in your deck cache. Any computer with \"deckware\" can take it from there.", CYBER_COLOR_LINKED)
+	console_print("[C.label()] is in your deck cache.", CYBER_COLOR_LINKED)
+	cyber_log("grabbed an encrypted schematic ([S.script.name]).", src)
 	qdel(S)
 
 
@@ -286,7 +282,10 @@
 /proc/cyber_consoles_for(power)
 	return -round(-power / CYBER_BOT_CONSOLE)
 
-/proc/cyber_loot_name(singleton/L)
+/proc/cyber_loot_name(datum/L)
+	var/datum/cyber_cipher/C = L
+	if (istype(C))
+		return C.label()
 	var/singleton/cyber_mil_file/M = L
 	if (istype(M))
 		return M.name
@@ -300,7 +299,12 @@
 	return istype(S) ? "[S.name] schematic" : "unknown file"
 
 /// Новый файл для носителя из добычи в кэше деки.
-/proc/cyber_loot_file(singleton/L)
+/proc/cyber_loot_file(datum/L)
+	var/datum/cyber_cipher/C = L
+	if (istype(C))
+		var/datum/computer_file/data/cyber_schematic/X = new
+		X.lock(C)
+		return X
 	var/singleton/cyber_mil_file/M = L
 	if (istype(M) && !M.source)
 		var/datum/design/D = M.get_design()
@@ -323,7 +327,7 @@
 	if (distance > 1)
 		return
 	for (var/datum/computer_file/data/cyber_schematic/F in stored_files)
-		var/singleton/cyber_script/S = GET_SINGLETON(F.script_type)
+		var/singleton/cyber_script/S = F.get_script()
 		if (!S)
 			continue
 		to_chat(user, SPAN_NOTICE("Its label glows: <b>[S.name]</b> source code. Processing power to compile: <b>[S.schematic_power] TFLOPS</b> (a botnet of [cyber_consoles_for(S.schematic_power)] consoles)."))
@@ -387,7 +391,7 @@
 			count++
 	for (var/datum/cyber_backdoor/D in user.web.backdoors.Copy())
 		if (D.deck != user.deck && get_z(D.target) == user.z && get_dist(user, get_turf(D.target)) <= 10)
-			D.wiped("scrubbed by a cybertech")
+			D.wiped("scrubbed by the sysop")
 			count++
 	if (count)
 		user.console_print("SCRUB: [count] bot\s and backdoors erased.", CYBER_COLOR_LINKED)

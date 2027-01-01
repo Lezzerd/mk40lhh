@@ -1,20 +1,12 @@
 // ---------------------------------------------------------------------------
-// ДЕКА КИБЕРТЕХНИКА (информационный техник). Головной имплант, как обычная дека,
-// но собран, чтобы охранять Сеть, а не ломать её:
-//  * в Вебе у владельца свой аватар -- страж со щитом и антенной (его видят и
-//    другие раннеры); тот же аватар у сисопа в кресле;
-//  * с неё доступен NETSTAT -- кто сейчас в Сети;
-//  * скрипты (работают только с декой кибертехника или из кресла сисопа):
+// СКРИПТЫ СИСОПА. Работают только из кресла нетраннера (infotech.dm) и с админской деки:
 //    MEND  -- на себя: заново выращивает разбитый лёд и заживляет трещины вокруг; в тайл: чинит его
 //             или ставит там блок льда на минуту;
 //    SCRUB -- срывает чужие прокси и поднимает снятые файрволы вокруг;
-//    TRACE -- пеленгует ближайшего чужого раннера: его тело видно в NETSTAT,
-//             охрана получает сигнал по радио;
-//    AEGIS (duel.dm) -- щит, который держат лицом к удару;
+//    TRACE -- пеленгует ближайшего чужого раннера: его тело видно в NETSTAT;
 //    VULCAN (combat.dm) -- скорострельная очередь по сущностям, охотникам и раннерам;
 //    QUARANTINE (anomaly.dm) -- клетка для сущности.
-//  * дека -- ключ от ядер отделов (core_room.dm).
-// Слабее в нападении: взлом (BREACH, PROXY) идёт с меньшей мощностью.
+// Своей деки у инфотехника нет: всё, что она умела, умеет кресло.
 // ---------------------------------------------------------------------------
 #define CYBER_TECH_MEND_RANGE   6
 #define CYBER_TECH_WALL_TIME    (60 SECONDS)   // сколько стоит лёд, выращенный на пустом месте
@@ -22,42 +14,11 @@
 #define CYBER_TECH_SCRUB_RANGE  10
 #define CYBER_TECH_TRACE_RANGE  14
 #define CYBER_TECH_TRACE_TIME   (5 MINUTES)
-#define CYBER_TECH_COLOR        "#6cd8b8"
 
-/obj/item/organ/internal/augment/active/cyberdeck/tech
-	name = "cybertech deck"
-	desc = "A hardened cranial deck issued to information technicians: built to guard the Web rather than to break it. In the Web its owner shows up as a shielded warden."
-	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/aegis, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/sudo)
-	icon_state = "deck_tech"
-	max_heat = 120
-	script_bays = 9
-	hack_power = 0.8
-
-/obj/item/device/augment_implanter/cybertech
-	augment = /obj/item/organ/internal/augment/active/cyberdeck/tech
-	instant = TRUE
-
-/datum/gear/augment/cybertech_deck
-	display_name = "cybertech deck (Information Technician)"
-	path = /obj/item/organ/internal/augment/active/cyberdeck/tech
-	cost = 4
-	allowed_roles = list(/datum/job/infsys)
-
-
-/mob/observer/cyberspace/proc/is_cybertech()
-	return sysop_rights() || istype(deck, /obj/item/organ/internal/augment/active/cyberdeck/tech)
 
 /// Аватар стража Сети.
 /mob/observer/cyberspace/proc/warden_look()
 	icon_state = "avatar_tech"
-
-/mob/observer/cyberspace/begin(mob/living/carbon/human/H, obj/machinery/power/apc/A, obj/item/cyber_datajack/J)
-	. = ..()
-	if (. && istype(deck, /obj/item/organ/internal/augment/active/cyberdeck/tech))
-		warden_look()
-		color = CYBER_TECH_COLOR
-		real_name = "[H.real_name] (cybertech)"
-		SetName(real_name)
 
 /mob/observer/cyberspace/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	. = ..()
@@ -68,7 +29,7 @@
 /mob/observer/cyberspace/proc/foreign_runners(range)
 	. = list()
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (R == src || R.leaving || R.is_cybertech() || R.z != z || get_dist(src, R) > range)
+		if (R == src || R.leaving || R.sysop_rights() || R.z != z || get_dist(src, R) > range)
 			continue
 		. += R
 
@@ -91,12 +52,12 @@
 	glyph = "btn_script"
 
 /singleton/cyber_script/tech/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	return user.is_cybertech() ? null : "[name] answers only to a cybertech deck."
+	return user.sysop_rights() ? null : "[name] answers only to sysop credentials."
 
 
 /singleton/cyber_script/tech/mend
 	name = "MEND"
-	desc = "Cybertech only. On yourself it regrows shattered ICE and seals cracks within six tiles. Thrown at a tile, it grows a block of ICE there."
+	desc = "Sysop only. On yourself it regrows shattered ICE and seals cracks within six tiles. Thrown at a tile, it grows a block of ICE there."
 	heat = 12
 	cooldown = 20 SECONDS
 	aim = "any"
@@ -173,7 +134,7 @@
 
 /singleton/cyber_script/tech/scrub
 	name = "SCRUB"
-	desc = "Cybertech only. Wipes every foreign proxy and restores cracked firewalls within ten tiles."
+	desc = "Sysop only. Wipes every foreign proxy and restores cracked firewalls within ten tiles."
 	heat = 25
 	cooldown = 40 SECONDS
 	command = "scrub"
@@ -183,13 +144,13 @@
 	var/singleton/cyber_web/web = user.web
 	var/proxies = 0
 	for (var/datum/cyber_proxy/P in web.proxies.Copy())
-		if (P.owner == user || (P.owner && P.owner.is_cybertech()))
+		if (P.owner == user || (P.owner && P.owner.sysop_rights()))
 			continue
 		var/turf/PT = get_turf(P.target)
 		if (!PT || PT.z != user.z || get_dist(user, PT) > CYBER_TECH_SCRUB_RANGE)
 			continue
 		if (P.owner)
-			P.owner.console_error("SCRUB: a cybertech wiped your proxy on [web.nid_of(P.target)].")
+			P.owner.console_error("SCRUB: the sysop wiped your proxy on [web.nid_of(P.target)].")
 		web.remove_proxy(P)
 		proxies++
 	var/walls = 0
@@ -209,7 +170,7 @@
 
 /singleton/cyber_script/tech/trace
 	name = "TRACE"
-	desc = "Cybertech only. Locks onto the nearest foreign runner: their body shows up in NETSTAT for five minutes."
+	desc = "Sysop only. Locks onto the nearest foreign runner: their body shows up in NETSTAT for five minutes."
 	heat = 15
 	cooldown = 30 SECONDS
 	command = "trace"
@@ -223,9 +184,9 @@
 	R.traced_until = world.time + CYBER_TECH_TRACE_TIME
 	var/where = R.body ? cyber_area_name(R.body) : (R.entry_apc ? cyber_area_name(R.entry_apc) : "unknown")
 	user.console_print("TRACE: [R.runner_tag()] -- body in [where], jacked in at [R.entry_apc ? cyber_area_name(R.entry_apc) : "?"].", CYBER_COLOR_PURGE)
-	R.console_error("TRACE: a cybertech has locked onto your link. They know where your body is.")
+	R.console_error("TRACE: the sysop has locked onto your link. They know where your body is.")
 	sound_to(R, sound('sound/machines/warning-buzzer.ogg', volume = 25))
-	cyber_log("traced a netrunner ([key_name(R)]) to [where] with a cybertech deck.", user)
+	cyber_log("traced a netrunner ([key_name(R)]) to [where] from a netrunner chair.", user)
 
 
 #undef CYBER_TECH_MEND_RANGE
@@ -234,4 +195,3 @@
 #undef CYBER_TECH_SCRUB_RANGE
 #undef CYBER_TECH_TRACE_RANGE
 #undef CYBER_TECH_TRACE_TIME
-#undef CYBER_TECH_COLOR

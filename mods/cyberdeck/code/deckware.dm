@@ -3,7 +3,7 @@
 //  1. Скачать с NTNet программу "deckware" (доступна всем, любой модульный компьютер).
 //  2. Выпустить датаджек из нейропорта и щёлкнуть им по этому компьютеру.
 //  3. В программе: гнёзда (сохранить скрипт на флешку, поменять местами, прочесть исходник),
-//     флешка (собрать исходник, поставить готовый скрипт), кэш деки (выписать
+//     флешка (расшифровать находку, собрать исходник, поставить готовый скрипт), кэш деки (выписать
 //     добычу или сразу собрать), ход сборки, ботнет и бэкдоры.
 // Дискета -- в другой руке или в гнезде самого компьютера. Кабель держится, пока датаджек в
 // руке, а компьютер вплотную. Сисопу кабель не нужен: дека в кресле, компьютер рядом.
@@ -127,7 +127,7 @@
 	return host ? (locate(/obj/item/stock_parts/computer/hard_drive/portable) in host.contents) : null
 
 /obj/item/organ/internal/augment/active/cyberdeck
-	/// гнёзда опечатаны: скрипты не поставить и не снять (дека кресла сисопа)
+	/// гнёзда опечатаны: скрипты не поставить и не снять (дека ИИ)
 	var/sealed = FALSE
 
 /// Скрипт ушёл из гнезда на дискету.
@@ -160,7 +160,7 @@
 	return null
 
 /obj/item/organ/internal/augment/active/cyberdeck/proc/write_loot(index, obj/item/stock_parts/computer/hard_drive/portable/drive)
-	var/singleton/L = loot[index]
+	var/datum/L = loot[index]
 	if (!cyber_write_file(drive, cyber_loot_file(L)))
 		return "The crystal refuses [cyber_loot_name(L)]: no space or write protection."
 	loot.Cut(index, index + 1)
@@ -254,6 +254,9 @@
 		data["stalled"] = deck.compile_stalled
 		data["need"] = deck.compiling.schematic_power
 
+	data["decoding"] = deck.decoding ? deck.decoding.label() : null
+	data["decoded"] = deck.decode_progress()
+	deck.read_ciphers()
 	var/list/cache = list()
 	for (var/i = 1 to length(deck.loot))
 		var/singleton/cyber_script/S = cyber_loot_script(deck.loot[i])
@@ -261,6 +264,7 @@
 			"index" = i,
 			"name" = cyber_loot_name(deck.loot[i]),
 			"source" = S ? TRUE : FALSE,
+			"cipher" = istype(deck.loot[i], /datum/cyber_cipher),
 			"need" = S ? S.schematic_power : 0,
 			"can" = S && !deck.compiling && power >= S.schematic_power
 		))
@@ -278,7 +282,10 @@
 			var/datum/computer_file/data/cyber_script_file/X = F
 			var/singleton/cyber_script/S
 			if (istype(C))
-				S = GET_SINGLETON(C.script_type)
+				S = C.get_script()
+				if (!S && C.cipher)
+					files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "cipher" = TRUE, "need" = 0, "can" = !deck.decoding))
+					continue
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? S.schematic_power : 0, "can" = S && !deck.compiling && power >= S.schematic_power))
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
@@ -373,6 +380,11 @@
 			if (!.)
 				playsound(H, 'sound/machines/twobeep.ogg', 40, FALSE)
 				cyber_log("wrote a stolen file ([what]) to \the [drive].", H)
+		if ("decode")
+			var/datum/cyber_cipher/C = deck.loot[index]
+			. = deck.decode_denial(C)
+			if (!.)
+				deck.start_decode(C)
 		if ("compile")
 			var/singleton/cyber_script/S = cyber_loot_script(deck.loot[index])
 			. = deck.compile_denial(S)
@@ -387,9 +399,15 @@
 	for (var/datum/computer_file/F in drive.stored_files)
 		if (F.uid != uid)
 			continue
-		if (act == "compile" && istype(F, /datum/computer_file/data/cyber_schematic))
+		if (act == "decode" && istype(F, /datum/computer_file/data/cyber_schematic))
+			var/datum/computer_file/data/cyber_schematic/X = F
+			X.get_script()
+			. = deck.decode_denial(X.cipher)
+			if (!.)
+				deck.start_decode(X.cipher)
+		else if (act == "compile" && istype(F, /datum/computer_file/data/cyber_schematic))
 			var/datum/computer_file/data/cyber_schematic/C = F
-			var/singleton/cyber_script/S = GET_SINGLETON(C.script_type)
+			var/singleton/cyber_script/S = C.get_script()
 			. = deck.compile_denial(S)
 			if (.)
 				return

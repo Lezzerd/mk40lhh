@@ -9,7 +9,7 @@
 //      30 -- обход WATCHDOG: по экрану идёт луч, пока он идёт, двигаться нельзя;
 //      60 -- из льда выходит демон Сети, с 80 их двое;
 //     100 -- сегмент вокруг раннера изолируют и чистят: восемь секунд, чтобы уйти.
-// Своих (сисоп, дека кибертехника, админская) обход, демоны и лёд не трогают.
+// Своих (сисоп, админская дека) обход, демоны и лёд не трогают.
 // ---------------------------------------------------------------------------
 #define CYBER_NOTICE_FADE     0.25           // за CYBER_TICK, пока никто не гонится
 #define CYBER_NOTICE_SWEEP    30
@@ -34,7 +34,7 @@
 
 /// Сеть считает раннера своим.
 /mob/observer/cyberspace/proc/network_friend()
-	return is_cybertech()
+	return sysop_rights()
 
 /mob/observer/cyberspace/proc/expose(amount)
 	if (leaving || network_friend())
@@ -52,6 +52,9 @@
 		return
 	expose(exposure)
 	if (!deck)
+		return
+	if (ice_soak(heat, source))             // body_ice.dm
+		lens_kick(1.3, 4)
 		return
 	deck.heat = min(deck.max_heat, deck.heat + heat)
 	deck.take_internal_damage(damage)

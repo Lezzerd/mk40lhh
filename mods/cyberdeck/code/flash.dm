@@ -149,7 +149,9 @@
 	return S ? list("[S.name].NFO", S.nfo(), S.hand_color) : null
 
 /datum/computer_file/data/cyber_schematic/cyber_readout()
-	var/singleton/cyber_script/S = GET_SINGLETON(script_type)
+	var/singleton/cyber_script/S = get_script()
+	if (!S && cipher)
+		return list(cipher.label(), cipher.dump(), CYBER_CIPHER_COLOR)
 	return S ? list("[S.name].NFO", S.nfo(), S.hand_color) : null
 
 

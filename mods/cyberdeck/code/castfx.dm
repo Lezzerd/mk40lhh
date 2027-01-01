@@ -41,7 +41,7 @@
 /singleton/cyber_script/tech/scrub/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
 	. = list()
 	for (var/datum/cyber_proxy/P in user.web.proxies)
-		if (P.owner == user || (P.owner && P.owner.is_cybertech()))
+		if (P.owner == user || (P.owner && P.owner.sysop_rights()))
 			continue
 		var/turf/T = get_turf(P.target)
 		if (T && T.z == user.z && get_dist(user, T) <= 10)

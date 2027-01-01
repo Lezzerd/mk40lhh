@@ -66,9 +66,6 @@
 	if (sysop)
 		sysop_access()
 		return
-	if (core_key())
-		key_access()
-		return
 	. = ..()
 	for (var/datum/cyber_fortress/F in web.fortresses)
 		if (F.core && F.core.z == z && get_dist(src, F.core) <= CYBER_ACCESS_RANGE && F.contains(src))

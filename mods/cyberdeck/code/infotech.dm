@@ -8,7 +8,9 @@
 //    крепостей проходим, выход -- откуда угодно (связь держит кресло);
 //  * ACCESS даёт корень всех крепостей сразу -- только служебные операции;
 //  * NETSTAT -- кто сейчас в Сети, откуда подключён и насколько горяча его дека;
-//  * скрипты деки сисопа те же, что у деки кибертехника, и UPLIFT (временный лифт).
+//  * скрипты сисопа (sysop_scripts.dm) и UPLIFT (временный лифт); гнёзда открыты, их меняют
+//    программой deckware с любого компьютера рядом с креслом;
+//  * кто сел без своего льда, того на время сессии закрывает лёд кресла.
 // Сессия длиннее обычной, но тело в кресле беззащитно: встал или кресло
 // сдвинули -- связь рвётся.
 // ---------------------------------------------------------------------------
@@ -27,7 +29,6 @@
 	icon_state = "deck_sysop"
 	max_heat = 150
 	script_bays = 10
-	sealed = TRUE
 
 /obj/structure/bed/chair/office/netrunner
 	name = "netrunner chair"
@@ -94,13 +95,12 @@
 	if (!C.begin_sysop(H, src))
 		qdel(C)
 
-/// Человек в кресле "носит" деку кресла.
+/// Человек в кресле "носит" деку кресла; пока идёт сессия, она главнее его собственной.
 /mob/living/carbon/human/get_cyberdeck()
 	. = ..()
-	if (!.)
-		var/obj/structure/bed/chair/office/netrunner/N = buckled
-		if (istype(N) && N.deck && !N.deck.is_broken())
-			return N.deck
+	var/obj/structure/bed/chair/office/netrunner/N = buckled
+	if (istype(N) && N.deck && !N.deck.is_broken() && (!. || (N.session && N.session.body == src)))
+		return N.deck
 
 /// Свободна ли клетка под кресло: пол без плотных вещей, конструкций и машин (кабели и трубы не мешают).
 /proc/cyber_chair_spot_ok(turf/T)
@@ -152,6 +152,8 @@
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
 	var/obj/structure/bed/chair/office/netrunner/sysop_chair
+	/// лёд одолжило кресло: с концом сессии он уйдёт
+	var/lent_ice = FALSE
 
 /mob/observer/cyberspace/proc/begin_sysop(mob/living/carbon/human/H, obj/structure/bed/chair/office/netrunner/chair)
 	body = H
@@ -183,6 +185,11 @@
 		chair.session = null
 		chair.update_icon()
 		return FALSE
+	if (!H.cyber_ice && !length(H.cyber_oc_parts))
+		lent_ice = TRUE
+		H.cyber_ice = GET_SINGLETON(/singleton/cyber_body_ice/corporate)     // не set_body_ice(): тот ещё и лечит
+		H.cyber_ice_damage = 0
+		H.cyber_ice_open_until = 0
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
 	addtimer(new Callback(src, PROC_REF(console_print), "SYSOP SESSION.", CYBER_COLOR_LINKED), loading_time + 5)
 	return TRUE
@@ -197,6 +204,10 @@
 		sysop_chair.session = null
 		sysop_chair.update_icon()
 		sysop_chair = null
+	if (lent_ice)
+		lent_ice = FALSE
+		if (istype(body) && body.cyber_ice && body.cyber_ice.type == /singleton/cyber_body_ice/corporate)
+			body.set_body_ice(null)
 	return ..()
 
 /// Сисоп выходит откуда угодно: связь держит кресло.
@@ -206,7 +217,7 @@
 		return
 	return ..()
 
-/// Сисоп и дека-ключ проходят сквозь чёрный лёд крепостей (это их лёд).
+/// Сисоп проходит сквозь чёрный лёд крепостей (это его лёд).
 /mob/observer/cyberspace/cyber_step(direction)
 	if (core_key() && !leaving && client && world.time >= stun_until)
 		var/turf/dest = get_step(src, direction)
@@ -221,8 +232,8 @@
 
 /mob/observer/cyberspace/extra_command(cmd, list/args_list, raw)
 	if (cmd == "netstat")
-		if (!is_cybertech())
-			console_error("NETSTAT needs sysop credentials or a cybertech deck.")
+		if (!sysop_rights())
+			console_error("NETSTAT needs sysop credentials.")
 		else
 			console_netstat()
 		return TRUE

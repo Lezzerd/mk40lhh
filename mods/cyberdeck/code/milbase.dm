@@ -41,6 +41,10 @@
 	var/weight = 10
 	var/datum/design/design
 
+/// Код в хранилище лежит шифровкой (cipher.dm), чертежи подписаны.
+/singleton/cyber_mil_file/proc/label()
+	return source ? "Encrypted archive" : name
+
 /singleton/cyber_mil_file/proc/get_design()
 	if (design)
 		return design
@@ -532,7 +536,7 @@
 	console_print("VAULT OPEN. TAKE &lt;n&gt; and hold still for [CYBER_MIL_TAKE_TIME / 10]s. Deck cache [length(deck?.loot)]/[deck?.loot_max].", "#e6bc46")
 	for (var/i = 1 to length(M.files))
 		var/singleton/cyber_mil_file/F = M.files[i]
-		console_print("  [i]. [F.name]", "#ffffff")
+		console_print("  [i]. [F.label()]", "#ffffff")
 
 /// Ядро рядом, раннер внутри, сегмент жив. Иначе -- ошибка в консоль и null.
 /mob/observer/cyberspace/proc/at_milbase()
@@ -583,7 +587,7 @@
 	mil_taking = M.files[index]
 	mil_base = M
 	mil_take_until = world.time + CYBER_MIL_TAKE_TIME
-	console_print("EXFILTRATING [uppertext(mil_taking.name)]... stay near the core for [CYBER_MIL_TAKE_TIME / 10]s.", "#e6bc46")
+	console_print("EXFILTRATING [uppertext(mil_taking.label())]... stay near the core for [CYBER_MIL_TAKE_TIME / 10]s.", "#e6bc46")
 	sound_to(src, sound('sound/machines/defib_charge.ogg', volume = 35))
 	spawn_killer(M)
 	mil_take_step()
@@ -607,11 +611,12 @@
 	mil_taking = null
 	mil_base = null
 	M.files -= F
-	deck.loot += F
-	cyber_title("ACQUIRED", uppertext(F.name), "#e6bc46")
+	var/datum/cyber_cipher/C = F.source ? new /datum/cyber_cipher(GET_SINGLETON(F.source)) : null
+	deck.loot += (C || F)
+	cyber_title("ACQUIRED", C ? C.mark : uppertext(F.name), "#e6bc46")
 	command_flash()
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
-	console_print("[F.name] is in your deck cache.", CYBER_COLOR_LINKED)
+	console_print("[cyber_loot_name(C || F)] is in your deck cache.", CYBER_COLOR_LINKED)
 	cyber_log("stole the military blueprint '[F.name]' from cyberspace.", src)
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.refresh_view(TRUE)
@@ -645,7 +650,7 @@
 /// Разрыв связи портит каждый украденный файл с шансом 50%.
 /mob/observer/cyberspace/jack_out(mode = CYBER_EXIT_NORMAL, reason)
 	if (!leaving && mode != CYBER_EXIT_NORMAL && deck && length(deck.loot))
-		for (var/singleton/F in deck.loot.Copy())
+		for (var/datum/F in deck.loot.Copy())
 			if (prob(50))
 				deck.loot -= F
 				if (body)

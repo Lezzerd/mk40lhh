@@ -133,7 +133,7 @@
 		if (R.z != spot.z || get_dist(R, spot) > CYBER_WIZARD_SEE)
 			continue
 		R.cyber_ring(spot, CYBER_WIZARD_COLOR, 9, 12)
-		R.cyber_title("NETWIZARD", R.is_cybertech() ? "GOOD EVENING, COLLEAGUE" : "LICENSE, PLEASE", CYBER_WIZARD_COLOR, 26)
+		R.cyber_title("NETWIZARD", R.sysop_rights() ? "GOOD EVENING, COLLEAGUE" : "LICENSE, PLEASE", CYBER_WIZARD_COLOR, 26)
 		sound_to(R, sound(cry, volume = 45))
 	addtimer(new Callback(src, PROC_REF(conjure)), CYBER_WIZARD_STEP)
 
@@ -170,7 +170,7 @@
 
 /// Сброс и инфотехник ему не вредят.
 /datum/cyber_anomaly/wizard/hurt(amount, mob/observer/cyberspace/source)
-	if (dead || !source || source.is_cybertech())
+	if (dead || !source || source.sysop_rights())
 		return
 	var/before = hp
 	. = ..()
@@ -184,7 +184,7 @@
 		M.redraw()
 
 /datum/cyber_anomaly/wizard/graze(amount, mob/observer/cyberspace/source)
-	if (!source || source.is_cybertech())
+	if (!source || source.sysop_rights())
 		return
 	return ..()
 
@@ -193,7 +193,7 @@
 	return ..()
 
 /datum/cyber_anomaly/wizard/proc/fair_game(mob/observer/cyberspace/R)
-	return !QDELETED(R) && !R.leaving && R.client && R.deck && !R.web_suspended && !length(R.loading_fx) && !R.is_cybertech() && isturf(R.loc)
+	return !QDELETED(R) && !R.leaving && R.client && R.deck && !R.web_suspended && !length(R.loading_fx) && !R.sysop_rights() && isturf(R.loc)
 
 /// Где сейчас цель; null -- её нет или она ему не враг.
 /datum/cyber_anomaly/wizard/proc/spot_of(datum/D)
@@ -210,7 +210,7 @@
 		return get_turf(N.host)
 	var/datum/cyber_ward/W = D
 	if (istype(W))
-		return istype(W.deck, /obj/item/organ/internal/augment/active/cyberdeck/tech) ? null : W.spot
+		return istype(W.deck, /obj/item/organ/internal/augment/active/cyberdeck/sysop) ? null : W.spot
 
 /datum/cyber_anomaly/wizard/proc/choose(singleton/cyber_web/web)
 	var/turf/G = spot_of(grudge)
@@ -536,7 +536,7 @@
 	return
 
 /datum/cyber_anomaly/wizard/mirror/hurt(amount, mob/observer/cyberspace/source)
-	if (dead || !source || source.is_cybertech())
+	if (dead || !source || source.sysop_rights())
 		return
 	provoke(source)
 	owner?.kindle(spot, 7)

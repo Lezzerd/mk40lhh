@@ -11,7 +11,7 @@
 //  * ЧЕРВЬ       -- гасит консоли и ослепляет камеры.
 //
 // Как убрать: сброс антивируса рядом (программа NTOS или кнопка, загорающаяся на APC
-// отсека), QUARANTINE, VULCAN кибертехника, оружие раннера (duel.dm) и LOGIC BOMB. Прикоснуться к
+// отсека), QUARANTINE, VULCAN сисопа, оружие раннера (duel.dm) и LOGIC BOMB. Прикоснуться к
 // сущности в Сети -- ожог деки, а подойдёшь близко -- бросится сама (combat.dm). Убивший сущность раннер остужает деку.
 // ---------------------------------------------------------------------------
 #define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
@@ -160,7 +160,7 @@
 	burned[key] = world.time + 5 SECONDS
 	if (R.deck)
 		R.deck.heat = min(R.deck.max_heat, R.deck.heat + 15)
-		R.deck.take_internal_damage(R.is_cybertech() ? 2 : 4)
+		R.deck.take_internal_damage(R.sysop_rights() ? 2 : 4)
 	R.stun_until = max(R.stun_until, world.time + 8)
 	R.console_error("[name] passes through you. [desc]")
 	R.cyber_shake(6, 8)
@@ -172,7 +172,7 @@
 /datum/cyber_anomaly/proc/report()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (!R.leaving && R.is_cybertech())
+		if (!R.leaving && R.sysop_rights())
 			R.console_print("NETWORK WATCH: [name] in [cyber_area_name(spot)]. [desc]", color)
 			sound_to(R, sound('sound/misc/notice1.ogg', volume = 40))
 
@@ -558,11 +558,11 @@
 
 /mob/observer/cyberspace/console_scan()
 	. = ..()
-	anomaly_bearings(is_cybertech() ? 0 : CYBER_PING_RANGE)   // кибертехник видит все палубы
+	anomaly_bearings(sysop_rights() ? 0 : CYBER_PING_RANGE)   // сисоп видит все палубы
 
 
 // ---------------------------------------------------------------------------
-// QUARANTINE (кибертехник, сисоп и ИИ)
+// QUARANTINE (сисоп и ИИ)
 //   сущность           клетка: замирает, перестаёт ломать технику, получает двойной урон;
 //   сущность в клетке  ещё раз -- архив: она уходит в кэш деки файлом. Файл пишется на дискету, как любая добыча,
 //                      и выпускается с любого компьютера (deckware, Release) -- живой и злой;
@@ -582,7 +582,7 @@
 	if (A && get_dist(user, A.spot) <= CYBER_ANOM_CAGE_RANGE + 3)
 		return A
 	for (var/mob/observer/cyberspace/R in user.web.runners)
-		if (R != user && !R.leaving && R.entry_turf && !R.is_cybertech() && R.z == user.z && get_dist(user, R) <= CYBER_ANOM_CAGE_RANGE + 3 && (!at || get_dist(R, at) <= 1))
+		if (R != user && !R.leaving && R.entry_turf && !R.sysop_rights() && R.z == user.z && get_dist(user, R) <= CYBER_ANOM_CAGE_RANGE + 3 && (!at || get_dist(R, at) <= 1))
 			return R
 
 /singleton/cyber_script/tech/quarantine/can_use(mob/observer/cyberspace/user, atom/target, mode)

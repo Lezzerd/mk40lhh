@@ -760,7 +760,7 @@
 		if (O == src || QDELETED(O) || !isturf(O.loc) || O.z != z || get_dist(src, O) > max(view_hx, view_hy) || !visible[O.loc])
 			continue
 		keep[O] = TRUE
-		var/image/OI = place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", O.big_avatar ? 255 : 210)   // у кибертехника свой аватар
+		var/image/OI = place(shown_actors, O, O, O.icon_state, CYBER_LAYER_AVATAR, "#ffffff", O.big_avatar ? 255 : 210)   // у сисопа свой аватар
 		if (O.big_avatar && OI.icon != O.icon)      // картинка висит на аватаре и берёт его смещение
 			OI.icon = O.icon
 			OI.pixel_x = 0

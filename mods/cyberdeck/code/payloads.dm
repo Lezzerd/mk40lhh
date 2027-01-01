@@ -33,9 +33,6 @@
 	var/brew_done = 0
 	var/brewing = FALSE
 
-/obj/item/organ/internal/augment/active/cyberdeck/tech
-	default_code = list()
-	own_power = 15                 // корпоративный кластер
 /obj/item/organ/internal/augment/active/cyberdeck/sysop
 	default_code = list()
 	own_power = 25
@@ -146,7 +143,7 @@
 		brew_done = 0
 		return
 	addtimer(new Callback(src, PROC_REF(brew_step)), CYBER_BREW_STEP)
-	if (compiling || is_broken())      // вся мощность ушла на схематику
+	if (compiling || decoding || is_broken())      // вся мощность ушла на схематику
 		return
 	brew_done += total_power() * CYBER_BREW_STEP / 10
 	var/list/bots = bots()
@@ -281,7 +278,7 @@
 	for (var/mob/observer/cyberspace/R in web.runners.Copy())
 		if (!R.leaving && !R.web_suspended && R.z == T.z && get_dist(R, T) <= CYBER_BOMB_RADIUS)
 			R.stun_until = max(R.stun_until, world.time + 6)
-			R.defense_burn(R == src ? 20 : 30, 5, "MATRYOSHKA", 5)
+			R.defense_burn(R == src ? 30 : 50, 5, "MATRYOSHKA", 5)
 		if (!QDELETED(R) && !R.leaving)
 			R.refresh_view(TRUE)
 
