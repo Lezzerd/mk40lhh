@@ -83,6 +83,7 @@
  *   code/sources.dm      исходники скриптов -- единственная справка по командам
  *   code/brands.dm        фирмы: чужие версии скриптов, их цвет и правила
  *   code/versions.dm      сами версии скриптов, кода и протоколов
+ *   code/corpware.dm      фирменные скрипты и протоколы без оригинала; закладки в устройствах
  *   code/decks.dm         деки разных фирм, их повадки, чертежи и аплинк
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)

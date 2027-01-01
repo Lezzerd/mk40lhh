@@ -253,6 +253,8 @@
 	close_petals()
 	if (leaving || web_suspended || !deck || QDELETED(A))
 		return
-	cast_done(S, T, charged, run_script(S, A, mode))
+	var/worked = run_script(S, A, mode)
+	if (worked != CYBER_CAST_PENDING)
+		cast_done(S, T, charged, worked)
 
 #undef CYBER_PICK_MEMORY

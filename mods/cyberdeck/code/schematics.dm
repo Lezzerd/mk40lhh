@@ -286,6 +286,9 @@
 	var/datum/cyber_cipher/C = L
 	if (istype(C))
 		return C.label()
+	var/datum/cyber_imprint/P = L
+	if (istype(P))
+		return "pass of [P.owner]"
 	var/singleton/cyber_mil_file/M = L
 	if (istype(M))
 		return M.name
@@ -305,6 +308,9 @@
 		var/datum/computer_file/data/cyber_schematic/X = new
 		X.lock(C)
 		return X
+	var/datum/cyber_imprint/P = L
+	if (istype(P))
+		return P.as_file()
 	var/singleton/cyber_mil_file/M = L
 	if (istype(M) && !M.source)
 		var/datum/design/D = M.get_design()

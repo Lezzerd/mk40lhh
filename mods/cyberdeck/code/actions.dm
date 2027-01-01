@@ -146,7 +146,7 @@
 	var/worked = run_script(S, A, S.menu_mode)
 	cast_turf = null
 	cast_dir = 0
-	if (!QDELETED(src) && !leaving)
+	if (!QDELETED(src) && !leaving && worked != CYBER_CAST_PENDING)
 		cast_done(S, T, FALSE, worked)
 
 

@@ -78,15 +78,16 @@
 		if (T.z != z)
 			continue
 		var/wait = length(spots) > 1 ? round(get_dist(src, T) / 2) : 0
-		glitch_fx(T, cyber_glyph_name(S, hard), wait)
+		glitch_fx(T, cyber_glyph_name(S, hard), wait, cyber_glyph_tint(S))
 		if (++shown >= CYBER_CAST_TARGETS)
 			break
 
-/mob/observer/cyberspace/proc/glitch_fx(turf/T, base, wait = 0)
+/mob/observer/cyberspace/proc/glitch_fx(turf/T, base, wait = 0, tint)
 	var/static/list/known = icon_states(CYBER_CAST_ICON)
 	if (!("[base]_1" in known))
 		base = "script"
 	var/image/I = image(CYBER_CAST_ICON, T, "[base]_1")
+	I.color = tint
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX + 0.1
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE

@@ -89,6 +89,7 @@
 #include "code\warez.dm"
 #include "code\brands.dm"
 #include "code\versions.dm"
+#include "code\corpware.dm"
 #include "code\decks.dm"
 #include "code\items.dm"
 #include "code\flash.dm"

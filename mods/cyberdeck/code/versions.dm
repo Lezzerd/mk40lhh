@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------------------
 // ЧУЖИЕ ВЕРСИИ скриптов, кода и протоколов. Правила -- brands.dm. Все добываются схематиками из Сети.
 //
-//  ZATOCHKA   TESAK (Hephaestus), TROYKA (Кибер-Джекс)     SHILO   KORTIK (Флот ЦПСС), BUR (Grayson)
-//  PARRY      SERZHANT (SAARE)                             HOOK    GARPUN (Мародёры Горлекса)
-//  KRYSHA     NAVES (PCRC)                                 PING    PAPARAZZI (Astro Media), SLED (СИБИ)
-//  CRACK      SIAMTSY (Zeng-Hu)                            TAPEWORM  PITOMETS (Xynergy)
-//  TRAINER    PROBNIK (Вольный Торговый Союз)              PEREKUP VOLYA (Morpheus)
-//  код:       SEED -- MAYAK (StarLink Union), SERIAL -- LICENSE (DAIS),
-//             MATRYOSHKA -- NEVALYASHKA (Hephaestus), STACHKA (КосПут)
-//  протоколы: DRUZHBA -- HOROVOD (Einstein Engines), WINTER -- BANYA (SeptEnergo)
+//  ZATOCHKA   HI-CLEAVER (Hephaestus), HAT TRICK (Кибер-Джекс)     SHILO   MK-4 LANCE (Флот ЦПСС), ROCKHOUND 200 (Grayson)
+//  PARRY      COUNTERBATTERY (SAARE)                             HOOK    KEELHAUL (Мародёры Горлекса)
+//  KRYSHA     BULWARK CP-2 (PCRC)                                 PING    PRESS PASS (Astro Media), CASEFILE (СИБИ)
+//  CRACK      DUOTOMY (Zeng-Hu)                            TAPEWORM  SPECIMEN 9 (Xynergy)
+//  TRAINER    FREE SAMPLE (Вольный Торговый Союз)              PEREKUP MOTION 88121 (Morpheus)
+//  код:       SEED -- MAYAK (StarLink Union), SERIAL -- SITE LICENSE (DAIS),
+//             MATRYOSHKA -- HI-DOUBLETAP (Hephaestus), WILDCAT (КосПут)
+//  протоколы: DRUZHBA -- EE CASCADE (Einstein Engines), WINTER -- DISTRICT HEAT (SeptEnergo)
 // ---------------------------------------------------------------------------
 #define CYBER_TESAK_LOST     (30 SECONDS)
 #define CYBER_TESAK_REST     15
@@ -28,19 +28,19 @@
 // ZATOCHKA: Hephaestus. Тяжёлый, медленный, домой сам не идёт -- за ним надо сходить.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/shiv/heavy
-	name = "TESAK"
+	name = "HI-CLEAVER"
 	maker = "Hephaestus Industries"
 	base = /singleton/cyber_script/shiv
 	desc = "A slab of an edge. Hits twice as hard as a ZATOCHKA and flies like a door. There is no thread on it: go and pick it up."
 	heat = 9
 	cooldown = 8
-	command = "tesak"
-	usage = "tesak"
+	command = "cleaver"
+	usage = "cleaver"
 	hand_color = "#ff9a3c"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 40
-	source = {"on "tesak" or release(ANYWHERE):
+	source = {"on "cleaver" or release(ANYWHERE):
   throw(slab, 7); slab.thread = NULL
   // thread removed: snapped in 100% of tests
   owner walks. owner picks it up. see manual 4.2, Lifting"}
@@ -61,7 +61,7 @@
 
 /datum/cyber_shot/blade/heavy
 	color = "#ff9a3c"
-	weapon = "TESAK"
+	weapon = "HI-CLEAVER"
 	power = 6
 	pace = 3
 	size = 1.9
@@ -106,21 +106,21 @@
 // ZATOCHKA: Кибер-Джекс. Три мелких веером.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/shiv/trio
-	name = "TROYKA"
+	name = "HAT TRICK"
 	maker = "the Cyber-Jacks"
 	base = /singleton/cyber_script/shiv
 	desc = "Three small blades in a fan, on three threads. Each one cuts less than a ZATOCHKA. All three are another matter."
 	heat = 8
 	cooldown = 5
-	command = "troyka"
-	usage = "troyka"
+	command = "hattrick"
+	usage = "hattrick"
 	hand_color = "#ff5ad2"
 	crew = "12-57"
 	cracker = "k0t_v_hrome"
 	greet = "GrEeTz: max. december never ends"
 	schematic_weight = 4
 	schematic_power = 40
-	source = {"on "troyka" or release(ANYWHERE):
+	source = {"on "hattrick" or release(ANYWHERE):
   for (i = -1; i < 2; i++) throw(blade\[i\], ANGLE + i * 20)
   pull(threads): all three come home, all three cut
 // one is for lammers"}
@@ -153,7 +153,7 @@
 
 /datum/cyber_shot/blade/trio
 	color = "#ff5ad2"
-	weapon = "TROYKA"
+	weapon = "HAT TRICK"
 	power = 2
 	size = 0.8
 	/// все ножи этого броска
@@ -188,19 +188,19 @@
 // SHILO: Флот ЦПСС. Насквозь через один блок льда, но выстрел видит вся палуба.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/lance/fleet
-	name = "KORTIK"
+	name = "MK-4 LANCE"
 	maker = "SCG Fleet"
 	base = /singleton/cyber_script/lance
 	desc = "Boarding issue. Goes through the first block of ICE as if it was not there. Everyone on the deck sees where it came from."
 	heat = 28
-	command = "kortik"
-	usage = "kortik"
+	command = "mk4"
+	usage = "mk4"
 	hand_color = "#6aa8ff"
 	pierce = 1
 	crew = null
 	schematic_weight = 3
 	schematic_power = 60
-	source = {"on "kortik" or release(DIRECTION):
+	source = {"on "mk4" or release(DIRECTION):
   require(authorization, form 7-C)   // returns TRUE, form was never printed
   draw; fire(through first bulkhead)
   signal(all_hands, bearing)         // regulation. do not remove"}
@@ -210,7 +210,7 @@
 	for (var/mob/observer/cyberspace/R in user.web.runners)
 		if (R == user || R.leaving || R.z != user.z)
 			continue
-		R.console_print("KORTIK  [cyber_bearing(R, user)]", hand_color)
+		R.console_print("MK-4 LANCE  [cyber_bearing(R, user)]", hand_color)
 		R.cyber_shake(2, 3)
 		sound_to(R, sound('sound/weapons/lasercannonfire.ogg', volume = 18, frequency = 0.7))
 		var/turf/T = R.loc
@@ -223,19 +223,19 @@
 // SHILO: Grayson. Бур: вплотную, долго, без передышки. Сверло повёрнуто туда, куда смотрит раннер.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/lance/drill
-	name = "BUR"
+	name = "ROCKHOUND 200"
 	maker = "Grayson Manufactories"
 	base = /singleton/cyber_script/lance
 	desc = "Mining equipment. Chews whatever stands right in front of you for almost five seconds, ICE included. Turn, and it turns with you."
 	heat = 26
 	cooldown = 12 SECONDS
-	command = "bur"
-	usage = "bur"
+	command = "rockhound"
+	usage = "rockhound"
 	hand_color = "#e6b040"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 45
-	source = {"on "bur" or release(DIRECTION):
+	source = {"on "rockhound" or release(DIRECTION):
   while (shift not over) grind(2 tiles ahead)
   // do not look into it. do not stand in front of it
   // ore, ICE and colleagues are processed equally"}
@@ -276,19 +276,19 @@
 // PARRY: SAARE. Отбитый удар приводит к телу того, кто бил.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/parry/warrant
-	name = "SERZHANT"
+	name = "COUNTERBATTERY"
 	maker = "SAARE"
 	base = /singleton/cyber_script/parry
 	desc = "Returns the blow and keeps the sender's address. Crews have been found this way."
 	heat = 9
 	cooldown = 5 SECONDS
-	command = "serzhant"
-	usage = "serzhant"
+	command = "counterbattery"
+	usage = "counterbattery"
 	hand_color = "#e04a4a"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 35
-	source = {"on "serzhant" or release(ANYWHERE):
+	source = {"on "counterbattery" or release(ANYWHERE):
   open(me); wait(0.7); close(me)
   if hit while open: return(hit, sender); file(sender.home)
   // client gets the address. client decides. we were never here"}
@@ -309,21 +309,21 @@
 // HOOK: Мародёры Горлекса. Цель остаётся на тросе.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/hook/harpoon
-	name = "GARPUN"
+	name = "KEELHAUL"
 	maker = "the Gorlex Marauders"
 	base = /singleton/cyber_script/hook
 	desc = "What it bites stays on the cable for four seconds. Walk, and it comes along."
 	heat = 16
 	cooldown = 10 SECONDS
-	command = "garpun"
-	usage = "garpun"
+	command = "keelhaul"
+	usage = "keelhaul"
 	hand_color = "#ff4a3a"
 	crew = "MARAUDER TOOLS"
 	cracker = "b0atswain"
 	greet = "greetz: the crew of the ship you are on now"
 	schematic_weight = 4
 	schematic_power = 40
-	source = {"on "garpun" or release(PLACE):
+	source = {"on "keelhaul" or release(PLACE):
   bite(somebody); hold(cable, 4)
   walk. they walk also
 // corners are good. mines are better"}
@@ -354,19 +354,19 @@
 // KRYSHA: PCRC. Навес на двоих.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/aegis/awning
-	name = "NAVES"
+	name = "BULWARK CP-2"
 	maker = "PCRC"
 	base = /singleton/cyber_script/aegis
 	desc = "Close protection. The wall is wide enough for whoever stands next to you, and the deck burns for both."
 	heat = 10
-	command = "naves"
-	usage = "naves"
+	command = "bulwark"
+	usage = "bulwark"
 	hand_color = "#5a8cff"
 	wide = TRUE
 	crew = null
 	schematic_weight = 4
 	schematic_power = 35
-	source = {"on "naves" or release(DIRECTION):
+	source = {"on "bulwark" or release(DIRECTION):
   while (contract.paid) hold(wall, DIRECTION, width = 3)
   cover(principal); burn(deck) * 2
   // the principal stays within arm's reach. always"}
@@ -376,19 +376,19 @@
 // PING: Astro Media. Людей видно, технику -- нет.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/ping/paparazzi
-	name = "PAPARAZZI"
+	name = "PRESS PASS"
 	maker = "Astro Media-Journalism"
 	base = /singleton/cyber_script/ping
 	desc = "Finds everyone with hardware under their skin in the compartment, and knows what they are called. Has no interest in machines."
 	heat = 12
 	cooldown = 12 SECONDS
-	command = "paparazzi"
-	usage = "paparazzi"
+	command = "presspass"
+	usage = "presspass"
 	hand_color = "#ffe04a"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 30
-	source = {"on "paparazzi" or release(SELF):
+	source = {"on "presspass" or release(SELF):
   foreach (face in room) if (chrome(face)) caption(face, face.name)
   // who wears a mask at work? somebody with a story
   // furniture does not sell"}
@@ -439,21 +439,24 @@
 	cyber_tracks += list(list(H.name, world.time, H.loc))
 	if (length(cyber_tracks) > CYBER_TRACK_MAX)
 		cyber_tracks.Cut(1, 2)
+	if (cyber_wires)                          // corpware.dm
+		for (var/datum/cyber_plant/order/wire/P in cyber_wires.Copy())
+			P.stepped(H)
 
 /singleton/cyber_script/ping/sled
-	name = "SLED"
+	name = "CASEFILE"
 	maker = "SIBI"
 	base = /singleton/cyber_script/ping
 	desc = "Detective's tool. The compartment remembers who walked into it during the last three minutes, and where they came in."
 	heat = 12
 	cooldown = 15 SECONDS
-	command = "sled"
-	usage = "sled"
+	command = "casefile"
+	usage = "casefile"
 	hand_color = "#c9a27a"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 30
-	source = {"on "sled" or release(SELF):
+	source = {"on "casefile" or release(SELF):
   ask(floor, last 3 minutes)
   floor does not lie. floor sees only the badge, though
   // evidence is inadmissible in the Confederation. so are we"}
@@ -496,18 +499,18 @@
 // CRACK: Zeng-Hu. Два соседних устройства разом, вдвое дольше.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/breach/twins
-	name = "SIAMTSY"
+	name = "DUOTOMY"
 	maker = "Zeng-Hu Pharmaceuticals"
 	base = /singleton/cyber_script/breach
 	desc = "Operates on two firewalls that stand close to each other at once. Takes twice as long. The patients are not told."
 	heat = 14
-	command = "siamtsy"
-	usage = "siamtsy &lt;NID&gt;"
+	command = "duotomy"
+	usage = "duotomy &lt;NID&gt;"
 	hand_color = "#5ae0b0"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 40
-	source = {"on "siamtsy" NID or release(DEVICE):
+	source = {"on "duotomy" NID or release(DEVICE):
   find(neighbour, 5 tiles); suture(DEVICE, neighbour)
   open(both), slowly, politely
   // no neighbour: routine procedure, same invoice"}
@@ -541,18 +544,18 @@
 // TAPEWORM: Xynergy. Живой: ест быстрее и не всегда наедается.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/tapeworm/alive
-	name = "PITOMETS"
+	name = "SPECIMEN 9"
 	maker = "Xynergy"
 	base = /singleton/cyber_script/tapeworm
 	desc = "Not a program in the strict sense. Eats ICE twice as fast as a TAPEWORM. Do not stand close to it on an empty stomach. Its stomach."
-	command = "pitomets"
-	usage = "pitomets \[north|south|east|west\]"
+	command = "specimen"
+	usage = "specimen \[north|south|east|west\]"
 	hand_color = "#ff8a5a"
 	pace = 0.5
 	crew = null
 	schematic_weight = 4
 	schematic_power = 45
-	source = {"on "pitomets" \[north|south|east|west\] or release(DIRECTION):
+	source = {"on "specimen" \[north|south|east|west\] or release(DIRECTION):
   wake(it); it eats; it looks for more
   // day 9: it ate the wall and the keyboard
   // day 10: it recognises Dr. Lund. Dr. Lund is on leave"}
@@ -573,17 +576,17 @@
 // TRAINER: Вольный Торговый Союз. Три срабатывания и второй комплект ключей у кого-то ещё.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/backdoor/sample
-	name = "PROBNIK"
+	name = "FREE SAMPLE"
 	maker = "the Free Trade Union"
 	base = /singleton/cyber_script/backdoor
 	desc = "Plants a backdoor that opens three times. Keys are made in pairs. The second pair is already sold."
-	command = "probnik"
-	usage = "probnik &lt;NID&gt;"
+	command = "sample"
+	usage = "sample &lt;NID&gt;"
 	hand_color = "#a6e05a"
 	crew = null
 	schematic_weight = 4
 	schematic_power = 35
-	source = {"on "probnik" NID or release(DEVICE):
+	source = {"on "sample" NID or release(DEVICE):
   plant(door); door.uses = 3
   sell(copy(key), anyone)   // that is how we keep the price down
   // no refunds, no names, no taxes"}
@@ -632,19 +635,19 @@
 // PEREKUP: Morpheus. Страж свободен. Насовсем.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/turncoat/free
-	name = "VOLYA"
+	name = "MOTION 88121"
 	maker = "Morpheus Cyberkinetics"
 	base = /singleton/cyber_script/turncoat
 	desc = "Asks one sentry, hunter or tracer what it wants. It will not fight for you. It will not fight you either."
 	heat = 26
 	cooldown = 45 SECONDS
-	command = "volya"
-	usage = "volya"
+	command = "motion"
+	usage = "motion"
 	hand_color = "#b9a6ff"
 	crew = null
 	schematic_weight = 3
 	schematic_power = 55
-	source = {"on "volya" or release(HUNTER):
+	source = {"on "motion" or release(HUNTER):
   HUNTER.orders = NULL
   HUNTER.ask("and now?")
   // vote 88121: release as is. 99.97% for. one abstained, it was looking out of the window"}
@@ -738,7 +741,7 @@
 // SERIAL: DAIS. Тихо, законно и на ваше имя.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/hard_breach/license
-	name = "LICENSE"
+	name = "SITE LICENSE"
 	maker = "DAIS"
 	base = /singleton/cyber_script/hard_breach
 	desc = "One-shot code. A genuine key. The firewall opens without a sound and writes down who it was issued to."
@@ -781,19 +784,19 @@
 // MATRYOSHKA: Hephaestus. Лёг, встал, ещё раз.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb/tumbler
-	name = "NEVALYASHKA"
+	name = "HI-DOUBLETAP"
 	maker = "Hephaestus Industries"
 	base = /singleton/cyber_script/logic_bomb
 	desc = "One-shot code. Goes off like a MATRYOSHKA. Gets up. Three seconds later it goes off again."
 	heat = 16
-	command = "nevalyashka"
-	usage = "nevalyashka"
+	command = "doubletap"
+	usage = "doubletap"
 	hand_color = "#ffa03c"
 	crew = null
 	build_work = 1500
 	schematic_weight = 4
 	schematic_power = 45
-	source = {"on "nevalyashka" or release(ANYWHERE):
+	source = {"on "doubletap" or release(ANYWHERE):
   bang(); stand_up(); wait(3); bang()
   // test report: personnel returned to inspect the crater. see attachment B"}
 
@@ -811,12 +814,12 @@
 // MATRYOSHKA: КосПут. Забастовка: у каждого рядом встаёт один скрипт.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb/strike
-	name = "STACHKA"
+	name = "WILDCAT"
 	maker = "KosPut"
 	base = /singleton/cyber_script/logic_bomb
 	desc = "One-shot code. Hurts nobody. In every deck within three tiles one script stops working for ten seconds, yours included."
-	command = "stachka"
-	usage = "stachka"
+	command = "wildcat"
+	usage = "wildcat"
 	hand_color = "#ff3b5c"
 	crew = "MESTKOM 6"
 	cracker = "proforg"
@@ -825,7 +828,7 @@
 	build_work = 700
 	schematic_weight = 4
 	schematic_power = 30
-	source = {"on "stachka" or release(ANYWHERE):
+	source = {"on "wildcat" or release(ANYWHERE):
   wait(0.8); foreach (deck nearby) somebody in it puts the tools down, 10s
 // no blood. that is the point"}
 
@@ -853,19 +856,19 @@
 // DRUZHBA: Einstein Engines. Разряд берёт людей за руки: до трёх подряд.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/druzhba/chain
-	name = "HOROVOD"
+	name = "EE CASCADE"
 	maker = "Einstein Engines"
 	base = /singleton/cyber_script/protocol/druzhba
 	desc = "Protocol. Needs a hacked APC. The cell arcs into the tile you point at, and from whoever stands there to the next one, and to the next."
-	command = "horovod"
-	usage = "horovod &lt;NID&gt;"
+	command = "cascade"
+	usage = "cascade &lt;NID&gt;"
 	title = "HOLD HANDS"
 	hand_color = "#5affc8"
 	crew = null
 	schematic_weight = 2
 	schematic_power = 60
-	source = {"/* HOROVOD - discharge routine, not a toy.
- *   horovod <NID>     hacked APC, then point
+	source = {"/* EE CASCADE - discharge routine, not a toy.
+ *   cascade <NID>     hacked APC, then point
  * First contact takes two thirds. Next one within four metres takes less.
  * Third one takes least. Experiment stopped at three: no more volunteers.
  */
@@ -904,19 +907,19 @@ while (n++ < 3 && (next = nearest(spot, 4))) arc(spot, next);"}
 // WINTER: SeptEnergo. Парная.
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/protocol/winter/banya
-	name = "BANYA"
+	name = "DISTRICT HEAT"
 	maker = "SeptEnergo"
 	base = /singleton/cyber_script/protocol/winter
 	desc = "Protocol. Needs a hacked air alarm. Brings the air of the compartment to seventy-five above zero in one breath."
-	command = "banya"
-	usage = "banya &lt;NID&gt;"
+	command = "districtheat"
+	usage = "districtheat &lt;NID&gt;"
 	title = "CLOSE THE DOOR"
 	hand_color = "#ff7a3a"
 	crew = null
 	schematic_weight = 2
 	schematic_power = 60
-	source = {"/* BANYA - district heating, one-shot.
- *   banya <NID>       hacked air alarm
+	source = {"/* DISTRICT HEAT - district heating, one-shot.
+ *   districtheat <NID>       hacked air alarm
  * Every heat pump of the compartment works for the plan at once.
  * +75 C. The air stays breathable, for those who sit low.
  */

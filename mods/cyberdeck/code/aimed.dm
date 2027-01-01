@@ -71,6 +71,8 @@
 		T.Beam(goal, "b_beam", time = 8)
 	goal.visible_message(SPAN_DANGER("An arc leaps out of \the [P]!"))
 	var/power = round(25 + 45 * share)
+	if (!(locate(/mob/living) in goal))
+		cyber_mist_shock(goal, power)        // corpware.dm: мимо людей, но в токопроводящий туман
 	for (var/mob/living/M in goal)
 		zap(M, power, T)
 	for (var/obj/machinery/M in goal)
