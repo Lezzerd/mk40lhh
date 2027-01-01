@@ -2,7 +2,8 @@
 // БОТНЕТ РУКАМИ: бот на машину без выхода в Сеть. Взлом не нужен, кто стоит у клавиатуры, тот уже внутри.
 //  * датаджек: кабель в компьютер, botctl, Install. Долго, зато сразу;
 //  * флешка: botctl пишет на неё установщик .RUN, флешкой щёлкают по любой консоли, ноутбуку или КПК. Быстро,
-//    дека и имплант не нужны: отнести может кто угодно. Один файл -- одна машина. Жар дека платит при записи.
+//    дека и имплант не нужны: отнести может кто угодно. То же самое делает файловый менеджер, если флешка вставлена.
+//    Один файл -- одна машина. Жар дека платит при записи.
 // Бот такой же, как поставленный из Сети (schematics.dm). След: журнал консоли, отпечатки, сам файл на флешке.
 // ---------------------------------------------------------------------------
 #define CYBER_BOT_JACK_TIME    (15 SECONDS)
@@ -150,6 +151,53 @@
 	to_chat(user, SPAN_NOTICE("\The [O] blinks once and goes on as before."))
 	cyber_log("installed a bot on \the [O] from a flash drive.", user, get_turf(O))
 	return TRUE
+
+/// Установщик забирают файловым менеджером с вставленной флешки: копии у него нет, он сразу ставится на эту машину.
+/obj/item/stock_parts/computer/hard_drive/portable/proc/pull_seeder(datum/computer_file/data/cyber_seeder/F, obj/O, mob/user, datum/computer_file/program/filemanager/PRG)
+	set waitfor = FALSE
+	if (pulling_seeder)
+		return
+	var/obj/item/organ/internal/augment/active/cyberdeck/deck = F.get_deck()
+	var/denial = deck ? deck.bot_denial(O) : "Nobody answers at the other end."
+	if (!denial && read_only)
+		denial = "The crystal is write-protected."
+	if (denial)
+		PRG.error = denial
+		SStgui.update_uis(PRG.NM)
+		return
+	playsound(O, 'sound/machines/twobeep.ogg', 25, TRUE)
+	pulling_seeder = TRUE
+	// раннер и ИИ работают с машиной издалека: им стоять рядом не нужно
+	var/done = !isliving(user) || !user.Adjacent(O) || do_after(user, CYBER_BOT_FLASH_TIME, O)
+	pulling_seeder = FALSE
+	if (!done || QDELETED(src) || QDELETED(O) || QDELETED(F) || !(F in stored_files) || !(src in O.GetAllContents()))
+		return
+	deck = F.get_deck()
+	if (!deck || deck.bot_denial(O) || !remove_file(F))
+		return
+	qdel(F)
+	deck.plant_bot(O)
+	if (isliving(user) && user.Adjacent(O))
+		O.add_fingerprint(user)
+	playsound(O, 'sound/machines/ping.ogg', 25, TRUE)
+	to_chat(user, SPAN_NOTICE("\The [O] blinks once and goes on as before."))
+	cyber_log("installed a bot on \the [O] through its file manager.", user, get_turf(O))
+	if (!QDELETED(PRG))
+		SStgui.update_uis(PRG.NM)
+
+/obj/item/stock_parts/computer/hard_drive/portable
+	var/pulling_seeder = FALSE
+
+/datum/nano_module/program/computer_filemanager/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if (action == "PRG_copyfromusb" && ui && !ui.closing && ui.user == usr && ui.status == STATUS_INTERACTIVE && istext(params["name"]))
+		var/datum/computer_file/program/filemanager/PRG = program
+		var/obj/item/stock_parts/computer/hard_drive/portable/drive = get_portable_drive()
+		var/datum/computer_file/data/cyber_seeder/F = drive?.find_file_by_name(params["name"])
+		var/obj/O = PRG?.computer?.get_physical_host()
+		if (O && istype(F) && F.controller)
+			drive.pull_seeder(F, O, ui.user, PRG)
+			return TRUE
+	return ..()
 
 #undef CYBER_BOT_JACK_TIME
 #undef CYBER_BOT_FLASH_TIME

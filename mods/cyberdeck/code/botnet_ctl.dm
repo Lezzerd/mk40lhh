@@ -42,7 +42,7 @@
 	data["nodes"] = nodes
 	var/obj/host = get_host()
 	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H.cyber_data_disk(host)
-	data["disk"] = drive ? drive.name : null
+	data["disk"] = drive ? "[drive.name], [drive.used_capacity] / [drive.max_capacity] GQ" : null
 	data["here"] = host ? host.name : null
 	data["can_seed"] = host && !deck.seeding && !deck.bot_denial(host)
 	data["seeding"] = deck.seeding
