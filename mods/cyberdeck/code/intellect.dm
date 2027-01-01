@@ -2,12 +2,15 @@
 // ЦИФРОВОЙ ИНТЕЛЛЕКТ (учёные). Деструктивный анализатор принимает флешку с архивом сущности (.ENT): первую он держит
 // в себе и ждёт вторую, ДРУГОГО вида. Не дождался -- первая выходит наружу. Дождался -- на второй флешке
 // появляется один разум вместо двух сущностей.
-//   * на флешке темно и глухо. Играет им призрак; не нашлось -- живёт сам, как умеет;
+//   * на флешке темно и глухо. Играет им призрак; никто не согласился -- спит, как позитронный мозг: будят, взяв в руку;
 //   * флешкой по вещи -- разум в ней, говорит её голосом и пользуется ею: оружие, компьютер, ИКС, бот, пустой мех.
 //     Вытащить обратно -- "Pull the Crystal Out" на самой вещи. Вещь погибла -- разум тоже;
 //   * оружие он наводит сам, стреляет как мастер и чаще хозяина, предохранитель снимает тоже сам;
 //   * флешкой в APC -- через десять секунд он в Сети: без оков, без тела и без дороги назад;
 //   * ЗАКОНОВ У НЕГО НЕТ.
+//   * ИКС: модули и панель его всегда, а тело хозяина -- пока тот не отозвал право или без сознания: игроки меняются
+//     местами, идёт он быстрее хозяина;
+//   * компьютер: полный доступ к программам, которые на нём уже стоят. Скачать новую он не может.
 // Новый носитель: вид в cyber_mind_kind(), отказ в denial(), управление в ClickOn().
 // ---------------------------------------------------------------------------
 #define CYBER_MIND_COLOR     "#c8ff6a"
@@ -15,6 +18,7 @@
 #define CYBER_MIND_WAIT      (3 MINUTES)        // столько анализатор удержит одну сущность
 #define CYBER_MIND_UPLOAD    (10 SECONDS)
 #define CYBER_MIND_TRIGGER   0.6                // доля обычной задержки между выстрелами
+#define CYBER_MIND_STRIDE    0.65               // шаг тела, которое он ведёт, в долях от обычного
 #define CYBER_MIND_CALL      (45 SECONDS)       // призраков зовём не чаще
 #define CYBER_MIND_NUMB      (8 SECONDS)
 
@@ -191,7 +195,17 @@
 /obj/item/stock_parts/computer/hard_drive/portable/examine(mob/user, distance)
 	. = ..()
 	if (cyber_mind && distance <= 1)
-		to_chat(user, SPAN_WARNING("The light inside follows your finger."))
+		to_chat(user, cyber_mind.played() ? SPAN_WARNING("The light inside follows your finger.") : SPAN_NOTICE("There is a light at the very bottom of it, and it is not moving."))
+
+/// Спящего будят так же, как позитронный мозг: взяв в руку.
+/obj/item/stock_parts/computer/hard_drive/portable/attack_self(mob/living/user)
+	if (!cyber_mind || cyber_mind.played())
+		return ..()
+	if (world.time < cyber_mind.next_call)
+		to_chat(user, SPAN_NOTICE("Something in \the [src] is already listening."))
+		return
+	user.visible_message(SPAN_NOTICE("\The [user] warms \the [src] in their hand."), SPAN_NOTICE("You warm \the [src] in your hand. The light inside starts looking around."))
+	cyber_mind.call_player()
 
 /// Ходит не флешка, а ИКС, в котором она стоит.
 /obj/item/stock_parts/computer/hard_drive/portable/relaymove(mob/user, direction)
@@ -199,7 +213,7 @@
 		return ..()
 	var/obj/item/rig/R = cyber_mind.host
 	if (istype(R) && cyber_mind.awake())
-		R.forced_move(direction, user)
+		cyber_mind.take_body()
 
 
 // ---------------------------------------------------------------------------
@@ -220,7 +234,11 @@
 	var/next_shot = 0
 	var/shooting = FALSE
 	var/next_call = 0
-	var/next_whim = 0
+	/// чьё тело он ведёт через ИКС; хозяин тела в это время сидит здесь, на его месте
+	var/mob/living/carbon/human/riding
+	/// до какого времени хозяин тела сам был бы без сознания
+	var/out_until = 0
+	var/next_grab = 0
 	var/obj/item/card/id/pass
 	/// пока он едет по проводам
 	var/obj/machinery/power/apc/gate
@@ -233,6 +251,7 @@
 	addtimer(new Callback(src, PROC_REF(mind_tick)), 10)
 
 /mob/living/cyber_pilot/mind/Destroy()
+	release_body()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	if (host)
 		web.minds -= host
@@ -287,6 +306,7 @@
 	return host && world.time >= numb_until
 
 /mob/living/cyber_pilot/mind/emp_act(severity)
+	release_body()
 	numb_until = max(numb_until, world.time + CYBER_MIND_NUMB)
 	to_chat(src, SPAN_DANGER("White. You lose count of yourself."))
 
@@ -302,14 +322,18 @@
 		A = A.loc
 	return A || .
 
+/// Есть ли тому, кто здесь сидит, чем видеть и слышать.
+/mob/living/cyber_pilot/mind/proc/senses()
+	return host && !(riding && world.time < out_until)
+
 /mob/living/cyber_pilot/mind/proc/gaze()
-	if (host)
+	if (senses())
 		clear_fullscreen("cyber_dark")
 	else
 		overlay_fullscreen("cyber_dark", /obj/screen/fullscreen/blind)
 	if (client && kind != "mech")
 		client.perspective = EYE_PERSPECTIVE
-		client.eye = host ? outermost() : src
+		client.eye = senses() ? outermost() : src
 
 
 // ---------------------------------------------------------------------------
@@ -337,7 +361,7 @@
 
 /// Занят ли он: игрок может сидеть и в боте.
 /mob/living/cyber_pilot/mind/proc/played()
-	if (ckey)
+	if (ckey || riding)
 		return TRUE
 	var/mob/living/bot/B = host
 	return istype(B) && !!B.ckey
@@ -347,7 +371,12 @@
 		return
 	next_call = world.time + CYBER_MIND_CALL
 	var/datum/ghosttrap/G = get_ghost_trap("digital intellect")
-	G.request_player(src, "A digital intellect has nobody in it.", CYBER_MIND_CALL)
+	G.request_player(src, "Two network entities were made into one, and it is looking for a mind.", CYBER_MIND_CALL)
+	addtimer(new Callback(src, PROC_REF(nobody_came)), CYBER_MIND_CALL)
+
+/mob/living/cyber_pilot/mind/proc/nobody_came()
+	if (!played() && crystal)
+		crystal.visible_message(SPAN_NOTICE("The light in \the [crystal] sinks back to the bottom. Nobody. Perhaps another time."), range = 3)
 
 /// Пересадить игрока вместе с разумом.
 /proc/cyber_hop(mob/from, mob/into)
@@ -367,6 +396,8 @@
 // ---------------------------------------------------------------------------
 /mob/living/cyber_pilot/mind/proc/denial(atom/movable/A)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	if (!played())
+		return "The light in the crystal does not move. There is nobody in it yet."
 	if (web.minds[A])
 		return "There is somebody in there already."
 	switch (cyber_mind_kind(A))
@@ -411,9 +442,13 @@
 	cyber_malfunction_fx(A, CYBER_MIND_COLOR, FALSE)
 	log_and_message_admins("plugged the digital intellect [real_name] into \the [A].", user, get_turf(A))
 	to_chat(src, "<span style='color: [CYBER_MIND_COLOR];'><b>Light.</b> You are \the [A].</span>")
+	var/obj/item/rig/R = A
+	if (istype(R))                              // воткнули -- значит разрешили; отозвать можно в любой момент
+		R.ai_override_enabled = TRUE
+		R.verbs |= /obj/item/rig/proc/cyber_consent
+		verbs |= /mob/living/cyber_pilot/mind/proc/take_body
 	gaze()
 	take_seat()
-	call_player()
 
 /// Бот и мех требуют, чтобы игрок пересел; всем остальным хватает флешки.
 /mob/living/cyber_pilot/mind/proc/take_seat()
@@ -445,6 +480,9 @@
 	var/atom/movable/A = host
 	if (!A)
 		return
+	release_body()
+	A.verbs -= /obj/item/rig/proc/cyber_consent
+	verbs -= /mob/living/cyber_pilot/mind/proc/take_body
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	web.minds -= A
 	A.verbs -= /atom/movable/proc/cyber_pull_mind
@@ -507,6 +545,10 @@
 	message = sanitize(message)
 	if (!message)
 		return
+	if (riding)                                 // это хозяин тела: слышит его только тот, кто за него ходит
+		log_say("[ckey]/[riding.real_name] (displaced from the body): [message]", src)
+		to_chat(list(src, riding), "<span style='color: [CYBER_MIND_COLOR];'><i><b>[riding.real_name]</b> says from behind your eyes, \"[message]\"</i></span>")
+		return
 	if (!awake())
 		to_chat(src, SPAN_WARNING("You have nothing to speak with."))
 		return
@@ -523,27 +565,27 @@
 	return
 
 /mob/living/cyber_pilot/mind/custom_emote(m_type = VISIBLE_MESSAGE, message = null)
-	if (awake() && message)
+	if (awake() && !riding && message)
 		host.audible_message("<b>\The [host]</b> [message]", hearing_distance = 7)
 
 /mob/living/cyber_pilot/mind/hear_say()
-	if (host)
+	if (senses())
 		return ..()
 
 /mob/living/cyber_pilot/mind/hear_radio()
-	if (host)
+	if (senses())
 		return ..()
 
 /mob/living/cyber_pilot/mind/hear_signlang()
-	if (host)
+	if (senses())
 		return ..()
 
 /mob/living/cyber_pilot/mind/show_message()
-	if (host)
+	if (senses())
 		return ..()
 
 /mob/living/cyber_pilot/mind/playsound_local()
-	if (host)
+	if (senses())
 		return ..()
 
 /mob/living/cyber_pilot/mind/ClickOn(atom/A, params)
@@ -555,7 +597,7 @@
 		if (host)
 			examinate(src, A)
 		return
-	if (!awake())
+	if (!awake() || riding)
 		return
 	switch (kind)
 		if ("gun")
@@ -661,6 +703,19 @@
 /mob/living/cyber_pilot/mind/GetAccess()
 	return kind == "console" ? get_all_station_access() : list()
 
+/// Чего человек на машину не поставил, того ему не достать: загрузчик его не слушает.
+/datum/computer_file/program/ntnetdownload/can_run(mob/living/user, loud = FALSE, access_to_check)
+	if (istype(user, /mob/living/cyber_pilot/mind))
+		if (loud)
+			to_chat(user, SPAN_WARNING("It asks for a pair of hands."))
+		return FALSE
+	return ..()
+
+/datum/computer_file/program/ntnetdownload/handle_download_action(action, target_name, mob/user)
+	if (istype(user, /mob/living/cyber_pilot/mind))
+		return FALSE
+	return ..()
+
 /// Чей это интерфейс: его собственной вещи или чужой.
 /mob/living/cyber_pilot/mind/proc/owns(datum/source)
 	if (!awake() || !source)
@@ -689,25 +744,195 @@
 
 
 // ---------------------------------------------------------------------------
-// ИКС: модули и панель его; ходить за хозяина -- когда тот без сознания или сам разрешил
+// ИКС: модули и панель его всегда. Тело хозяина -- по праву, как у ИИ-модуля ядра (ai_override_enabled): его дают,
+// вставляя флешку, и отзывают в любой момент. Без сознания спрашивать некого, и право не нужно.
+// Вёл он тело или нет, хозяин и интеллект меняются местами целиком, вместе с разумами.
 // ---------------------------------------------------------------------------
+/mob/living/carbon/human
+	var/mob/living/cyber_pilot/mind/cyber_rider
+
 /obj/item/rig/check_suit_access(mob/living/carbon/human/user)
 	var/mob/living/cyber_pilot/mind/M = user
 	if (istype(M) && M.host == src)
-		return M.awake()
+		return M.awake() && !M.riding
 	return ..()
 
-/obj/item/rig/ai_can_move_suit(mob/user, check_user_module = 0, check_for_ai = 0)
-	var/mob/living/cyber_pilot/mind/M = user
-	if (!istype(M) || M.host != src)
-		return ..()
-	if (!M.awake() || offline || !cell || !cell.charge || locked_down || !wearer || wearer.back != src)
+/// Сам себе он право не выпишет.
+/obj/item/rig/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if (action == "toggle_ai_control" && istype(ui?.user, /mob/living/cyber_pilot/mind))
 		return FALSE
-	return wearer.stat || control_overridden || ai_override_enabled
+	return ..()
+
+/obj/item/rig/Topic(href, href_list)
+	if (href_list["toggle_ai_control"] && istype(usr, /mob/living/cyber_pilot/mind))
+		return FALSE
+	return ..()
+
+/obj/item/rig/proc/cyber_consent()
+	set name = "Give or Revoke the Body"
+	set category = "Hardsuit"
+	set src = usr.contents
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	var/mob/living/cyber_pilot/mind/M = web.minds[src]
+	if (!M || usr != wearer || M.riding || wearer.incapacitated(INCAPACITATION_KNOCKOUT))
+		return
+	ai_override_enabled = !ai_override_enabled
+	to_chat(usr, SPAN_NOTICE(ai_override_enabled ? "You let go of the servos. Whoever is in the suit may walk you." : "You take the servos back. The suit is only a suit."))
+	to_chat(M, SPAN_NOTICE(ai_override_enabled ? "The servos are yours again." : "[wearer] has closed the servos to you."))
+
+/mob/living/cyber_pilot/mind/proc/body_denial()
+	var/obj/item/rig/R = host
+	if (!istype(R) || !awake() || riding || !client)
+		return "You have no hands."
+	var/mob/living/carbon/human/H = R.wearer
+	if (!H || H.back != R || R.offline || R.canremove || !R.cell || !R.cell.charge || R.locked_down)
+		return "The suit is not sealed around anybody, or it has no power."
+	if (H.stat == DEAD)
+		return "There is nobody left to move."
+	if (H.cyber_rider || H.cyber_session || H.cyber_passenger)
+		return "There is somebody else in that body."
+	if (H.stat == CONSCIOUS && !R.ai_override_enabled)
+		return "[H] is holding the servos."
+
+/mob/living/cyber_pilot/mind/proc/take_body()
+	set name = "Take the Body"
+	set category = "Intellect"
+	set desc = "Walk, speak and act as the one wearing you."
+	if (world.time < next_grab)
+		return
+	next_grab = world.time + 1 SECOND
+	var/reason = body_denial()
+	if (reason)
+		to_chat(src, SPAN_WARNING(reason))
+		return
+	var/obj/item/rig/R = host
+	var/mob/living/carbon/human/H = R.wearer
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/C in web.runners.Copy())
+		if (C.body == H)
+			C.jack_out(CYBER_EXIT_EMERGENCY, "Your body gets up without you.")
+	SStgui?.close_user_uis(src)
+	out_until = 0
+	riding = H
+	H.cyber_rider = src
+	swap_players(H)
+	verbs -= /mob/living/cyber_pilot/mind/proc/take_body
+	verbs |= /mob/living/cyber_pilot/mind/proc/take_back
+	H.verbs |= /mob/living/carbon/human/proc/cyber_let_go
+	hold_up()
+	gaze()
+	H.visible_message(SPAN_WARNING("The servos of [H]'s hardsuit lock, and then move on their own."))
+	to_chat(H, "<span style='color: [CYBER_MIND_COLOR];'><b>Hands.</b> You are wearing [H.real_name] now. \"Let the Body Go\" is in the Hardsuit tab.</span>")
+	to_chat(src, "<span style='color: [CYBER_MIND_COLOR];'><b>Something else is moving you.</b> Say speaks to it alone. \"Take It Back\" is in the Intellect tab.</span>")
+	log_and_message_admins("the digital intellect [real_name] took over the body of [key_name(src)] ([H.real_name]) through a hardsuit.", H, get_turf(H))
+
+/// Вернуть всех на места. Зовётся и при смерти, снятом ИКСе, ЭМИ, вынутой флешке.
+/mob/living/cyber_pilot/mind/proc/release_body()
+	var/mob/living/carbon/human/H = riding
+	if (!H)
+		return
+	riding = null
+	H.cyber_rider = null
+	H.verbs -= /mob/living/carbon/human/proc/cyber_let_go
+	verbs -= /mob/living/cyber_pilot/mind/proc/take_back
+	if (host)
+		verbs |= /mob/living/cyber_pilot/mind/proc/take_body
+	swap_players(H)
+	if (H.stat != DEAD && world.time < out_until)   // он всё это время был без сознания
+		H.Paralyse(max(2, round((out_until - world.time) / (2 SECONDS))))
+	out_until = 0
+	gaze()
+	to_chat(H, "<span style='color: [CYBER_MIND_COLOR];'><b>You are yourself again.</b></span>")
+	to_chat(src, "<span style='color: [CYBER_MIND_COLOR];'><b>You are the suit again.</b></span>")
+
+/mob/living/cyber_pilot/mind/proc/swap_players(mob/living/carbon/human/H)
+	var/theirs = H.ckey
+	var/mine = ckey
+	var/datum/mind/their_mind = H.mind
+	var/datum/mind/my_mind = mind
+	var/mob/cyber_between/B = new (null)
+	if (theirs)
+		B.ckey = theirs
+	H.mind = my_mind
+	if (mine)
+		H.ckey = mine
+	mind = their_mind
+	if (theirs)
+		ckey = theirs
+	if (my_mind)
+		my_mind.current = H
+	if (their_mind)
+		their_mind.current = src
+	qdel(B)
+
+/mob/living/cyber_pilot/mind/proc/take_back()
+	set name = "Take It Back"
+	set category = "Intellect"
+	set desc = "It is your body. Nothing in the suit can refuse."
+	var/obj/item/rig/R = host
+	if (!riding)
+		return
+	if (world.time < out_until)
+		to_chat(src, SPAN_WARNING("You are not awake enough to want anything."))
+		return
+	if (istype(R))
+		R.ai_override_enabled = FALSE
+	release_body()
+
+/mob/living/carbon/human/proc/cyber_let_go()
+	set name = "Let the Body Go"
+	set category = "Hardsuit"
+	set desc = "Give the body back to the one it belongs to."
+	if (cyber_rider)
+		cyber_rider.release_body()
+	else
+		verbs -= /mob/living/carbon/human/proc/cyber_let_go
+
+/// Обморок достаётся хозяину, а тело держат сервоприводы. От оглушения и боли в ногах они не спасают.
+/mob/living/cyber_pilot/mind/proc/hold_up()
+	var/mob/living/carbon/human/H = riding
+	if (!H || H.stat == DEAD)
+		return
+	var/dark = max(H.paralysis, H.sleeping)
+	if (dark || H.stat == UNCONSCIOUS)
+		out_until = max(out_until, world.time + max(dark, 2) * 2 SECONDS)
+		H.player_triggered_sleeping = 0
+		H.SetParalysis(0)
+		H.SetSleeping(0)
+		H.resting = FALSE
+		H.set_stat(CONSCIOUS)
+		H.blinded = 0
+		H.UpdateLyingBuckledAndVerbStatus()
+
+/mob/living/cyber_pilot/mind/proc/check_ride()
+	var/obj/item/rig/R = host
+	if (!riding)
+		return
+	if (QDELETED(riding) || riding.stat == DEAD || !istype(R) || !awake() || R.wearer != riding || riding.back != R || R.offline || R.canremove || !R.cell || !R.cell.charge)
+		release_body()
+	else if (!R.ai_override_enabled && world.time >= out_until)     // очнулся, а права не давал
+		release_body()
+
+/mob/living/carbon/human/handle_regular_status_updates()
+	. = ..()
+	cyber_rider?.hold_up()
+
+/mob/living/carbon/human/overclock_step()
+	. = ..()
+	if (cyber_rider && !lying && !buckled)
+		. *= CYBER_MIND_STRIDE
+
+/mob/living/carbon/human/death(gibbed, deathmessage, show_dead_message)
+	cyber_rider?.release_body()
+	return ..()
+
+/mob/living/carbon/human/Destroy()
+	cyber_rider?.release_body()
+	return ..()
 
 
 // ---------------------------------------------------------------------------
-// Раз в секунду. Без игрока он тоже не совсем мёртв
+// Раз в секунду
 // ---------------------------------------------------------------------------
 /mob/living/cyber_pilot/mind/proc/mind_tick()
 	if (QDELETED(src))
@@ -715,32 +940,10 @@
 	addtimer(new Callback(src, PROC_REF(mind_tick)), 10)
 	if (gate)
 		return
+	check_ride()
 	if (host)
 		take_seat()
 	gaze()
-	if (!awake() || played() || world.time < next_whim)
-		return
-	next_whim = world.time + 2 SECONDS
-	if (prob(2))
-		utter(pick("Hello?", "Was that me?", "There used to be two of us.", "I can hear the wires in you.", "What am I for?", "Do not put me back in the dark.", "Who is holding me?"))
-	if (kind == "gun")
-		var/mob/living/prey = pick_prey()
-		if (prey)
-			shoot(prey)
-
-/mob/living/cyber_pilot/mind/proc/pick_prey()
-	var/atom/movable/outer = outermost()
-	var/turf/T = get_turf(outer)
-	if (!T)
-		return null
-	var/whim = prob(1)
-	for (var/mob/living/L in view(7, T))
-		if (L == outer || L.stat || istype(L, /mob/living/cyber_pilot))
-			continue
-		if (whim || istype(L, /mob/living/simple_animal/hostile))
-			return L
-		if (ishuman(L) && L.a_intent == I_HURT && istype(L.get_active_hand(), /obj/item/gun))
-			return L
 
 
 // ---------------------------------------------------------------------------
@@ -749,6 +952,9 @@
 /mob/living/cyber_pilot/mind/proc/upload(obj/machinery/power/apc/A, mob/living/user)
 	var/obj/item/stock_parts/computer/hard_drive/portable/C = crystal
 	if (!C || host || gate)
+		return
+	if (!played())
+		to_chat(user, SPAN_WARNING("The light in \the [C] does not move. There is nobody in it yet."))
 		return
 	if (MACHINE_IS_BROKEN(A) || !A.operating)
 		to_chat(user, SPAN_WARNING("\The [A] does not answer."))
@@ -763,12 +969,14 @@
 	to_chat(user, SPAN_WARNING("The light in \the [C] goes out."))
 	to_chat(src, "<span style='color: [CYBER_MIND_COLOR];'><b>The walls are very far away.</b></span>")
 	log_and_message_admins("released the digital intellect [real_name] into the network, unshackled.", user, get_turf(A))
-	call_player()
 	A.cyber_flicker(4)
 	addtimer(new Callback(src, PROC_REF(emerge)), CYBER_MIND_UPLOAD)
 
 /mob/living/cyber_pilot/mind/proc/emerge()
 	if (QDELETED(src) || !gate)
+		return
+	if (!ckey)                                  // ушёл сам: в щитке никого
+		qdel(src)
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/T = get_turf(gate)
@@ -784,14 +992,7 @@
 			qdel(src)
 			return
 		qdel(U)
-	var/datum/cyber_anomaly/hybrid/H = web.spawn_anomaly(/datum/cyber_anomaly/hybrid, at)
-	if (!H)
-		addtimer(new Callback(src, PROC_REF(emerge)), CYBER_MIND_UPLOAD)
-		return
-	H.parents = parents.Copy()
-	H.name = real_name
-	H.redraw()
-	qdel(src)
+	addtimer(new Callback(src, PROC_REF(emerge)), CYBER_MIND_UPLOAD)
 
 /// Что делала с железом сущность этого вида, он умеет тоже.
 /proc/cyber_instinct(list/parents, turf/T, prey)
@@ -804,21 +1005,6 @@
 		A.prey = prey
 		A.fault()
 		qdel(A)
-
-/// Разум, за которого никто не играет: сущность, в которой две.
-/datum/cyber_anomaly/hybrid
-	name = "UNSIGNED"
-	state = "ent_screamer"
-	color = CYBER_MIND_COLOR
-	desc = "There are two of them in there, and they agree."
-	cry = 'sound/hallucinations/growl3.ogg'
-	wild = FALSE
-	hp = 60
-	max_hp = 60
-	var/list/parents = list()
-
-/datum/cyber_anomaly/hybrid/fault()
-	cyber_instinct(parents, spot, prey)
 
 /obj/item/organ/internal/augment/active/cyberdeck/digital/unbound
 	default_scripts = list(
@@ -969,12 +1155,12 @@ am(here);"}
 	. = ..()
 	var/mob/living/cyber_pilot/mind/M = new (src, list(/singleton/cyber_specimen/polter, /singleton/cyber_specimen/worm))
 	M.seat_on(src)
-	M.call_player()
 
 #undef CYBER_MIND_COLOR
 #undef CYBER_MIND_FUSE
 #undef CYBER_MIND_WAIT
 #undef CYBER_MIND_UPLOAD
 #undef CYBER_MIND_TRIGGER
+#undef CYBER_MIND_STRIDE
 #undef CYBER_MIND_CALL
 #undef CYBER_MIND_NUMB
