@@ -230,8 +230,7 @@
 /mob/observer/cyberspace/proc/after_cast(singleton/cyber_script/S, turf/T, charged)
 	if (leaving || !deck || !T)
 		return
-	// у него заряд уже имеет свой смысл
-	if (charged && !istype(S, /singleton/cyber_script/tech/vulcan))
+	if (charged)
 		deck.add_heat(CYBER_CHARGE_HEAT)
 		var/singleton/cyber_quirk/Q = web.charge_quirk(S)
 		quirk_fx(T)

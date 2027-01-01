@@ -101,3 +101,4 @@
 #include "code\cargo.dm"
 #include "code\lastcall.dm"
 #include "code\intellect.dm"
+#include "code\vulcan.dm"

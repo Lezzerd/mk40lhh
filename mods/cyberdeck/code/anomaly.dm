@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // СЕТЕВЫЕ СУЩНОСТИ. Общие для всех раннеров и живут сами по себе, даже когда в Сети
-// никого: появляются на случайной палубе корабля, бродят сквозь стены и ломают технику
+// никого: заводятся в технических туннелях, бродят сквозь стены и ломают технику
 // вокруг себя -- временно, всё восстанавливается. Экипаж узнаёт о них по сбоям и по радио.
 //
 // Охотятся на устройства своего вида и на людей со слабым льдом, размножаются: infestation.dm.
@@ -14,10 +14,10 @@
 // отсека), QUARANTINE, VULCAN сисопа, оружие раннера (duel.dm) и LOGIC BOMB. Прикоснуться к
 // сущности в Сети -- ожог деки, а подойдёшь близко -- бросится сама (combat.dm). Убивший сущность раннер остужает деку.
 // ---------------------------------------------------------------------------
-#define CYBER_ANOM_FIRST_MIN  (12 MINUTES)   // от начала раунда
-#define CYBER_ANOM_FIRST_MAX  (20 MINUTES)
-#define CYBER_ANOM_GAP_MIN    (10 MINUTES)
-#define CYBER_ANOM_GAP_MAX    (18 MINUTES)
+#define CYBER_ANOM_FIRST_MIN  (25 MINUTES)   // от начала раунда
+#define CYBER_ANOM_FIRST_MAX  (40 MINUTES)
+#define CYBER_ANOM_GAP_MIN    (25 MINUTES)
+#define CYBER_ANOM_GAP_MAX    (40 MINUTES)
 #define CYBER_ANOM_LIFE       (6 MINUTES)
 #define CYBER_ANOM_MAX        2
 #define CYBER_ANOM_TICK       (2 SECONDS)
@@ -374,6 +374,10 @@
 	var/area/A = T.loc
 	return A && !istype(A, /area/space) && A.apc
 
+/// Сами сущности заводятся только в технических туннелях: там, где давно никто не чистил.
+/singleton/cyber_web/proc/anomaly_den_ok(turf/T)
+	return istype(T, /turf/simulated/floor) && istype(T.loc, /area/maintenance) && anomaly_turf_ok(T) && !guards[T]
+
 /// Виды, которые заводятся сами.
 /proc/cyber_wild_anomalies()
 	. = list()
@@ -386,13 +390,13 @@
 /datum/cyber_anomaly/proc/settled()
 	return
 
-/// Выпустить сущность. Без места -- случайный пол станции, без типа -- случайный вид. quiet -- без
+/// Выпустить сущность. Без места -- случайный техтуннель, без типа -- случайный вид. quiet -- без
 /// объявлений: в ионную бурю их слишком много (signal.dm).
 /singleton/cyber_web/proc/spawn_anomaly(path, turf/at, quiet = FALSE)
 	if (!at)
-		for (var/i = 1 to 200)
+		for (var/i = 1 to 4000)                  // туннели узкие, почти все попытки мимо
 			var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), pick(GLOB.using_map.station_levels))
-			if (istype(T, /turf/simulated/floor) && anomaly_turf_ok(T) && !guards[T])
+			if (anomaly_den_ok(T))
 				at = T
 				break
 	if (!at || !anomaly_turf_ok(at))

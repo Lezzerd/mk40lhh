@@ -10,7 +10,7 @@
 //    ЧЕРВЬ       -- бросок по прямой, черта на полу видна заранее; промахнулся в лёд -- оглушён.
 //  Сильный удар (CYBER_FIGHT_BREAK) в замах сбивает его. Убитая вздувается и рвётся: рядом достаётся всем, и
 //  своим тоже. Из карантина -- не рвётся.
-//  VULCAN -- скорострельная очередь инфотехника. Удержал заряд -- очередь вдвое длиннее.
+//  Пулемёт инфотехника -- vulcan.dm.
 // Нож, щит и прочее оружие раннеров -- duel.dm. Все они берут сущности, гнёзда, охотников и чужих раннеров:
 // shot_targets(), shot_hit(). Новая сущность: strike() и, если надо, strike_reach / keep_away / manoeuvre().
 // ---------------------------------------------------------------------------
@@ -39,9 +39,6 @@
 #define CYBER_SCREAM_TIRED   26
 #define CYBER_BOLT_COUNT     4
 #define CYBER_BOLT_RELOAD    32
-#define CYBER_GUN_RANGE      9
-#define CYBER_GUN_ROUNDS     12
-#define CYBER_GUN_COLOR      "#8affdc"
 
 // ---------------------------------------------------------------------------
 // Крепче прежнего
@@ -1005,157 +1002,6 @@
 		addtimer(new Callback(R, PROC_REF(drop_fx_image), I), 4)
 
 
-// ---------------------------------------------------------------------------
-// VULCAN
-// ---------------------------------------------------------------------------
-/singleton/cyber_script/tech/vulcan
-	name = "VULCAN"
-	desc = "Sysop only. Six rotating threads empty themselves into one target: a dozen rounds a burst, nine tiles of reach. Hold it until it shakes and the burst runs twice as long."
-	heat = 14
-	cooldown = 4 SECONDS
-	command = "vulcan"
-	usage = "vulcan \[long\]"
-	hand = "hand_vulcan"
-	aim = "any"
-
-/singleton/cyber_script/tech/vulcan/console(mob/observer/cyberspace/user, list/args_list)
-	user.run_script(src, null, (length(args_list) && lowertext(args_list[1]) == "long") ? "long" : null)
-
-/singleton/cyber_script/tech/vulcan/cast(mob/observer/cyberspace/user, turf/T, charged)
-	return user.run_script(src, null, charged ? "long" : null)
-
-/singleton/cyber_script/tech/vulcan/can_use(mob/observer/cyberspace/user, atom/target, mode)
-	. = ..()
-	if (.)
-		return
-	if (user.gun_target)
-		return "VULCAN is still firing."
-	if (mode == "long" && !user.deck.can_take(heat * 2))
-		return "The deck is too hot for a long burst."
-	if (!user.shot_target(CYBER_GUN_RANGE))
-		return "VULCAN: no target within [CYBER_GUN_RANGE] tiles."
-
-/singleton/cyber_script/tech/vulcan/fx_spots(mob/observer/cyberspace/user, atom/target, mode)
-	return null                              // очередь рисует себя сама
-
-/singleton/cyber_script/tech/vulcan/use(mob/observer/cyberspace/user, atom/target, mode)
-	if (mode == "long")
-		user.deck.add_heat(heat)
-	user.open_fire(user.shot_target(CYBER_GUN_RANGE), CYBER_GUN_ROUNDS * (mode == "long" ? 2 : 1))
-
-/mob/observer/cyberspace
-	/// по кому идёт очередь
-	var/datum/gun_target
-	var/gun_rounds = 0
-	var/gun_hits = 0
-	var/image/gun_ring
-
-/mob/observer/cyberspace/proc/open_fire(datum/D, rounds)
-	if (!D)
-		return
-	gun_target = D
-	gun_rounds = rounds
-	gun_hits = 0
-	// блок стволов: кольцо засечек раскручивается вокруг аватара, пока идёт очередь
-	gun_ring = image(CYBER_HALO_ICON, src, "halo_in")
-	gun_ring.plane = CYBER_PLANE_WEB
-	gun_ring.layer = CYBER_LAYER_AVATAR + 0.3
-	gun_ring.color = CYBER_GUN_COLOR
-	gun_ring.pixel_x = -32
-	gun_ring.pixel_y = -32
-	gun_ring.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	gun_ring.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
-	gun_ring.transform = matrix(1.1, 0, 0, 0, 1.1, 0)
-	gun_ring.alpha = 0
-	var/life = rounds + 8
-	for (var/mob/observer/cyberspace/R in onlookers(loc) | src)
-		if (R.client)
-			R.client.images += gun_ring
-			addtimer(new Callback(R, PROC_REF(drop_fx_image), gun_ring), life)
-	var/matrix/M = matrix(0.55, 0, 0, 0, 0.55, 0)
-	animate(gun_ring, alpha = 230, transform = turn(M, 60), time = 2)
-	for (var/i = 1 to round(rounds / 2))
-		animate(transform = turn(M, 60 + i * 110), time = 2)
-	animate(alpha = 0, transform = matrix(1.3, 0, 0, 0, 1.3, 0), time = 4)
-	sound_to(src, cyber_tone('sound/weapons/revolver_spin.ogg', volume = 30, frequency = 1.4))
-	addtimer(new Callback(src, PROC_REF(fire_round)), 2)
-
-/mob/observer/cyberspace/proc/fire_round()
-	var/datum/D = gun_target
-	var/turf/T = shot_turf(D)
-	if (!client || leaving || web_suspended || !T || T.z != z || get_dist(src, T) > CYBER_GUN_RANGE + 2 || gun_rounds <= 0)
-		cease_fire()
-		return
-	gun_rounds--
-	var/far = max(0, get_dist(src, T) - 4)
-	var/hit = prob(88 - far * 6)
-	var/turf/goal = hit ? T : (get_step(T, pick(GLOB.alldirs)) || T)
-	shot_fx(loc, goal, prob(25) ? "#ffffff" : CYBER_GUN_COLOR, 2, (gun_rounds % 2) ? 7 : -7)
-	spark_fx(loc, "#ffffff", 0.6, 5)
-	shell_fx()
-	set_dir(get_dir(src, T) || dir)
-	for (var/mob/observer/cyberspace/R in onlookers(loc) | src)
-		if (gun_rounds % 2 || R == src)
-			sound_to(R, cyber_tone('sound/weapons/laser3.ogg', volume = R == src ? 16 : 9, frequency = rand(150, 190) / 100))
-	// отдача: картинку отбрасывает назад и подбрасывает
-	var/kick = get_dir(T, src)
-	animate(client, pixel_x = ((kick & EAST) ? 2 : 0) - ((kick & WEST) ? 2 : 0) + rand(-1, 1), pixel_y = ((kick & NORTH) ? 2 : 0) - ((kick & SOUTH) ? 2 : 0) + rand(-1, 1), time = 0)
-	animate(pixel_x = 0, pixel_y = 0, time = 1)
-	if (!web.clear_shot(loc, T))
-		hit = FALSE                              // лёд ловит пули
-	if (hit)
-		gun_hits++
-		addtimer(new Callback(src, PROC_REF(round_lands), D, T), 2)
-	addtimer(new Callback(src, PROC_REF(fire_round)), 1)
-
-/mob/observer/cyberspace/proc/round_lands(datum/D, turf/T)
-	if (leaving || QDELETED(src))
-		return
-	spark_fx(T, CYBER_GUN_COLOR, 0.9)
-	if (shot_turf(D))
-		shot_hit(D, 1, TRUE, "VULCAN", loc)
-
-/// Стреляная гильза -- обрывок кода.
-/mob/observer/cyberspace/proc/shell_fx()
-	var/image/P = image(CYBER_ICON, loc, "dust")
-	P.plane = CYBER_PLANE_WEB
-	P.layer = CYBER_LAYER_FX
-	P.color = "#e6bc46"
-	P.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	for (var/mob/observer/cyberspace/R in onlookers(loc))
-		R.client.images += P
-		addtimer(new Callback(R, PROC_REF(drop_fx_image), P), 9)
-	var/side = pick(-1, 1)
-	animate(P, pixel_x = side * rand(8, 14), pixel_y = rand(8, 14), time = 3, easing = QUAD_EASING | EASE_OUT)
-	animate(pixel_x = side * rand(16, 24), pixel_y = -14, alpha = 0, time = 5, easing = QUAD_EASING | EASE_IN)
-
-/mob/observer/cyberspace/proc/cease_fire()
-	var/datum/D = gun_target
-	gun_target = null
-	gun_rounds = 0
-	gun_ring = null
-	if (leaving || QDELETED(src))
-		return
-	sound_to(src, sound('sound/weapons/smg_empty_alarm.ogg', volume = 18))
-	var/turf/T = shot_turf(D)
-	if (!T)
-		return
-	var/datum/cyber_anomaly/A = D
-	var/mob/observer/cyberspace/R = D
-	if (istype(A))
-		A.redraw()
-		A.provoke(src)
-		cyber_ring(T, A.color, 3, 5)
-	else if (istype(R) && gun_hits)
-		R.defense_burn(3, 3, "VULCAN")
-		console_print("VULCAN: [gun_hits] hit\s on [R.runner_tag()].", CYBER_GUN_COLOR)
-
-/singleton/cyber_script/tech/vulcan
-	source = {"#pragma warden
-on "vulcan" or release(ANYTHING THAT BITES):
-  spin(6); fire(12); if held until it shakes: fire(24)
-// it chews on runners too. their decks do not like the heat"}
-
 #undef CYBER_FIGHT_SEE
 #undef CYBER_FIGHT_LOSE
 #undef CYBER_FIGHT_STEP
@@ -1181,6 +1027,3 @@ on "vulcan" or release(ANYTHING THAT BITES):
 #undef CYBER_SCREAM_TIRED
 #undef CYBER_BOLT_COUNT
 #undef CYBER_BOLT_RELOAD
-#undef CYBER_GUN_RANGE
-#undef CYBER_GUN_ROUNDS
-#undef CYBER_GUN_COLOR

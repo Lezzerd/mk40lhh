@@ -92,13 +92,13 @@
 	for (var/mob/observer/cyberspace/R in runners)
 		R.ion_calm()
 
-/// Тайл поодаль от раннера, но на его экране.
+/// Техтуннель поодаль от раннера, но на его экране.
 /singleton/cyber_web/proc/ion_spot(mob/observer/cyberspace/R)
 	if (R.leaving || !(R.z in GLOB.using_map.station_levels))
 		return null
 	for (var/i = 1 to 25)
 		var/turf/T = locate(R.x + rand(-11, 11), R.y + rand(-9, 9), R.z)
-		if (T && get_dist(T, R) >= 5 && istype(T, /turf/simulated/floor) && anomaly_turf_ok(T) && !guards[T])
+		if (T && get_dist(T, R) >= 5 && anomaly_den_ok(T))
 			return T
 
 /singleton/cyber_web/proc/ion_spawn()
