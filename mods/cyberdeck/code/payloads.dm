@@ -167,6 +167,7 @@
 	if (compiling || decoding || is_broken())      // вся мощность ушла на схематику
 		return
 	brew_done += total_power() * CYBER_BREW_STEP / 10
+	wear_bots(CYBER_BREW_STEP)                     // schematics.dm
 	var/list/bots = bots()
 	if (length(bots) && prob(35))      // занятую машину видно
 		var/datum/cyber_bot/busy = pick(bots)

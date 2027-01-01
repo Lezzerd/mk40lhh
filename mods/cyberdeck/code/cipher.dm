@@ -90,6 +90,7 @@
 		return
 	if (!decoding.known)
 		decode_done += min(total_power() * CYBER_CIPHER_STEP / 10, CYBER_CIPHER_WORK * (CYBER_CIPHER_STEP / 10) / CYBER_CIPHER_MIN)
+		wear_bots(CYBER_CIPHER_STEP)
 		if (decode_done < CYBER_CIPHER_WORK)
 			addtimer(new Callback(src, PROC_REF(decode_step)), CYBER_CIPHER_STEP)
 			return

@@ -289,6 +289,7 @@
 /obj/item/organ/internal/augment/active/cyberdeck/proc/beat_mining(list/live)
 	for (var/datum/cyber_bot/B in live)
 		coins += B.power() * (CYBER_MODE_BEAT / 10) / CYBER_COIN_WORK
+		B.wear(CYBER_MODE_BEAT)
 		var/obj/machinery/M = B.target
 		if (istype(M))
 			M.use_power_oneoff(2000)

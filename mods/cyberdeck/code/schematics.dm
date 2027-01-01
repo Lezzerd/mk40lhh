@@ -27,8 +27,9 @@
 #define CYBER_SCHEM_GRAB_TIME  (5 SECONDS)
 #define CYBER_SCHEM_FILE_SIZE  4
 #define CYBER_SCHEM_COLOR      "#6cd8b8"
-#define CYBER_BOT_CONSOLE      10            // TFLOPS с консоли
-#define CYBER_BOT_HANDHELD     5
+#define CYBER_BOT_CONSOLE      10            // TFLOPS с обычного процессора
+#define CYBER_BOT_CPU          5             // TFLOPS на единицу processing_power: 5 КПК, 10 консоль, 20 фотонный
+#define CYBER_CPU_WEAR         (1 MINUTE)    // работы под нагрузкой на единицу износа; отказ на 50
 #define CYBER_COMPILE_TIME     (90 SECONDS)
 #define CYBER_COMPILE_STEP     (3 SECONDS)
 
@@ -389,13 +390,49 @@
 	deck = null
 	return ..()
 
-/// TFLOPS этого бота сейчас: без питания или без NTNet -- ноль.
+/// TFLOPS этого бота сейчас: без питания, без NTNet или с мёртвым процессором -- ноль.
 /datum/cyber_bot/proc/power()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/singleton/cyber_node/N = web.node_for(target)
 	if (!N || N.is_dead(target) || !web.ntnet_on(get_z(target)))
 		return 0
-	return istype(target, /obj/machinery/computer) ? CYBER_BOT_CONSOLE : CYBER_BOT_HANDHELD
+	if (!istype(target, /obj/machinery/computer/modular) && !istype(target, /obj/item/modular_computer))
+		return CYBER_BOT_CONSOLE                     // у старой консоли процессора-детали нет
+	var/obj/item/stock_parts/computer/processor_unit/CPU = locate(PART_CPU) in target
+	if (!CPU || !CPU.enabled || CPU.is_failing())
+		return 0
+	// до порога сбоев считает в полную силу, дальше слабеет: перед отказом остаётся меньше половины
+	var/worn = max(0, CPU.get_damage_value() - CPU.damage_malfunction) / max(1, CPU.damage_failure - CPU.damage_malfunction)
+	return max(1, round(CPU.processing_power * CYBER_BOT_CPU * (1 - 0.6 * worn), 1))
+
+/datum/cyber_bot
+	/// сколько процессор отработал с последней отметины
+	var/strain = 0
+
+/// Машина считала time: процессор изнашивается.
+/datum/cyber_bot/proc/wear(time)
+	strain += time
+	if (strain < CYBER_CPU_WEAR || QDELETED(target))
+		return
+	strain -= CYBER_CPU_WEAR
+	var/obj/item/stock_parts/computer/processor_unit/CPU = locate(PART_CPU) in target
+	if (!CPU || CPU.is_failing())
+		return
+	CPU.damage_health(1)
+	if (!CPU.is_failing())
+		return
+	note("processor failure")
+	cyber_sparks(target, 3)
+	if (!QDELETED(deck))
+		deck.tell("PROCESSOR FAILURE: [cyber_area_name(target)].", CYBER_COLOR_PURGE, 'sound/machines/buzz-two.ogg')
+
+/// Ботнет отработал time на деку.
+/obj/item/organ/internal/augment/active/cyberdeck/proc/wear_bots(time)
+	if (bot_mode != "compute" || mode_until > world.time)
+		return
+	for (var/datum/cyber_bot/B in bots())
+		if (B.power())
+			B.wear(time)
 
 /singleton/cyber_web/proc/bots_of(obj/item/organ/internal/augment/active/cyberdeck/D)
 	. = list()
@@ -522,6 +559,7 @@
 		return
 	compile_stalled = FALSE
 	compile_left -= CYBER_COMPILE_STEP
+	wear_bots(CYBER_COMPILE_STEP)
 	var/list/bots = bots()
 	// нагруженные машины видно: экран рвёт, корпус трещит
 	var/datum/cyber_bot/busy = pick(bots)
@@ -565,6 +603,7 @@
 #undef CYBER_SCHEM_FILE_SIZE
 #undef CYBER_SCHEM_COLOR
 #undef CYBER_BOT_CONSOLE
-#undef CYBER_BOT_HANDHELD
+#undef CYBER_BOT_CPU
+#undef CYBER_CPU_WEAR
 #undef CYBER_COMPILE_TIME
 #undef CYBER_COMPILE_STEP
