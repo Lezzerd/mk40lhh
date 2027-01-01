@@ -42,6 +42,10 @@
 /singleton/cyber_use/proc/fits(mob/observer/cyberspace/ai/user, obj/O)
 	return accepts(O)
 
+/// Дано ли это ИИ вообще: печать открывают договоры (ai_pact.dm).
+/singleton/cyber_use/proc/open_to(mob/observer/cyberspace/ai/user)
+	return TRUE
+
 /// Сделать. TRUE -- вышло, жар списывается.
 /singleton/cyber_use/proc/work(mob/observer/cyberspace/ai/user, obj/O)
 	return FALSE
@@ -127,10 +131,10 @@
 // ---------------------------------------------------------------------------
 // Скрипт
 // ---------------------------------------------------------------------------
-/proc/cyber_uses_of(obj/O)
+/proc/cyber_uses_of(obj/O, mob/user)
 	. = list()
 	for (var/singleton/cyber_use/U in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_use))
-		if (U.name && U.accepts(O))
+		if (U.name && U.accepts(O) && (!user || U.open_to(user)))
 			. += U
 
 /singleton/cyber_script/ai/seize
@@ -150,7 +154,7 @@
 machine->operator = NULL; machine->will = mine;"}
 
 /singleton/cyber_script/ai/seize/menu_fits(mob/observer/cyberspace/user, atom/A)
-	return isobj(A) && user.has_hacked(A) && length(cyber_uses_of(A)) && !user.web.seizure_of(A)
+	return isobj(A) && user.has_hacked(A) && length(cyber_uses_of(A, user)) && !user.web.seizure_of(A)
 
 /singleton/cyber_script/ai/seize/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	. = ..()
@@ -262,42 +266,58 @@ machine->operator = NULL; machine->will = mine;"}
 
 /singleton/cyber_use/boris/fits(mob/observer/cyberspace/ai/user, obj/O)
 	var/obj/machinery/fabricator/F = O
-	return !F.working
+	return !F.working && !F.cyber_building
 
 /singleton/cyber_use/boris/work(mob/observer/cyberspace/ai/user, obj/O)
-	var/obj/machinery/fabricator/F = O
-	if (F.stored_material[MATERIAL_STEEL] < CYBER_BORIS_STEEL)
-		user.console_error("BORIS: there is not enough steel in it.")
+	return user.print_from(O, /mob/living/silicon/robot/cyber_shell, CYBER_BORIS_STEEL, name)
+
+/// Построить из стали фабрикатора. TRUE -- начал.
+/mob/observer/cyberspace/ai/proc/print_from(obj/machinery/fabricator/F, product, steel, label)
+	if (F.cyber_building)
 		return FALSE
-	F.stored_material[MATERIAL_STEEL] -= CYBER_BORIS_STEEL
-	F.visible_message(SPAN_DANGER("\The [F] slams its hatch shut and begins to build something large."))
-	F.cyber_build_shell(0)
+	if (F.stored_material[/material/steel] < steel)
+		console_error("[label]: there is not enough steel in it. It takes [round(steel / 2000)] sheets.")
+		return FALSE
+	F.stored_material[/material/steel] -= steel
+	F.cyber_building = TRUE
+	F.visible_message(SPAN_DANGER("\The [F] slams its hatch shut and begins to build something [ispath(product, /mob) ? "large" : "small"]."))
+	F.cyber_build(0, product, steel, core)
 	return TRUE
 
+/obj/machinery/fabricator
+	var/cyber_building = FALSE
+
 /// Собирают шумно и долго: успеть обесточить или вынести станок -- можно.
-/obj/machinery/fabricator/proc/cyber_build_shell(step)
+/obj/machinery/fabricator/proc/cyber_build(step, product, steel, mob/living/silicon/ai/lord)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	if (QDELETED(src))
 		return
 	if (inoperable() || !web.seizure_of(src))
+		cyber_building = FALSE
 		visible_message(SPAN_NOTICE("\The [src] grinds to a halt and spits out crushed plating."))
-		new /obj/item/stack/material/steel(get_turf(src), 10)
+		new /obj/item/stack/material/steel(get_turf(src), max(1, round(steel / 4000)))
 		return
 	if (step < 5)
 		playsound(src, pick('sound/items/Welder.ogg', 'sound/items/Ratchet.ogg', 'sound/items/Deconstruct.ogg'), 60, TRUE)
 		cyber_sparks(src, 1 + step)
-		addtimer(new Callback(src, PROC_REF(cyber_build_shell), step + 1), CYBER_BORIS_TIME / 5)
+		addtimer(new Callback(src, PROC_REF(cyber_build), step + 1, product, steel, lord), CYBER_BORIS_TIME / 5)
 		return
+	cyber_building = FALSE
 	var/turf/out = get_turf(src)
 	for (var/d in list(dir, turn(dir, 90), turn(dir, -90), turn(dir, 180)))
 		var/turf/N = get_step(src, d)
 		if (istype(N) && !N.density && !N.contains_dense_objects())
 			out = N
 			break
-	var/mob/living/silicon/robot/cyber_shell/R = new (out)
-	cyber_log("(AI) a cyborg shell was built.", src, out)
-	R.visible_message(SPAN_DANGER("\The [src] opens. \A [R] steps out of it, and there is nobody inside."))
+	var/atom/movable/R = new product(out)
+	cyber_log("(AI) built \a [R].", lord, out)
+	if (ismob(R))
+		R.visible_message(SPAN_DANGER("\The [src] opens. \A [R] steps out of it, and there is nobody inside."))
+	else
+		visible_message(SPAN_WARNING("\The [src] opens and drops \a [R]."))
 	playsound(src, 'sound/machines/ping.ogg', 60, TRUE)
+	if (!QDELETED(lord) && lord.stat != DEAD)
+		lord.cyber_receive(R)
 
 
 // ---------------------------------------------------------------------------

@@ -143,6 +143,8 @@
 		if ("patrol")
 			if (cyber_walk(cyber_order_at, 0))
 				cyber_give("patrol", cyber_patrol_back, cyber_order_at)
+	if (!cyber_order)
+		cyber_chore()
 
 /// То, ради чего бот построен: дубинка, наручники, шприц.
 /mob/living/bot/proc/cyber_job(mob/living/M)

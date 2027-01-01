@@ -61,7 +61,7 @@
 	return den
 
 /datum/cyber_leash/proc/holds(turf/T)
-	return broken || (T && T.loc == area)
+	return broken || (T && (T.loc == area || prisoner?.cyber_pact_areas[T.loc]))
 
 /datum/cyber_leash/proc/release(mob/user)
 	if (broken)
