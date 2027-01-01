@@ -410,7 +410,11 @@
 	return ..() || (covers(get_turf(M)) ? null : "OUTSIDE YOUR COMPARTMENT")
 
 /mob/observer/cyberspace/puppet_lost()
-	return ..() || (covers(get_turf(puppet)) ? null : "the shackles end here")
+	return ..() || ((puppet_roams() || covers(get_turf(puppet))) ? null : "the shackles end here")
+
+/// Тело, которое оковы не держат.
+/mob/observer/cyberspace/proc/puppet_roams()
+	return FALSE
 
 #undef CYBER_LEASH_COLOR
 #undef CYBER_LEASH_WORK

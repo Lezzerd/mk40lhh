@@ -635,9 +635,6 @@ var/global/cyber_burning = FALSE
 	cyber_husks = null
 	return ..()
 
-/mob/living/carbon/human/machine/cyber_husk
-	var/cyber_next_wall = 0
-
 /mob/living/carbon/human/machine/cyber_husk/Initialize(mapload)
 	. = ..()
 	fully_replace_character_name("Machine")
@@ -661,14 +658,16 @@ var/global/cyber_burning = FALSE
 	if (A)
 		. |= A.cyber_access
 
-/// Оковы держат его и в теле. Силой вытащить можно -- тогда связь рвётся.
-/mob/living/carbon/human/machine/cyber_husk/Move(atom/newloc, direct)
-	if (cyber_session && !pulledby && isturf(newloc) && !cyber_session.covers(newloc))
-		if (world.time >= cyber_next_wall)
-			cyber_next_wall = world.time + 2 SECONDS
-			to_chat(src, SPAN_DANGER("Your legs stop. There is nothing for you out there."))
-		return FALSE
-	return ..()
+/// В теле Machine и в оболочке B.O.R.I.S. оков нет: иди куда хочешь. Но выход в Сеть -- это снова свой отсек, и до тела, оставленного
+/// за его стенами, оттуда уже не дотянуться.
+/mob/observer/cyberspace/ai/puppet_roams()
+	return istype(puppet, /mob/living/carbon/human/machine/cyber_husk) || (puppet && cyber_puppet_kind(puppet) == "shell")
+
+/mob/observer/cyberspace/ai/release_puppet(reason, to_body = FALSE)
+	var/was_out = puppet_roams()
+	. = ..()
+	if (was_out && !to_body && !leaving && core?.cyber_leash && !core.cyber_leash.broken)
+		drag_home()
 
 /mob/observer/cyberspace/ai/proc/can_step_in(mob/living/carbon/human/H)
 	return istype(H, /mob/living/carbon/human/machine/cyber_husk) && core && H.stat != DEAD && !H.cyber_session && !H.ckey && !puppet && !hijack_target
