@@ -1133,6 +1133,7 @@
 	abort_job()
 	stop_device_session(TRUE)
 	web.unregister_runner(src)       // снимает и его прокси (APC снова выглядит целым)
+	var/list/last_sight = psy_sight()      // снимок Сети, пока она ещё нарисована
 	teardown_view()
 	var/mob/living/carbon/human/H = body
 	if (H && !QDELETED(H))
@@ -1140,7 +1141,7 @@
 		if (ckey)
 			H.ckey = ckey            // клиент возвращается в тело
 		if (H.client)
-			cyber_jack_out_fx(H.client, mode != CYBER_EXIT_NORMAL)
+			cyber_tear_out(H, last_sight, mode != CYBER_EXIT_NORMAL)
 			sound_to(H, sound(mode == CYBER_EXIT_NORMAL ? 'sound/machines/sensors/contact_lost.ogg' : 'sound/effects/bsd_zap_1.ogg', volume = 35))
 		cyber_voice_to(H, mode == CYBER_EXIT_NORMAL ? "exit" : "kicked")
 		if (mode == CYBER_EXIT_NORMAL)

@@ -64,7 +64,7 @@
  *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ и орбита ИИ
  *   code/ai_void.dm       ПУСТОТА, которую оно оставляет: дыра в Сети без NTNet
  *   code/ai_room.dm       отсек, в котором стоит ИИ: всё в нём его, пока он там
- *   code/loading.dm       вход в Сеть: картинка мира разъезжается, под ней -- Сеть
+ *   code/loading.dm       вход и выход: картинка разъезжается, под ней -- Сеть или настоящий мир
  *   code/ai_seize.dm      SEIZE: ИИ захватывает машины и работает ими по-своему; окно
  *   code/ai_pact.dm       договор: ИИ подключают к цитадели отдела; подпись главы, отсеки
  *   code/ai_gifts.dm      дары ядер: зрение, облучение, щит, порталы, двигатели, печать, тело Machine
@@ -180,8 +180,7 @@
 #define CYBER_FACE_STEP         6                                       // сколько длится сборка или распад лица ИИ
 #define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
 #define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
-#define CYBER_LOADING_TIME      42                                      // вход в Сеть (loading.dm), в десятых секунды
-#define CYBER_PLANE_PSY         20     // и ещё шесть за ней: вход в Сеть
+#define CYBER_PLANE_PSY         20     // и ещё шесть за ней: вход в Сеть и выход (loading.dm)
 
 // Рыбий глаз и перегрузка восприятия (code/perception.dm)
 #define CYBER_PLANE_LENS        16     // карта искажения, сама на экран не попадает
