@@ -179,7 +179,7 @@
 	cooldown = 4 SECONDS
 	command = "breach"
 	usage = "serial &lt;NID&gt;"
-	hand = "hand_serial"
+	hand = "hand_hammer"
 	hand_color = "#ffb0a0"
 	aim = "device"
 	stock_max = 3
@@ -223,7 +223,7 @@
 	cooldown = 5 SECONDS
 	command = "bomb"
 	usage = "matryoshka"
-	hand = "hand_matryoshka"
+	hand = "hand_bomb"
 	hand_color = "#ff5a4a"
 	aim = "any"
 	stock_max = 2
@@ -241,7 +241,7 @@
 /singleton/cyber_script/logic_bomb/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = user.cast_turf || user.shot_turf(user.shot_target(7)) || user.loc
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
-		var/image/I = image(CYBER_GLYPH_ICON, T, "matryoshka_on")
+		var/image/I = image(CYBER_GLYPH_ICON, T, "bomb_on")
 		I.plane = CYBER_PLANE_WEB
 		I.layer = CYBER_LAYER_FX
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE

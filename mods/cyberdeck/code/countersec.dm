@@ -22,7 +22,7 @@
 	cooldown = 60 SECONDS
 	command = "turncoat"
 	usage = "perekup"
-	hand = "hand_perekup"
+	hand = "hand_turncoat"
 	hand_color = CYBER_TURN_COLOR
 	aim = "any"
 	schematic_weight = 5

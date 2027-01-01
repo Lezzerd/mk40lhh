@@ -259,7 +259,7 @@
 	cooldown = 1 SECOND
 	command = "aegis"
 	usage = "krysha"
-	hand = "hand_krysha"
+	hand = "hand_wall"
 	hand_color = CYBER_AEGIS_COLOR
 	aim = "any"
 	direct = TRUE
@@ -370,7 +370,7 @@
 	cooldown = 3
 	command = "shiv"
 	usage = "zatochka"
-	hand = "hand_zatochka"
+	hand = "hand_shiv"
 	hand_color = CYBER_BLADE_COLOR
 	aim = "any"
 	direct = TRUE
@@ -419,7 +419,7 @@
 
 /datum/cyber_shot/blade
 	icon_from = CYBER_GLYPH_ICON
-	state = "zatochka"
+	state = "shiv"
 	color = CYBER_BLADE_COLOR
 	spin = 100
 	left = CYBER_BLADE_REACH
@@ -657,7 +657,7 @@
 	cooldown = 9 SECONDS
 	command = "lance"
 	usage = "shilo"
-	hand = "hand_shilo"
+	hand = "hand_hussar"
 	hand_color = "#ff7a5a"
 	aim = "any"
 	direct = TRUE

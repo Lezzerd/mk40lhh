@@ -337,7 +337,6 @@
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	body.alpha = 0
 	runner.client.images += body
-	body.overlays += cyber_seal_image()
 	// выше раннера, ровно висит над полом
 	body.transform = matrix(1.3, 0, 0, 0, 1.3, 4)
 	animate(body, alpha = 255, time = 4)

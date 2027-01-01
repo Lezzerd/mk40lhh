@@ -492,7 +492,7 @@
 		if (2)
 			return "ice_hard"
 		if (3)
-			return cyber_hash(T, 31) % 6 ? "ice_black" : "ice_drm"
+			return "ice_black"
 	return "ice_mil"
 
 /proc/cyber_floor_state(turf/T)

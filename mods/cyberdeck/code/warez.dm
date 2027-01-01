@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // WAREZ. Картинку Сети рисует ОКНО: военный рендер Sinnesloschen Electronics, который увела и взломала
 // релиз-группа NIGHT SHIFT -- уволенные инженеры с Новой Земли (ГКК). Защиту от копирования они вырезали
-// не до конца: её следы -- голограммы и штрихкоды на защите.
+// не до конца: её следы -- таблички на воротах и редкие голограммы на льду.
 //
 // WAREZ здесь вкрапление, а не основа: вход, подписи скриптов, сущности и редкие метки. Голос, дампы, пол
 // и сам облик Сети остаются прежними -- не расширять без просьбы.
@@ -10,7 +10,8 @@
 //  * скрипты подписаны группой, автором и его почерком; у кодов ИИ подписи нет -- и это страшнее;
 //  * софт кибертехников лицензионный, сухой, с копирайтом DAIS; приветы и полосы им не показывают;
 //  * английский кривой, кириллица -- только в логотипе;
-//  * палитра Сети холодная, пёстрое -- только на входе, у INTRO и на голограммах.
+//  * палитра Сети холодная, пёстрое -- только на входе, у INTRO и на голограммах;
+//  * иконки скриптов, чёрный лёд и пауки-охотники прежние.
 // Названия групп и ников выдуманы; настоящих не брать.
 // ---------------------------------------------------------------------------
 #define CYBER_OKNO_ICON    'mods/cyberdeck/icons/cyber_okno.dmi'    // логотип, 224x72
@@ -31,8 +32,6 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 	var/crew
 	var/cracker
 	var/greet
-	/// чьими помехами рисуется след (cyber_cast.dmi), если глиф новый
-	var/glitch
 
 /// Исходник вместе с подписью: его показывают осмотр чипа, deckware и ладонь.
 /singleton/cyber_script/proc/nfo()
@@ -52,37 +51,30 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 	crew = "NIGHT SHIFT"
 	cracker = "sVeTkA"
 	greet = "GrEeTz: block four, second floor"
-	glitch = "shiv"
 /singleton/cyber_script/lance
 	crew = "NIGHT SHIFT"
 	cracker = "sVeTkA"
 	greet = "GrEeTz: girl from shop nine"
-	glitch = "hussar"
 /singleton/cyber_script/breach
 	crew = "TSEH 3"
 	cracker = "ligovka^3"
 	greet = "greetz: NIGHT SHIFT. no greetz: TERRA"
-	glitch = "pick"
 /singleton/cyber_script/hard_breach
 	crew = "TSEH 3"
 	cracker = "ligovka^3"
 	greet = "greetz: accounting, for the list of serials"
-	glitch = "hammer"
 /singleton/cyber_script/aegis
 	crew = "TSEH 3"
 	cracker = "ligovka^3"
 	greet = "greetz: people who we do not name"
-	glitch = "wall"
 /singleton/cyber_script/proxy
 	crew = "KUPOL"
 	cracker = "06orpeb"
 	greet = "greetz: everybody who still seed"
-	glitch = "seed"
 /singleton/cyber_script/backdoor
 	crew = "KUPOL"
 	cracker = "06orpeb"
 	greet = "greetz: player two"
-	glitch = "needle"
 /singleton/cyber_script/tapeworm
 	crew = "KUPOL"
 	cracker = "06orpeb"
@@ -95,17 +87,14 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 	crew = "KUZNYA"
 	cracker = "MACTEP"
 	greet = "greetz: who turn the sound ON"
-	glitch = "sudo"
 /singleton/cyber_script/logic_bomb
 	crew = "KUZNYA"
 	cracker = "MACTEP"
 	greet = "greetz: nobody. last layer i did not test"
-	glitch = "bomb"
 /singleton/cyber_script/turncoat
 	crew = "KUZNYA"
 	cracker = "MACTEP"
 	greet = "greetz: customs"
-	glitch = "turncoat"
 /singleton/cyber_script/protocol
 	crew = "GOOD MANNERS"
 	cracker = "v3rn1s4zh"
@@ -182,12 +171,6 @@ GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#
 // ---------------------------------------------------------------------------
 // Защита от копирования
 // ---------------------------------------------------------------------------
-/// Голограмма вместо тела у стража, трассировщика и охотника.
-/proc/cyber_seal_image()
-	var/image/I = image(CYBER_ICON, "seal")
-	I.appearance_flags = RESET_COLOR | PIXEL_SCALE
-	return I
-
 /// Крепость -- закрытый трекер. Ложное ядро подписано так же.
 /proc/cyber_tracker_label(atom/where, col)
 	var/image/I = image(loc = where)

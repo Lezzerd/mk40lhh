@@ -42,11 +42,11 @@
 	hand = "hand_ping"
 	hand_color = CYBER_COLOR_PING
 /singleton/cyber_script/proxy
-	hand = "hand_seedling"
+	hand = "hand_seed"
 	hand_color = CYBER_COLOR_PROXY
 	aim = "device"
 /singleton/cyber_script/breach
-	hand = "hand_crack"
+	hand = "hand_pick"
 	hand_color = "#ff7a5a"
 	aim = "device"
 /singleton/cyber_script/tapeworm
@@ -54,7 +54,7 @@
 	hand_color = "#acd850"
 	aim = "dir"
 /singleton/cyber_script/backdoor
-	hand = "hand_trainer"
+	hand = "hand_needle"
 	hand_color = "#e6bc46"
 	aim = "device"
 /singleton/cyber_script/tech
