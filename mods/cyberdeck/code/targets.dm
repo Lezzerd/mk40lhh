@@ -81,6 +81,8 @@
 		. += list(list("lift", T))
 	if (web.stream_index[T] && get_dist(src, T) <= CYBER_INTERACT_RANGE)
 		. += list(list("traffic", T))
+	if (at_entry(T))
+		. += list(list("exit", T))
 
 /// TRUE -- на тайле несколько целей, щелчок забрало меню выбора.
 /mob/observer/cyberspace/proc/choose_target(atom/A, params)
@@ -95,6 +97,10 @@
 		return FALSE
 	var/list/mods = params2list(params)
 	var/list/found = tile_targets(T)
+	if (mods["shift"] || mods["ctrl"] || mods["alt"])       // выход -- только простым щелчком
+		for (var/list/entry in found.Copy())
+			if (entry[1] == "exit")
+				found -= list(entry)
 	if (!length(found) || found[1][1] == "traffic" || found[1][1] == "lift")
 		if (!mods["shift"] && !mods["ctrl"] && !mods["alt"] && !web.defense_at(T))
 			for (var/singleton/cyber_script/S in menu_scripts(T))      // MUTEX, лёд, пустой пол
@@ -147,6 +153,9 @@
 				col = CYBER_COLOR_PAD
 			if ("traffic")
 				state = "node_comms"
+			if ("exit")
+				state = "petal_dive"
+				col = CYBER_COLOR_ENTRY
 		var/label = menu_label((entry[1] == "node") ? entry[2] : null, text)
 		target_menu[label] = entry
 		options[label] = state
@@ -212,6 +221,8 @@
 			click_pad(T)
 		if ("traffic")
 			click_line(T, mods)
+		if ("exit")
+			leave_by_entry()
 
 
 // ---------------------------------------------------------------------------

@@ -753,9 +753,9 @@
 				put_away()
 			throw_entry(S, off, FALSE)
 			return
-	if (click_entry(A, params))
-		return
 	if (choose_target(A, params))
+		return
+	if (click_entry(A, params))
 		return
 	if (click_scenery(A, params))
 		return

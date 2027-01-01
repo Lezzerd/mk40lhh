@@ -289,16 +289,27 @@
 
 
 // ---------------------------------------------------------------------------
-// Точка входа: щелчок вплотную -- выход
+// Точка входа: щелчок вплотную -- выход. Если на том же тайле есть что ещё нажать (обычно это APC,
+// через который вошли), выход -- один из лепестков выбора цели (targets.dm)
 // ---------------------------------------------------------------------------
-/mob/observer/cyberspace/proc/click_entry(atom/A, params)
-	if (!client || leaving || web_suspended || !entry_turf || get_turf(A) != entry_turf)
-		return FALSE
-	var/list/mods = params2list(params)
-	if (mods["shift"] || mods["ctrl"] || mods["alt"] || z != entry_turf.z || get_dist(src, entry_turf) > 1)
-		return FALSE
+/mob/observer/cyberspace/proc/at_entry(turf/T)
+	return entry_turf && T == entry_turf && z == entry_turf.z && get_dist(src, entry_turf) <= 1
+
+/mob/observer/cyberspace/proc/leave_by_entry()
+	if (!at_entry(entry_turf))
+		return
 	cyber_ring(entry_turf, CYBER_COLOR_ENTRY, 3, 5)
 	request_exit()
+
+/mob/observer/cyberspace/proc/click_entry(atom/A, params)
+	if (!client || leaving || web_suspended || !at_entry(get_turf(A)))
+		return FALSE
+	if (petal_anchor && get_turf(petal_anchor) == entry_turf)   // меню уже раскрыто: щелчок его закроет
+		return FALSE
+	var/list/mods = params2list(params)
+	if (mods["shift"] || mods["ctrl"] || mods["alt"])
+		return FALSE
+	leave_by_entry()
 	return TRUE
 
 
