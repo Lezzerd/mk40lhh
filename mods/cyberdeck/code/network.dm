@@ -121,7 +121,7 @@
 /obj/item/device/cyber_netstation
 	name = "portable NET station"
 	desc = "A folded field relay. Unfold it on the floor and the whole sector around it gets NTNet - and with it, the Web. A netrunner can jack straight into it."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "station_item"
 	w_class = ITEM_SIZE_LARGE
 	origin_tech = list(TECH_DATA = 4, TECH_BLUESPACE = 2, TECH_ENGINEERING = 3)

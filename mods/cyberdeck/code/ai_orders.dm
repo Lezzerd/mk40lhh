@@ -226,7 +226,7 @@
 /obj/item/cyber_fuse
 	name = "red cartridge"
 	desc = "Thermite, mostly. DO NOT REMOVE, it says, in four languages."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "fuse"
 	w_class = ITEM_SIZE_NORMAL
 	force = 6

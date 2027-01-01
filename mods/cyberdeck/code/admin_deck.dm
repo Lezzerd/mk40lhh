@@ -8,6 +8,7 @@
 	name = "prototype cyberdeck ZERO"
 	desc = "No maker's mark, no serial number, no seams. Whatever it is, it does not get warm."
 	augment_flags = AUGMENT_MECHANICAL | AUGMENT_BIOLOGICAL | AUGMENT_CRYSTALINE
+	icon_state = "deck_zero"
 	origin_tech = null
 	unacidable = TRUE
 	max_heat = 999999

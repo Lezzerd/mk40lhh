@@ -21,7 +21,9 @@
 	name = "chipset"
 	desc = "A cranial socket array with two bays for neural chips. What it does depends on what you put in."
 	action_button_name = "Chip bays"
-	icon_state = "cranial_aug"
+	icon = CYBER_ITEM_ICON
+	icon_state = "chipset"
+	default_action_type = /datum/action/item_action/organ/augment/cyber
 	augment_slots = AUGMENT_FLUFF                              // AUGMENT_HEAD занят кибердекой
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE
 	origin_tech = list(TECH_DATA = 3, TECH_MAGNET = 3, TECH_BIO = 2)
@@ -76,6 +78,7 @@
 	if (!H.unEquip(C, src))
 		return
 	chips += C
+	update_icon()
 	C.on_insert(H)
 	playsound(H, 'sound/machines/twobeep.ogg', 20, TRUE)
 
@@ -89,13 +92,16 @@
 		var/label = C.name
 		if (by_name[label])
 			label = "[label] (2)"
-		options[label] = image(C.icon, C.icon_state)
+		var/image/face = image(C.icon, C.icon_state)
+		face.overlays = C.overlays
+		options[label] = face
 		by_name[label] = C
 	var/choice = show_radial_menu(H, H, options, tooltips = TRUE)
 	var/obj/item/cyber_chip/C = choice ? by_name[choice] : null
 	if (!C || !(C in chips) || owner != H || H.incapacitated())
 		return
 	chips -= C
+	update_icon()
 	C.on_eject(H)
 	H.put_in_hands(C)
 	H.visible_message(SPAN_NOTICE("[H] pops a chip out from behind their ear."), SPAN_NOTICE("You eject \the [C]."))
@@ -107,8 +113,8 @@
 /obj/item/cyber_chip
 	name = "neural chip"
 	desc = "A sliver of memory for a cranial chipset."
-	icon = CYBER_ICON
-	icon_state = "neurochip"
+	icon = CYBER_ITEM_ICON
+	icon_state = "neurochip_blank"
 	w_class = ITEM_SIZE_TINY
 
 /obj/item/cyber_chip/proc/on_insert(mob/living/carbon/human/H)
@@ -120,7 +126,6 @@
 /obj/item/cyber_chip/skill
 	name = "blank skill chip"
 	desc = "An empty skill chip. It needs a skill image, burned in with the chipburn program."
-	icon_state = "neurochip_blank"
 	var/singleton/cyber_skill_image/skill
 	/// до какого уровня поднимает; образ от ИИ -- до предела
 	var/teaches = SKILL_TRAINED
@@ -128,8 +133,7 @@
 /obj/item/cyber_chip/skill/proc/burn(singleton/cyber_skill_image/S, new_level = SKILL_TRAINED)
 	skill = S
 	teaches = new_level
-	icon_state = "neurochip"
-	color = S.dept_color()
+	update_icon()
 	SetName("skill chip ([S.name])")
 	desc = "A burned skill chip: [S.name]. In a cranial chipset it brings that skill up to a trained level."
 	if (teaches > SKILL_TRAINED)

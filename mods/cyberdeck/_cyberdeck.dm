@@ -64,6 +64,7 @@
  *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ и орбита ИИ
  *   code/ai_void.dm       ПУСТОТА, которую оно оставляет: дыра в Сети без NTNet
  *   code/ai_room.dm       отсек, в котором стоит ИИ: всё в нём его, пока он там
+ *   code/items.dm         как выглядят предметы: чипы по семьям, наклейки, занятые гнёзда
  *   code/loading.dm       вход и выход: оцифровка, картинка рассыпается в символы, из них -- Сеть или мир
  *   code/ai_seize.dm      SEIZE: ИИ захватывает машины и работает ими по-своему; окно
  *   code/ai_pact.dm       договор: ИИ подключают к цитадели отдела; подпись главы, отсеки
@@ -179,6 +180,7 @@
 #define CYBER_AI_ICON           'mods/cyberdeck/icons/cyber_ai.dmi'     // аватар ИИ, 96x96
 #define CYBER_FACE_STEP         6                                       // сколько длится сборка или распад лица ИИ
 #define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
+#define CYBER_ITEM_ICON         'mods/cyberdeck/icons/cyber_items.dmi'  // предметы реального мира, цвет запечён
 #define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
 #define CYBER_PLANE_PSY         20     // и ещё семь за ней: вход в Сеть и выход (loading.dm)
 

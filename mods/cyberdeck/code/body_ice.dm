@@ -181,7 +181,7 @@
 /obj/item/cyber_ice_disk
 	name = "ICE disk (standard)"
 	desc = "An intrusion countermeasure image for implanted hardware. It is written with a neural reconfiguration table and can be used again and again."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "ice_disk"
 	w_class = ITEM_SIZE_TINY
 	var/singleton/cyber_body_ice/ice = /singleton/cyber_body_ice
@@ -189,7 +189,6 @@
 /obj/item/cyber_ice_disk/Initialize()
 	. = ..()
 	ice = GET_SINGLETON(ice)
-	color = ice.color
 
 /obj/item/cyber_ice_disk/examine(mob/user, distance)
 	. = ..()
@@ -198,14 +197,17 @@
 
 /obj/item/cyber_ice_disk/corporate
 	name = "ICE disk (corporate)"
+	icon_state = "ice_disk_corporate"
 	ice = /singleton/cyber_body_ice/corporate
 
 /obj/item/cyber_ice_disk/black
 	name = "ICE disk (black)"
+	icon_state = "ice_disk_black"
 	ice = /singleton/cyber_body_ice/black
 
 /obj/item/cyber_ice_disk/military
 	name = "ICE disk (military)"
+	icon_state = "ice_disk_military"
 	ice = /singleton/cyber_body_ice/black/military
 
 /datum/uplink_item/item/augment/cyber_black_ice

@@ -396,7 +396,7 @@
 /obj/item/cyber_chip/engram
 	name = "engram chip"
 	desc = "The chip is warm, and it should not be. Somebody is on it. A cranial chipset would let them out as far as your own head."
-	color = CYBER_COPY_COLOR
+	icon_state = "engram"
 	var/datum/cyber_copy/copy
 	/// стоит в гнезде чипсета
 	var/seated = FALSE
@@ -409,7 +409,7 @@
 	copy = null
 	SetName("wiped neural chip")
 	desc = "There was somebody on it. An AI core could write to it again."
-	color = null
+	icon_state = "neurochip_blank"
 
 /obj/item/cyber_chip/engram/Destroy()
 	var/datum/cyber_copy/C = copy

@@ -13,7 +13,7 @@
 | Декор | `mote` `glitch` `sigil` `pillar` `husk` |
 | Эффекты | `ping` (мелкое кольцо), большие волны -- `cyber_ring.dmi` (256x256, состояние `ping`, масштаб через `CYBER_RING_SCALE`), `beacon` (сейчас не используется), `dust` |
 | HUD | `btn_frame` `btn_ping` `btn_proxy` `btn_stop` `btn_empty` `btn_exit` `btn_emerg` `btn_script` |
-| Предметы | `chip`, `chip_ping`, `chip_proxy` (чипы скриптов); датаджек — в `datajack.dmi` |
+| Предметы | `cyber_items.dmi` (32x32, цвет запечён): `deck` `deck_tech` `deck_sysop` `deck_zero`, `neuroport`, `chipset` + `chipset_bay1/2` (занятые гнёзда), `script_red` `_blue` `_green` `_gold` `_ai`, `ice_disk` (`_corporate` `_black` `_military`), `tuning_disk`, `neurochip` `neurochip_blank` + `neurochip_label` (белая, красится), `engram` (2 кадра), `datajack` `datajack_service`, `shackle`, `fuse`, `station_item`, `beacon`; датаджек в руках — `datajack.dmi` |
 | Червь, бэкдор, схематика | `tapeworm`, `backdoor`, `schematic` (белые, цвет задаёт код) |
 | Нет-станция | `station_item`, `station`, `station_lights` (светящиеся огни) |
 | Оковы ИИ | `shackle` (модуль оков, 2 кадра) |
@@ -26,14 +26,11 @@
 | Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
 | Крепости и выстрелы | `cyber_core.dmi` (32x32): `rack` `tower` `conduit` `plate`, голограммы `eng` `med` `sec` `cmd` `sci`, `shot`, `hit`; `cyber_halo.dmi` (96x96): `halo` `halo_in` |
 | Пустота, вход | `cyber_void.dmi` (256x256): `hole`; `cyber_psy.dmi` (304x240) — карты, не картинки, по 32 кадра: `flow_0..31` — смещение (красный — сдвиг по x, зелёный — по y, 128 — на месте), `old_0..31` — где видна старая картинка, `sym_0..31` — где символы; `cyber_psy_glyphs.dmi` (608x480): `glyphs`, белые символы в клетках 8x8 |
-| Диск точной настройки | `tuning_disk` |
 | MUTEX на шлюзах | `gate` `gate_open`; половины двойного: `_l` `_r` (вдоль X), `_b` `_t` (вдоль Y) |
-| Чипы навыков | `neurochip` `neurochip_blank` |
 | Аватар ИИ | `cyber_ai.dmi` (96x96, цвет запечён): для каждого лица 0..8 — `face_N` (цикл), `in_N` (сборка) и `out_N` (распад), по 6 кадров без повтора; номера лиц — в `code/ai_faces.dm` |
 | Курьер приказа, запал ядра | `ent_order` (белый), `fuse` (предмет, цвет запечён) |
 | Минное поле | `cyber_field.dmi`: `shut` `open` `flag` `mine` (ячейка 18x18 в центре кадра) |
 | NetWizard | `ent_wizard` `fireball` (цвет запечён) |
-| Дискета | `ice_disk` |
 | Лепестки | `petal_limb` `petal_chip` `petal_organ` `petal_more` `petal_off` `petal_dive` `petal_infect` `petal_up` `petal_down` `petal_op` `petal_op_bad` `petal_voice` |
 | Состояние аватара | `deadpix_1..3` `fray_1..3` (поверх силуэта, красятся в цвет фона), `crystal` `crystal_bad` |
 | Ход взлома | `root_1..3`, `seam`, `crack`, `wormhole` |

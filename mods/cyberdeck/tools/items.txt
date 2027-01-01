@@ -1,0 +1,340 @@
+# палитра снята с icons/obj/augment.dmi, datadisks.dmi, modular_components.dmi
+C k=16161a K=1b1b1d n=27272d N=36363c o=333941 O=424242 m=515151 M=7b7b7b l=a3a3a3 L=c9c9c9 w=ebe6df
+C r=c1293f R=632834 b=3f79c1 B=353e7b c=b88430 C=c6ac70 d=806733 t=3cb8a5 T=23768f i=6bffff e=ffffff
+C h=9399a7 H=b8becc g=767e8f G=555c6b j=3b404a J=222630 s=313335 S=484848 x=171717 X=242424
+C q=595652 Q=72706b u=8f8c86 U=bdb8b0
+# ---------------- импланты
+MACRO DECK
+W b B 9,17 7,20 9,23 14,23 18,26 21,26
+W r R 7,17 5,20 6,24 11,26 15,24 19,22 22,22
+D c 22,26 23,27 23,22 24,23
+G 6 5
+|..ooooooooooooooo
+|.oMlLLLLllMMMMmmoo
+|oMlMMMMMMMMMmmmmmOo
+|oMloooooooMmxMxMxOo
+|oMMo123321mmxlxlxOo
+|omMo112332mmxlxLxOo
+|omMo111222OmxMxlxNo
+|ommoooooooOOxMxMxNo
+|oOmmmmmmmmmmmmOOONo
+|oOxCxCxCxCxCxCxONNo
+|onxdxdxdxdxdxdxNNno
+|.onnNOOOONNNNNNnno
+|..kkkkkkkkkkkkkkk
+END
+C 1=59272a 2=a62228 3=e8503c
+S deck
+USE DECK
+C 1=1b4a4f 2=23768f 3=3cb8a5
+S deck_tech
+USE DECK
+G 17 1
+|..ooooo
+|.ohHHhgo
+|.oHetThgo
+|.ohtTTggo
+|.oggTgGGo
+|..oGGGjo
+|...ooo
+C 1=6a4a18 2=b88430 3=f0c050
+S deck_sysop
+USE DECK
+S deck_zero
+G 6 9
+|..GGGGGGGGGGGGGGG
+|.GhHHHHHHHHHHhhhGG
+|GhHeeeeHHHHHHHhhhgG
+|GHeeeHHHHHHHHHHhhgG
+|GHeHHHHHHHHHHHHhhgG
+|GHHHHHHHHHHHHHhhhgG
+|GhHHHHHHHHHHHhhhhgG
+|GhhhhhhhhhhhhhhhggG
+|GggggggggggggggggGG
+|GghhhhhhhhhihhhggGj
+|.GgggggggggggggGGj
+|..jjjjjjjjjjjjjjj
+C 1=632834 2=c1293f 3=ff8070
+S neuroport
+W r R 21,13 25,13 27,15 27,19 24,22 20,23
+W b B 20,17 23,17 24,19 21,21 17,26
+D c 19,23 18,24 16,27 15,27
+G 4 5
+|.....oooooooo
+|...oomMMMMMmmoo
+|..omMlLLLlMMmmmo
+|.omMlLooooooMmmOo
+|.oMlLoNmMMmNomMmOo
+|omMlooMxxxxMoomMONo
+|omMMoNx1122xmooMONo
+|omMmoMx1233xmoNmONo
+|omMmomx1232xmoNmONo
+|oOMmoNx1122xNooONno
+|oOmmooNxxxxNoomONno
+|.oOmmonNmmNnommONo
+|.onOmmoooooomOONno
+|..onOOmmmmmOOONno
+|...konnOOOOONnko
+|.....kkknnnkkk
+S chipset
+W r R 8,17 6,19 5,22 7,25
+W b B 10,18 9,20 10,23 9,27
+D c 8,26 8,27 9,29
+W r R 22,17 24,19 24,22 22,24
+D c 21,25 21,26
+G 4 6
+|...oooooooooooooooo
+|..ohHHHHHHhhhhhhhggo
+|.ohHhhhhhhhhhhhhggggo
+|.oHhxxxxxxghxxxxxxgGo
+|.ohhxnNNNxghxnNNNxgGo
+|.ohgxNnnnxggxNnnnxgGo
+|.ohgxNnnnxggxNnnnxgGo
+|.oggxnnnnxggxnnnnxGGo
+|.oggxCxCxxgGxCxCxxGGo
+|.ogggggggggggggGGGGjo
+|..oGcGGcGGcGGcGGcGjo
+|...oooooooooooooooo
+S chipset_bay1
+G 9 10
+|TTtT
+|TeiT
+|tiTT
+|CdCd
+S chipset_bay2
+G 17 10
+|RRrR
+|RerR
+|rrRR
+|CdCd
+# ---------------- чип скрипта: маленькая плата
+MACRO SCRIPT
+G 9 10
+|.1111111111111.
+|142222222222221
+|12xxxxx23323231
+|12xSsXx2C2C2321
+|12xsXXx32323221
+|12xXXXx2C2C2321
+|12xxxxx23222231
+|122323232222221
+|.1dCdCdCdC1111.
+|..CdCdCdC
+|..dCdCdCd
+END
+C 1=4a0c0c 2=812429 3=a62228 4=c85048
+S script_red
+USE SCRIPT
+C 1=202d41 2=27364f 3=3f5c94 4=5a86c8
+S script_blue
+USE SCRIPT
+C 1=173018 2=274f27 3=397439 4=5a9a50
+S script_green
+USE SCRIPT
+C 1=4a3510 2=806733 3=a98638 4=d8b860
+S script_gold
+USE SCRIPT
+C 1=100c10 2=242424 3=484848 4=6f6f6f
+S script_ai
+USE SCRIPT
+D r 12,13 13,13 12,14 13,14 12,15
+D e 12,13
+# ---------------- дискета: та же, что у ядра, на наклейке слои льда
+MACRO FLOPPY
+G 10 11
+|111OllOlO111
+|132OlxOlO231
+|132OlxOlO231
+|122OOOOOO221
+|12wwwwwwww21
+END
+C 1=202d41 2=3788bd 3=61a5d1
+S ice_disk
+USE FLOPPY
+|12wBbbbbBw21
+|12wwwwwwww21
+|12wBbbbbBw21
+|12wwwwwwww21
+|122222222221
+|1x1x1x1x1x11
+C 1=4a3510 2=a98638 3=d8b860
+S ice_disk_corporate
+USE FLOPPY
+|12wddddddw21
+|12wwwwwwww21
+|12wddddddw21
+|12wddddddw21
+|122222222221
+|1x1x1x1x1x11
+C 1=000000 2=242424 3=484848
+S ice_disk_black
+USE FLOPPY
+G 10 15
+|12KKKKKKKK21
+|12KrrrrrrK21
+|12KRRRRRRK21
+|12KrrrrrrK21
+|12KRRRRRRK21
+|122222222221
+|1x1x1x1x1x11
+C 1=232a18 2=4f5a34 3=78874c
+S ice_disk_military
+USE FLOPPY
+|12wrrrrrrw21
+|12wRRRRRRw21
+|12wrrrrrrw21
+|12wwwwwwww21
+|122222222221
+|1x1x1x1x1x11
+C 1=353535 2=828282 3=acacac
+S tuning_disk
+USE FLOPPY
+G 10 15
+|12uwUuUuwU21
+|12UUuQuUUu21
+|12uQUUuQUU21
+|12UuUwUuQu21
+|12uUuuUUuU21
+|122222222221
+|1x1x1x1x1x11
+# ---------------- нейрочип: процессор
+MACRO CHIP
+G 10 10
+|...C2C2C2C
+|..xxxxxxxxx
+|.xqQQQQQQqqx
+|CxQquqqqqqqxC
+|2xQqxxxxxqqx2
+|CxQqxxxxxqqxC
+|2xQqxxxxxqqx2
+|CxQqxxxxxqqxC
+|2xqqxxxxxqSx2
+|CxqqqqqqqqSxC
+|.xqqqqqqSSSx
+|..xxxxxxxxx
+|...C2C2C2C
+END
+C 2=204120
+S neurochip_blank
+USE CHIP
+D s 15,15 16,15 15,16
+S neurochip
+USE CHIP
+S neurochip_label
+G 14 14
+|eeeee
+|eeeee
+|eeeee
+|eeeee
+|eeeee
+S engram
+USE CHIP
+C 3=6a4a18 4=c07828 5=ffd070
+G 14 14
+|33333
+|34443
+|345e3
+|34553
+|33333
+S engram_dim
+USE CHIP
+C 3=4a3018 4=805020 5=c07828
+G 14 14
+|33333
+|33433
+|34543
+|33433
+|33333
+# ---------------- датаджек
+MACRO JACK
+G 4 20
+|....ooo
+|...omlMo
+|..omlMmo
+|.cCoMmOo
+|cCcdoOo
+|dcd..
+END
+S datajack
+W b B 11,21 16,21 21,19 24,15 23,10 19,7 13,7 9,10 9,14 12,17
+W r R 10,20 15,19 20,17 21,13 19,10 15,9 12,11 12,14
+USE JACK
+D i 9,22
+S datajack_service
+C 1=d8b860 2=806733
+W 1 2 11,21 16,21 21,19 24,15 23,10 19,7 13,7 9,10 9,14 12,17
+W S x 10,20 15,19 20,17 21,13 19,10 15,9 12,11 12,14
+USE JACK
+D r 9,22
+# ---------------- прочее железо
+C 1=59272a 2=a62228
+S shackle
+G 8 7
+|....jjjjjjjj
+|...jHhhhhhhgj
+|..jHhjjjjjjggj
+|..jhgj....jgGj
+|..jhgj....jgGj
+|jjjjjjjjjjjjjjjj
+|jHHHHHHHHHHHHhhj
+|jHhhhhhhhhhhhhgj
+|jhhjjjjjjjjjjggj
+|jhhj1222223RjgGj
+|jhhj12222222jgGj
+|jhgj11111111jgGj
+|jggjjjjjjjjjjGGj
+|jgggggggggggGGGj
+|jGcGGGGGGGGGGcGj
+|jjjjjjjjjjjjjjjj
+C 1=59272a 2=a62228 3=e8503c
+S fuse
+G 10 7
+|..CC....CC
+|..dd....dd
+|.jjjjjjjjjj
+|jHhhhhhhhggj
+|jhhgggggGGGj
+|122223332221
+|123333332221
+|1CCxxCCxxCC1
+|1CxxCCxxCCx1
+|1xxCCxxCCxx1
+|122333322221
+|122222222211
+|112222222111
+|jhhgggggGGGj
+|jggGGGGGGjjj
+|.jjjjjjjjjj
+S station_item
+D S 23,5 23,6 23,7 23,8 23,9
+D r 23,4
+G 5 8
+|.......jjjjjj
+|......jhj..jgj
+|.jjjjjjjjjjjjjjjjjjj
+|jHHHHHHHHHHHHHHHhhhgj
+|jHhhhhhhhhhhhhhhhhggj
+|jhhxxxxxxxhhgGGGGgggj
+|jhhxTttixxhhGxxxxGggj
+|jhhxxxxxxxhgGxixrGgGj
+|jhggggggggggGxxxxGgGj
+|jGGGGGjCCjGGGjCCjGGGj
+|jhgggggddgggggddgGGGj
+|jgggggggggggggGGGGGGj
+|jGGGGGGGGGGGGGGGGGGjj
+|.jjjjjjjjjjjjjjjjjjj
+S beacon
+D S 19,6 19,7 19,8 19,9
+D r 19,5
+G 11 10
+|xxxxxxxxxx
+|xSSSsssssx
+|xSxxxxxxsx
+|xSx1221xsx
+|xsx1231xXx
+|xsxxxxxxXx
+|xsMsMsMXXx
+|xsssssXXXx
+|xsMsMsrXXx
+|xssXXXXXXx
+|xxxxxxxxxx

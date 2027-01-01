@@ -28,6 +28,7 @@
 	name = "cybertech deck"
 	desc = "A hardened cranial deck issued to information technicians: built to guard the Web rather than to break it. In the Web its owner shows up as a shielded warden."
 	default_scripts = list(/singleton/cyber_script/ping, /singleton/cyber_script/tech/mend, /singleton/cyber_script/tech/scrub, /singleton/cyber_script/tech/trace, /singleton/cyber_script/tech/vulcan, /singleton/cyber_script/aegis, /singleton/cyber_script/tech/quarantine, /singleton/cyber_script/sudo)
+	icon_state = "deck_tech"
 	max_heat = 120
 	script_bays = 9
 	hack_power = 0.8
@@ -88,7 +89,6 @@
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/tech
 	glyph = "btn_script"
-	chip_state = "chip"
 
 /singleton/cyber_script/tech/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	return user.is_cybertech() ? null : "[name] answers only to a cybertech deck."

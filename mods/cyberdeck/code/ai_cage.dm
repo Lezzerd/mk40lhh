@@ -329,9 +329,8 @@
 /obj/item/cyber_shackle
 	name = "shackle module"
 	desc = "A fist-sized block of steel that decides where a mind is allowed to be. It fits the socket of an AI core, and it wants an ID with AI upload access nearby."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "shackle"
-	color = CYBER_LEASH_COLOR
 	w_class = ITEM_SIZE_NORMAL
 	force = 8
 	origin_tech = list(TECH_DATA = 4, TECH_MATERIAL = 3)

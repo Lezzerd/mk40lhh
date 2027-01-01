@@ -18,6 +18,7 @@
 
 /obj/item/cyber_datajack/service
 	name = "service datajack"
+	icon_state = "datajack_service"
 	desc = "A workshop datajack on a long lead, for people who service implants without having any. It fits reconfiguration tables; with no neuroport behind it, it opens nothing else."
 
 /obj/item/cyber_datajack/service/needs_neuroport()
@@ -36,9 +37,8 @@
 /obj/item/cyber_tuning_disk
 	name = "fine-tuning disk"
 	desc = "The label has been scraped off. What is left reads: SERVICE MODE, NOT FOR PATIENTS. It fits a neural reconfiguration table."
-	icon = CYBER_ICON
+	icon = CYBER_ITEM_ICON
 	icon_state = "tuning_disk"
-	color = CYBER_COLOR_PROXY
 	w_class = ITEM_SIZE_TINY
 
 /obj/item/stock_parts/circuitboard/optable/cyber_reconfig

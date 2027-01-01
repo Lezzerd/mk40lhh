@@ -7,7 +7,9 @@
 	name = "cyberdeck"
 	desc = "A cranial cyberdeck: a neural processor with seven script bays that lets its owner dive into the Web."
 	action_button_name = null
-	icon_state = "cranial_aug"
+	icon = CYBER_ITEM_ICON
+	icon_state = "deck"
+	default_action_type = /datum/action/item_action/organ/augment/cyber
 	augment_slots = AUGMENT_HEAD
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)
 	origin_tech = list(TECH_DATA = 4, TECH_MAGNET = 3, TECH_ENGINEERING = 3, TECH_ESOTERIC = 2)
@@ -50,9 +52,8 @@
 /obj/item/cyber_script_chip
 	name = "script chip"
 	desc = "A data chip holding one netrunner script."
-	icon = CYBER_ICON
-	icon_state = "chip"
-	color = CYBER_COLOR_NODE
+	icon = CYBER_ITEM_ICON
+	icon_state = "script_blue"
 	w_class = ITEM_SIZE_TINY
 	var/script_type
 	var/singleton/cyber_script/script
@@ -88,7 +89,9 @@
 	name = "neuroport"
 	desc = "A neural interface port in the forearm housing a retractable fibre-optic datajack."
 	action_button_name = "Deploy datajack"
-	icon_state = "circuit"          // без состояния кнопка действия падает с ошибкой
+	icon = CYBER_ITEM_ICON
+	icon_state = "neuroport"
+	default_action_type = /datum/action/item_action/organ/augment/cyber
 	augment_slots = AUGMENT_ARM
 	item = /obj/item/cyber_datajack
 	augment_flags = AUGMENT_BIOLOGICAL | AUGMENT_SCANNABLE   // только в плоть (не в протезы)

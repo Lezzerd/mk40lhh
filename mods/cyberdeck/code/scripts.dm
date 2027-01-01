@@ -7,9 +7,9 @@
 /singleton/cyber_script
 	var/name = "script"
 	var/desc = "Does something."
-	/// Иконки: кнопка HUD (btn_*) и предмет-чип (chip_*)
+	/// Иконки: кнопка HUD (btn_*) и предмет-чип (script_*, items.dm)
 	var/glyph = "btn_script"
-	var/chip_state = "chip"
+	var/chip_state = "script_blue"
 	var/heat = 10
 	var/cooldown = 5 SECONDS
 	/// Команда консоли (первое слово) и строка справки
@@ -37,7 +37,6 @@
 	name = "PING"
 	desc = "Lights up every networked device in the compartment you stand in, whatever its size, and the implants of everyone inside. Everybody in the Web sees the wave."
 	glyph = "btn_ping"
-	chip_state = "chip_ping"
 	heat = 8
 	cooldown = 8 SECONDS
 	command = "ping"
@@ -52,7 +51,6 @@
 	name = "SEED"
 	desc = "One-shot code. Installs a relay on a console or an APC whose firewall is down. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
 	glyph = "btn_proxy"
-	chip_state = "chip_proxy"
 	heat = 25
 	cooldown = 20 SECONDS
 	command = "install"
@@ -98,7 +96,6 @@
 	name = "CRACK"
 	desc = "Cracks the firewall of a console or an APC so a SEED can be installed. It is slow and quiet; the one-shot SERIAL code does the same at once."
 	glyph = "btn_script"
-	chip_state = "chip"
 	heat = 10
 	cooldown = 12 SECONDS
 	command = "breach"

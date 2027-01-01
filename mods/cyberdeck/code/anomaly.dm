@@ -716,9 +716,8 @@
 /obj/item/device/cyber_test_beacon
 	name = "network test beacon"
 	desc = "A debugging tool. Summons network entities and military segments where you stand."
-	icon = 'mods/cyberdeck/icons/cyberweb.dmi'
-	icon_state = "chip"
-	color = CYBER_COLOR_MIL
+	icon = CYBER_ITEM_ICON
+	icon_state = "beacon"
 	w_class = ITEM_SIZE_TINY
 
 /obj/item/device/cyber_test_beacon/attack_self(mob/user)
