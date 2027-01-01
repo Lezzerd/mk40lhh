@@ -16,7 +16,8 @@
 #define CYBER_GIFT_COLOR    "#ff3048"
 #define CYBER_SHIELD_TIME   (1 MINUTE)
 #define CYBER_SHIELD_ROW    25                // длиннее этого проём не перекрыть
-#define CYBER_GIFT_RADS     60
+#define CYBER_GIFT_RADS     40
+#define CYBER_GIFT_RAD_REST (45 SECONDS)      // датчик перегрет: того же человека раньше не тронуть
 #define CYBER_GIFT_SIGHT    20                // дальше экрана отметки не рисуем
 #define CYBER_FUEL_PART     0.05
 #define CYBER_THRUST_BOOST  2
@@ -186,6 +187,10 @@ goto *next(door);"}
 	var/mob/living/silicon/ai/A = cyber_will()
 	return moods && cyber_cruel && A && A.cyber_has_pact(moods[1])
 
+/mob/living/carbon/human
+	/// до какого времени датчики костюма остывают после облучения
+	var/cyber_rad_rest = 0
+
 /mob/observer/cyberspace/ai/menu_extra(atom/A)
 	. = ..()
 	if (!core)
@@ -229,7 +234,13 @@ goto *next(door);"}
 					console_error("The sensors are off.")
 					return
 				if (action == "irradiate")
+					if (H.cyber_rad_rest > world.time)
+						console_error("The sensors are still hot.")
+						return
+					H.cyber_rad_rest = world.time + CYBER_GIFT_RAD_REST
 					H.apply_radiation(CYBER_GIFT_RADS)
+					playsound(H, 'sound/machines/twobeep.ogg', 35, TRUE)
+					H.visible_message(SPAN_WARNING("The suit sensors of [H] tick like a geiger counter."), SPAN_DANGER("Your suit sensors tick like a geiger counter. The cloth over them is hot."))
 					log_and_message_admins("(AI) irradiated [key_name(H)] through the suit sensors.", src, get_turf(H), H)
 				else
 					H.radiation = max(0, H.radiation - CYBER_GIFT_RADS)
@@ -698,6 +709,7 @@ var/global/cyber_burning = FALSE
 #undef CYBER_SHIELD_TIME
 #undef CYBER_SHIELD_ROW
 #undef CYBER_GIFT_RADS
+#undef CYBER_GIFT_RAD_REST
 #undef CYBER_GIFT_SIGHT
 #undef CYBER_FUEL_PART
 #undef CYBER_THRUST_BOOST

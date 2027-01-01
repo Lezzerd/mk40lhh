@@ -25,6 +25,8 @@
 #define CYBER_SCHEM_GAP_MAX    (6 MINUTES)
 #define CYBER_SCHEM_GRAB_TIME  (5 SECONDS)
 #define CYBER_SCHEM_FILE_SIZE  4
+#define CYBER_SCHEM_HOME       8     // во сколько раз вероятнее код здешнего изготовителя
+#define CYBER_SCHEM_LEAK       6     // в скольких тайлах от обрывка мигает техника
 #define CYBER_SCHEM_COLOR      "#6cd8b8"
 #define CYBER_BOT_CONSOLE      10            // TFLOPS с консоли
 #define CYBER_BOT_HANDHELD     5
@@ -125,6 +127,23 @@
 	for (var/datum/cyber_schematic/F in schematics)
 		. -= F.script
 
+/// Код утекает оттуда, где работает техника его изготовителя: за инженерным -- к инженерам, за военным -- к охране.
+/singleton/cyber_web/proc/local_pool(list/pool, turf/at)
+	. = pool.Copy()
+	var/static/list/homes = list(
+		"Engineering" = list("Hephaestus Industries", "Grayson Manufactories", "Xion Industrial", "Einstein Engines", "SeptEnergo"),
+		"Medical" = list("Zeng-Hu Pharmaceuticals", "Bishop Cybernetics", "Xynergy"),
+		"Science" = list("Ward-Takahashi", "Morpheus Cyberkinetics", "Bishop Cybernetics", "DAIS"),
+		"Security" = list("SAARE", "PCRC", "SCG Fleet", "the Gorlex Marauders"),
+		"Command" = list("NanoTrasen", "SCG Fleet", "PCRC"),
+		"Supply" = list("the Free Trade Union", "StarLink Union", "Grayson Manufactories", "KosPut"),
+		"Service" = list("Astro Media-Journalism", "SIBI", "the Cyber-Jacks", "KosPut"))
+	var/singleton/cyber_channel/C = channel_for(at.loc)
+	var/list/local = C ? homes[C.name] : null
+	for (var/singleton/cyber_script/S in .)
+		if (S.maker in local)
+			.[S] *= CYBER_SCHEM_HOME
+
 /// Выбросить обрывок на уровень z (или точно на тайл at).
 /singleton/cyber_web/proc/spawn_schematic(zlevel, turf/at)
 	if (!at)
@@ -140,7 +159,7 @@
 		return null
 	var/datum/cyber_schematic/F = new
 	F.spot = at
-	F.script = pickweight(pool)
+	F.script = pickweight(local_pool(pool, at))
 	F.expire = world.time + CYBER_SCHEM_LIFE
 	schematics += F
 	for (var/mob/observer/cyberspace/R in runners)
@@ -148,7 +167,22 @@
 			R.console_print("Your deck catches a stray checksum: unsigned source code is drifting nearby.", CYBER_SCHEM_COLOR)
 			sound_to(R, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
 		R.refresh_view(TRUE)
+	F.leak()
 	return F
+
+/// В настоящем мире рядом с обрывком сбоит машина: код откуда-то вытек.
+/datum/cyber_schematic/proc/leak()
+	if (QDELETED(src) || !spot)
+		return
+	var/obj/machinery/best
+	for (var/obj/machinery/M in range(CYBER_SCHEM_LEAK, spot))
+		if (M.is_powered() && (istype(M, /obj/machinery/computer) || istype(M, /obj/machinery/vending) || istype(M, /obj/machinery/light)))
+			if (!best || get_dist(spot, M) < get_dist(spot, best))
+				best = M
+	if (best)
+		cyber_malfunction_fx(best, CYBER_SCHEM_COLOR, FALSE)
+		playsound(best, 'sound/machines/dotprinter.ogg', 12, TRUE)
+	addtimer(new Callback(src, PROC_REF(leak)), rand(40, 80) SECONDS)
 
 
 /mob/observer/cyberspace
@@ -546,6 +580,8 @@
 #undef CYBER_SCHEM_GRAB_TIME
 #undef CYBER_SCHEM_FILE_SIZE
 #undef CYBER_SCHEM_COLOR
+#undef CYBER_SCHEM_HOME
+#undef CYBER_SCHEM_LEAK
 #undef CYBER_BOT_CONSOLE
 #undef CYBER_BOT_HANDHELD
 #undef CYBER_COMPILE_TIME

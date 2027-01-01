@@ -212,11 +212,10 @@
 	if (alarmed[key] > world.time)
 		return
 	alarmed[key] = world.time + CYBER_SENTRY_LIFE
-	runner.console_error("[name]: INTRUSION DETECTED. Sentries deployed.")
+	runner.console_error("[name]: INTRUSION DETECTED. Sentries compiling.")
 	runner.system_voice("brute", TRUE)
 	sound_to(runner, sound('sound/machines/warning-buzzer.ogg', volume = 30))
-	for (var/i = 1 to CYBER_FORTRESS_SENTRIES)
-		runner.spawn_sentry(src)
+	addtimer(new Callback(runner, TYPE_PROC_REF(/mob/observer/cyberspace, wake_sentries), src), CYBER_SENTRY_WAKE)
 	warn_technicians("[name] IS UNDER ATTACK", "Black ICE of the [lowertext(name)] ([area.name]) is being broken. Intrusion traced to the APC in [runner.entry_apc ? cyber_area_name(runner.entry_apc) : "an unknown compartment"].")
 
 /// Предупреждение сисопу, если он сейчас в Сети. В реальный мир ничего не уходит.
@@ -418,6 +417,13 @@
 		qdel(S)
 		return
 	sentries += S
+
+/// Ядро собрало стражей: у раннера было время на одно дело.
+/mob/observer/cyberspace/proc/wake_sentries(datum/cyber_fortress/F)
+	if (leaving || QDELETED(src) || QDELETED(F))
+		return
+	for (var/i = 1 to CYBER_FORTRESS_SENTRIES)
+		spawn_sentry(F)
 
 /mob/observer/cyberspace/proc/sentry_tick()
 	for (var/datum/cyber_entity/sentry/S in sentries.Copy())

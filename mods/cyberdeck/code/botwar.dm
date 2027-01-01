@@ -18,9 +18,9 @@
 // ---------------------------------------------------------------------------
 #define CYBER_MODE_SWITCH   (10 SECONDS)
 #define CYBER_MODE_BEAT     (5 SECONDS)
-#define CYBER_COIN_WORK     6000            // десять консолей -- монета в минуту
+#define CYBER_COIN_WORK     600             // десять консолей -- десять монет в минуту
 #define CYBER_COIN_FLOOR    0.2
-#define CYBER_COIN_SLIP     0.005           // настолько падает курс от одной монеты
+#define CYBER_COIN_SLIP     0.001           // настолько падает курс от одной монеты
 #define CYBER_COIN_HEAL     0.01            // и настолько отрастает за минуту
 #define CYBER_RAID_REACH    7
 #define CYBER_WATCH_REACH   6

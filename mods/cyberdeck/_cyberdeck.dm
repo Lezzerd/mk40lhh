@@ -284,6 +284,7 @@
 #define CYBER_ICE_REGROW        (2 MINUTES)     // через сколько разбитый лёд нарастает
 #define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
 #define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу
+#define CYBER_SENTRY_WAKE       (10 SECONDS)            // от тревоги до выхода стражей из ядра
 #define CYBER_SENTRY_STEP       (0.8 SECONDS)
 #define CYBER_SENTRY_LIFE       (90 SECONDS)
 #define CYBER_SENTRY_HEAT       15              // нагрев деки при касании стража
