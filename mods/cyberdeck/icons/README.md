@@ -25,7 +25,7 @@
 | Глифы скриптов | `hand_*` — один на скрипт, плюс `hand_hammer` (заряженный BREACH) и `hand_cord` (шнур); `thread` — нить, растягивается кодом |
 | Люди с имплантами | `body_trace` `body_wired` `body_full` (силуэт по числу имплантов), `body_ice_1..3` (лёд: целый — разбитый), `body_open`; `hacked` — помехи взломанного (и в Сети, и в реальном мире) |
 | Крепости и выстрелы | `cyber_core.dmi` (32x32): `rack` `tower` `conduit` `plate`, голограммы `eng` `med` `sec` `cmd` `sci`, `shot`, `hit`; `cyber_halo.dmi` (96x96): `halo` `halo_in` |
-| Пустота, вход | `cyber_void.dmi` (256x256): `hole`; `cyber_scan.dmi` (192x160): `scan` (20 кадров, без повтора), `whole`, `bad`; цвет запечён |
+| Пустота, вход | `cyber_void.dmi` (256x256): `hole`; `cyber_psy.dmi` (304x240) — карты смещения, не картинки: `swirl`, `melt`, `glitch` (8 кадров); красный — сдвиг по x, зелёный — по y, 128 — на месте |
 | Диск точной настройки | `tuning_disk` |
 | MUTEX на шлюзах | `gate` `gate_open`; половины двойного: `_l` `_r` (вдоль X), `_b` `_t` (вдоль Y) |
 | Чипы навыков | `neurochip` `neurochip_blank` |
