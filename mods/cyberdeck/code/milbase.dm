@@ -426,7 +426,7 @@
 	C.console_error("LETHAL ICE: neural feedback. You taste blood.")
 	..()
 	if (!QDELETED(C) && !C.leaving)
-		C.defense_burn(10, 4, "HUNTER", 0)
+		C.defense_burn(10, 4, "LICENSE CHECK", 0)
 
 /mob/observer/cyberspace/proc/spawn_killer(datum/cyber_fortress/F)
 	var/datum/cyber_entity/sentry/killer/K = new (src)

@@ -31,8 +31,10 @@
 
 /datum/cyber_anomaly
 	var/name = "ANOMALY"
-	var/state = "ent_polter"
+	var/state = "ent_setup"
 	var/color = "#ffffff"
+	/// цвет самого спрайта, если он уже раскрашен; подпись и следы всё равно цвета color
+	var/skin
 	var/desc = ""
 	var/cry
 	var/turf/spot
@@ -54,31 +56,35 @@
 	var/obj/machinery/power/apc/lit_apc
 
 /datum/cyber_anomaly/polter
-	name = "POLTERGEIST"
-	state = "ent_polter"
+	name = "SETUP"
+	state = "ent_setup"
+	skin = "#ffffff"
 	color = "#a48ad8"
-	desc = "Doors and lights obey something that is not the crew."
+	desc = "It says Next, Next, Next. Doors and lights agree."
 	cry = 'sound/effects/ghost.ogg'
 
 /datum/cyber_anomaly/leech
-	name = "LEECH"
-	state = "ent_leech"
+	name = "LEECHER"
+	state = "ent_leecher"
+	skin = "#ffffff"
 	color = "#86dc7c"
-	desc = "It drinks from the power grid and grows."
+	desc = "It takes from the power grid and gives nothing back. 99%."
 	cry = 'sound/hallucinations/growl1.ogg'
 
 /datum/cyber_anomaly/screamer
-	name = "SCREAMER"
-	state = "ent_screamer"
+	name = "INTRO"
+	state = "ent_intro"
+	skin = "#ffffff"
 	color = "#dc6080"
-	desc = "It borrows every speaker it can reach."
+	desc = "It sends greetings through every speaker it can reach. It cannot be skipped."
 	cry = 'sound/hallucinations/wail.ogg'
 
 /datum/cyber_anomaly/worm
-	name = "WORM"
-	state = "ent_worm"
+	name = "AUTORUN"
+	state = "ent_autorun"
+	skin = "#ffffff"
 	color = "#cf9f5c"
-	desc = "Consoles go dark and cameras go blind along its path."
+	desc = "Somebody put in the wrong disk. Consoles go dark along its path."
 	cry = 'sound/effects/screech.ogg'
 
 /datum/cyber_anomaly/Destroy()
@@ -456,7 +462,7 @@
 	var/image/I = image(CYBER_ICON, A.spot, A.state)
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_FX - 0.2
-	I.color = A.color
+	I.color = A.skin || A.color
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = PIXEL_SCALE
 	var/image/label = image(loc = A.spot)
@@ -630,19 +636,19 @@
 	var/path
 
 /singleton/cyber_specimen/polter
-	name = "POLTERGEIST"
+	name = "SETUP"
 	id = "poltergeist"
 	path = /datum/cyber_anomaly/polter
 /singleton/cyber_specimen/leech
-	name = "LEECH"
+	name = "LEECHER"
 	id = "leech"
 	path = /datum/cyber_anomaly/leech
 /singleton/cyber_specimen/screamer
-	name = "SCREAMER"
+	name = "INTRO"
 	id = "screamer"
 	path = /datum/cyber_anomaly/screamer
 /singleton/cyber_specimen/worm
-	name = "WORM"
+	name = "AUTORUN"
 	id = "worm"
 	path = /datum/cyber_anomaly/worm
 

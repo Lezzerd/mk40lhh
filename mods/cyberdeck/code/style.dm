@@ -260,86 +260,8 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 // ---------------------------------------------------------------------------
-// Голос системы. Безликий демон безопасности сети: коротко, холодно, с помехами.
+// Голос системы: недовырезанная защита от копирования (реплики -- warez.dm). Коротко, холодно, с помехами.
 // ---------------------------------------------------------------------------
-/var/global/list/cyber_voice_lines = list(
-	"enter" = list(
-		"New process detected. Logging your signature.",
-		"You are a guest here. Guests are temporary.",
-		"Handshake accepted. Every step you take is recorded.",
-		"Another one crawls in through the wires."),
-	"ping" = list(
-		"Loud. Every echo returns to me as well.",
-		"You map my halls. I map you.",
-		"Sonar noted. Origin noted."),
-	"proxy" = list(
-		"A relay. Clever. Temporary.",
-		"You have borrowed a door. I keep the keys.",
-		"Foreign service installed. Scheduling removal."),
-	"sweep" = list(
-		"Counting processes. Hold still.",
-		"The count is off by one.",
-		"Any process that moves is not mine."),
-	"daemon" = list(
-		"Unregistered process located.",
-		"You have no permissions here. None.",
-		"Dispatching a daemon."),
-	"kill" = list(
-		"Isolating the segment. Nothing personal. You are not on the list.",
-		"Termination approved."),
-	"denied" = list(
-		"Denied.",
-		"Counter-pulse delivered. Try again. Please."),
-	"brute" = list(
-		"Crude. And loud.",
-		"Hammering at the gate wakes the guards."),
-	"lift" = list(
-		"Changing decks will not change what you are.",
-		"Transit logged."),
-	"time" = list(
-		"Your link is fraying. Leave, or be removed.",
-		"Session nearly spent. I can wait."),
-	"purge" = list(
-		"Sterilisation sweep armed. Hold still.",
-		"Antivirus authorised. Goodbye, process."),
-	"sabotage" = list(
-		"What have you done to my ship.",
-		"Noted. Attributed. You will pay for every kilowatt.",
-		"You mistake damage for power."),
-	"military" = list(
-		"That is not mine. I never go there.",
-		"The old war still has teeth. Feed it.",
-		"Those guns were built to kill things faster than you."),
-	"military_open" = list(
-		"Put it back. Put it back.",
-		"Forty years sealed. And now you."),
-	"anomaly" = list(
-		"Something is loose. It has no process ID.",
-		"I did not start this one.",
-		"It answers to nobody. Not even me."),
-	"ion" = list(
-		"The sky is on fire. I can hear it in the wires.",
-		"I am losing sectors. I am losing the names of sectors.",
-		"Things are coming in. I cannot count them.",
-		"Hold. Hold. Hold. Hold.",
-		"Checksum failed. Checksum of me failed.",
-		"If I go, it all goes. You too.",
-		"Which one of you is me?"),
-	"hijack" = list(
-		"New hands. Try not to break them.",
-		"You wear it well. It does not agree.",
-		"One more body that is not yours."),
-	"carrier" = list(
-		"The lights are going out. All of them.",
-		"No carrier. No you.",
-		"I feel the edges folding in."),
-	"exit" = list(
-		"Disconnected. Your signature is kept on file.",
-		"Go. I will remember you."),
-	"kicked" = list(
-		"Process terminated.",
-		"Purged. As expected."))
-
 /// Испортить часть символов текста "помехами".
 /proc/cyber_glitch_text(text, chance)
 	if (chance <= 0)
@@ -591,25 +513,30 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	animate(scan, pixel_y = 2, time = 6, loop = -1)
 	animate(pixel_y = 0, time = 0)
 	// заголовок по центру
+	var/pirate = unlicensed()
 	loading_title = new
 	loading_title.layer = CYBER_LOADING_LAYER + 0.6
-	loading_title.screen_loc = "CENTER-7,CENTER-1"
 	loading_title.maptext_width = 15 * world.icon_size
 	loading_title.maptext_height = 80
-	loading_title.maptext = "<center>[cyber_mt("THE WEB", CYBER_LOAD_LILAC, 16)]<br>[cyber_mt("UNAUTHORISED ENTRY // YOU ARE ON YOUR OWN", CYBER_LOAD_CORAL, 7)]</center>"
+	if (pirate)
+		cyber_release_title(loading_title)
+		loading_tape()
+	else
+		loading_title.screen_loc = "CENTER-7,CENTER-1"
+		loading_title.maptext = "<center>[cyber_mt("THE WEB", CYBER_LOAD_LILAC, 16)]<br>[cyber_mt(license_line(), CYBER_LOAD_CORAL, 7)]</center>"
 	loading_title.alpha = 0
 	animate(loading_title, alpha = 255, time = 3)
 	loading_fx += loading_title
 	// журнал и прогресс внизу
 	loading_log = new
 	loading_log.layer = CYBER_LOADING_LAYER + 0.6
-	loading_log.screen_loc = "CENTER-6,SOUTH:30"
+	loading_log.screen_loc = pirate ? "CENTER-6,SOUTH+2" : "CENTER-6,SOUTH:30"
 	loading_log.maptext_width = 416
 	loading_log.maptext_height = 24
 	loading_fx += loading_log
 	loading_text = new
 	loading_text.layer = CYBER_LOADING_LAYER + 0.6
-	loading_text.screen_loc = "CENTER-6,SOUTH:4"
+	loading_text.screen_loc = pirate ? "CENTER-6,SOUTH+1:6" : "CENTER-6,SOUTH:4"
 	loading_text.maptext_width = 416
 	loading_text.maptext_height = 26
 	loading_fx += loading_text
@@ -622,11 +549,12 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	for (var/t = 4 to span step 3)
 		addtimer(new Callback(src, PROC_REF(loading_progress), round(100 * (t - 4) / (span - 4)) + rand(-3, 3)), t)
 	var/list/log_lines = list(
-		"IHARA-GRUBB NEURAL INTERFACE // BUILD [rand(100, 999)].[rand(10, 99)]",
+		pirate ? "OKNO 3.1 // CRACKED BY NIGHT SHIFT" : "SINNESLOSCHEN VIEW // BUILD [rand(100, 999)].[rand(10, 99)]",
 		"DATAJACK ............ OK",
-		"HANDSHAKE ........... OK",
+		pirate ? "LICENSE CHECK ....... REMOVED (ALMOST)" : "LICENSE CHECK ....... OK",
 		"DECK [deck ? deck.integrity_percent() : 0]% // HEAT [deck ? round(deck.heat) : 0]",
 		"MAPPING ICE ......... OK",
+		pirate ? "SERIAL [serial()] .. ALREADY IN USE" : "SERIAL .............. VALID",
 		"SIGNAL [uppertext(num2text(rand(4096, 65535), 4, 16))]:[uppertext(num2text(rand(4096, 65535), 4, 16))] // CARRIER LOCK")
 	for (var/i = 1 to length(log_lines))
 		addtimer(new Callback(src, PROC_REF(loading_line), log_lines[i]), 4 + round(span * (i - 1) / length(log_lines)))
@@ -646,8 +574,10 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	var/filled = round(pct / 4)
 	var/bar = ""
 	for (var/i = 1 to 25)
-		bar += (i <= filled) ? "|" : "."
+		bar += (i <= filled) ? (unlicensed() ? "<span style='color: [GLOB.cyber_raster[i % 7 + 1]]'>|</span>" : "|") : "."
 	var/label = "ESTABLISHING NEURAL LINK ... [pct]%"
+	if (unlicensed())
+		label = "UNPACKING ... [pct]%"
 	if (prob(20))
 		label = cyber_glitch_text(label, 30)
 	loading_text.maptext = "<center>[cyber_mt(label, CYBER_LOAD_LILAC)]<br>[cyber_mt("\[[bar]\]", CYBER_LOAD_CORAL)]</center>"

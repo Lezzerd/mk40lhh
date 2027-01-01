@@ -298,6 +298,7 @@
 			label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
 			cyber_draw_text(label, "[F.dept]-CORE", 30)
 			I.overlays += label
+			I.overlays += cyber_tracker_label(F.core, F.color)
 			shown_cores[F] = I
 			client.images += I
 			animate(I, transform = matrix(1.5, 0, 0, 0, 1.5, 0), alpha = 255, time = 10, loop = -1, easing = SINE_EASING)
@@ -336,6 +337,7 @@
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	body.alpha = 0
 	runner.client.images += body
+	body.overlays += cyber_seal_image()
 	// выше раннера, ровно висит над полом
 	body.transform = matrix(1.3, 0, 0, 0, 1.3, 4)
 	animate(body, alpha = 255, time = 4)
@@ -393,8 +395,8 @@
 	C.purge_flash()
 	sound_to(C, sound('sound/effects/bsd_zap_1.ogg', volume = 45))
 	QDEL_IN(src, 4)
-	C.console_error("SENTRY TRACE HOOK: it is inside your deck.")
-	C.defense_burn(CYBER_SENTRY_HEAT, CYBER_SENTRY_DAMAGE, "SENTRY", 10)
+	C.console_error("KEY CHECK: it is reading your serial from inside the deck.")
+	C.defense_burn(CYBER_SENTRY_HEAT, CYBER_SENTRY_DAMAGE, "KEY CHECK", 10)
 
 /// Срублен.
 /datum/cyber_entity/sentry/proc/cut_down()

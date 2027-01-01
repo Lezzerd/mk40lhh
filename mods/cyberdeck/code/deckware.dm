@@ -130,7 +130,7 @@
 	var/datum/computer_file/data/cyber_script_file/F = new
 	F.script_type = S.type
 	F.filename = cyber_file_name(S)
-	F.stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.source), "\n", "\[br\]")]"
+	F.stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.nfo()), "\n", "\[br\]")]"
 	return F
 
 /// Записать файл, не затирая тёзку. Не поместился -- файл удаляется, FALSE.
@@ -387,7 +387,7 @@
 		if ("source")
 			var/singleton/cyber_script/S = deck.scripts[slot]
 			if (S)
-				to_chat(H, cyber_listing("[S.name].NSC", S.source, S.hand_color))
+				to_chat(H, cyber_listing("[S.name].NFO", S.nfo(), S.hand_color))
 	if (deck.sealed)
 		return
 	switch (act)

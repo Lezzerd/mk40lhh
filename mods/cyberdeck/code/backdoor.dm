@@ -15,12 +15,12 @@
 #define CYBER_BACKDOOR_COLOR  "#e6bc46"
 
 /singleton/cyber_script/backdoor
-	name = "BACKDOOR"
+	name = "TRAINER"
 	desc = "Plants a one-shot backdoor in a device you have already hacked. Later, in the flesh and within nine tiles, you can trigger it and control the device for ten seconds."
 	heat = 20
 	cooldown = 12 SECONDS
 	command = "install"
-	usage = "install backdoor &lt;NID&gt;"
+	usage = "trainer &lt;NID&gt;"
 	schematic_weight = 10
 	schematic_power = 30
 
@@ -36,11 +36,11 @@
 	var/obj/O = target
 	var/singleton/cyber_node/N = istype(O) ? user.web.node_for(O) : null
 	if (!N)
-		return "BACKDOOR needs a device as its target."
+		return "TRAINER needs a device as its target."
 	if (!length(N.backdoor_options(O)))
 		return "The [N.name] has nothing a backdoor could hold on to."
 	if (!user.has_hacked(O))
-		return "The [N.name] is not hacked. CONNECT to it, BREACH it or cover it with a PROXY first."
+		return "The [N.name] is not hacked. CONNECT to it, CRACK it or cover it with a SEED first."
 	if (user.deck.backdoor_on(O))
 		return "Your backdoor is already in there."
 	var/turf/OT = get_turf(O)
@@ -57,7 +57,7 @@
 	B.deck = deck
 	deck.backdoors += B
 	user.web.backdoors += B
-	user.console_print("BACKDOOR planted in [user.web.nid_of(target)], [cyber_area_name(target)] ([length(deck.backdoors)]/[deck.backdoor_max]). Back in the flesh, get close and use \"Trigger Backdoor\".", CYBER_BACKDOOR_COLOR)
+	user.console_print("TRAINER planted in [user.web.nid_of(target)], [cyber_area_name(target)] ([length(deck.backdoors)]/[deck.backdoor_max]). Back in the flesh, get close and use \"Trigger Backdoor\".", CYBER_BACKDOOR_COLOR)
 	user.cyber_ring(get_turf(target), CYBER_BACKDOOR_COLOR, 3, 7)
 	user.data_stream_fx(get_turf(target), CYBER_BACKDOOR_COLOR, 4)
 	sound_to(user, sound('sound/machines/BoltsDown.ogg', volume = 30))
@@ -182,7 +182,7 @@
 	deck.heat = min(deck.max_heat, deck.heat + 5)
 	sign = new (T, src, H)
 	sound_to(H, sound('sound/machines/triple_beep.ogg', volume = 35))
-	to_chat(H, "<span style='color: [CYBER_BACKDOOR_COLOR]; font-family: monospace;'><b>BACKDOOR OPEN</b> :: [target.name] :: [CYBER_BACKDOOR_TIME / 10]s</span>")
+	to_chat(H, "<span style='color: [CYBER_BACKDOOR_COLOR]; font-family: monospace;'><b>TRAINER ON</b> :: [target.name] :: [CYBER_BACKDOOR_TIME / 10]s</span>")
 	addtimer(new Callback(src, PROC_REF(burn_out)), CYBER_BACKDOOR_TIME)
 	open_menu(H)
 

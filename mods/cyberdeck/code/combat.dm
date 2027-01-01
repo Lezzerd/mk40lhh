@@ -330,6 +330,8 @@
 	return ..()
 
 /datum/cyber_shot/bolt
+	icon_from = CYBER_ICON
+	state = "shot_window"
 	pace = 2
 	left = 9
 	size = 0.9

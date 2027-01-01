@@ -78,7 +78,7 @@
 		if (T.z != z)
 			continue
 		var/wait = length(spots) > 1 ? round(get_dist(src, T) / 2) : 0
-		glitch_fx(T, cyber_glyph_name(S, hard), wait)
+		glitch_fx(T, S.glitch || cyber_glyph_name(S, hard), wait)
 		if (++shown >= CYBER_CAST_TARGETS)
 			break
 

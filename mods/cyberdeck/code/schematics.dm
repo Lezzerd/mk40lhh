@@ -212,7 +212,7 @@
 			return TRUE
 		if ("install")
 			if (length(args_list) && lowertext(args_list[1]) == "backdoor")
-				console_error("The BACKDOOR script is not loaded in your deck.")
+				console_error("The TRAINER script is not loaded in your deck.")
 				return TRUE
 			if (length(args_list) && lowertext(args_list[1]) == "botnet")
 				var/obj/O = console_target(args_list, 2)
@@ -287,7 +287,7 @@
 /datum/computer_file/data/cyber_schematic/proc/setup(singleton/cyber_script/S)
 	script_type = S.type
 	filename = "[cyber_file_name(S)]_src"
-	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.source), "\n", "\[br\]")]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
+	stored_data = "\[b\][S.name]\[/b\]\[br\][replacetext(html_encode(S.nfo()), "\n", "\[br\]")]\[br\]\[br\]Required processing power: \[b\][S.schematic_power] TFLOPS\[/b\] (botnet of [cyber_consoles_for(S.schematic_power)] consoles)."
 
 /proc/cyber_consoles_for(power)
 	return -round(-power / CYBER_BOT_CONSOLE)

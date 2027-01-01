@@ -524,7 +524,7 @@
 		label.plane = CYBER_PLANE_TEXT
 		label.color = N.color
 		label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-		cyber_draw_text(label, "INFECTED", 30)
+		cyber_draw_text(label, N.name == "AUTORUN" ? "NEW FOLDER 2" : "PREINSTALLED", 30)
 		I.overlays += label
 		animate(I, transform = matrix(1.25, 0, 0, 0, 1.25, 0), time = 5, loop = -1, easing = SINE_EASING)
 		animate(transform = matrix(0.9, 0, 0, 0, 0.9, 0), time = 5, easing = SINE_EASING)

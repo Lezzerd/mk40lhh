@@ -245,7 +245,7 @@
 	var/mob/living/exosuit/E = M
 	if (istype(E))
 		. += LAZYLEN(E.pilots) ? "  PILOTED" : "  EMPTY"
-		. += web.proxy_covering(E) ? "  IN PROXY REACH" : "  OUT OF PROXY REACH"
+		. += web.proxy_covering(E) ? "  IN SEED REACH" : "  OUT OF SEED REACH"
 
 /mob/observer/cyberspace/console_scan()
 	. = ..()
@@ -392,7 +392,7 @@
 	if (!denial && (M.z != z || get_dist(src, M) > CYBER_HIJACK_RANGE))
 		denial = "OUT OF RANGE"
 	if (!denial && istype(M, /mob/living/exosuit) && !needs_no_proxy && !web.proxy_covering(M))
-		denial = "OUT OF PROXY REACH"
+		denial = "OUT OF SEED REACH"
 	if (denial)
 		hijack_target = null
 		console_error("HIJACK broken: [denial].")

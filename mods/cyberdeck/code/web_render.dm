@@ -140,9 +140,7 @@
 
 /obj/screen/cyber_text/banner/Initialize()
 	. = ..()
-	maptext = cyber_mt("THE WEB // IHARA-GRUBB INTERFACE<br>&gt; SESSION [rand(1000, 9999)]-[rand(100, 999)] // LINK STABLE", "#6fd0dc")
-	animate(src, alpha = 205, time = 9, loop = -1)
-	animate(alpha = 255, time = 9)
+	alpha = 0
 
 /obj/screen/cyber_text/status
 	screen_loc = "WEST+1,NORTH-9"

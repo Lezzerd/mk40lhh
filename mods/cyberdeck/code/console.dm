@@ -163,6 +163,12 @@
 		return
 	var/cmd = lowertext(words[1])
 	var/list/args_list = words.Copy(2)
+	var/typed = uppertext(cmd)
+	var/release = cyber_release_command(cmd)    // новые имена скриптов -- поверх прежних команд
+	if (release)
+		var/list/real = splittext(release, " ")
+		cmd = real[1]
+		args_list = real.Copy(2) + args_list
 	console_print(html_encode(raw), "#ffffff", "cmd")
 	command_flash()
 	sound_to(src, sound(pick('sound/machines/keyboard/keystroke1.ogg', 'sound/machines/keyboard/keystroke2.ogg', 'sound/machines/keyboard/keystroke3.ogg'), volume = 20))
@@ -217,7 +223,7 @@
 			if (extra_command(cmd, args_list, raw))
 				return
 			if (is_script_command(cmd))
-				console_error("The [uppertext(cmd)] script is not in your deck, or its last copy is spent.")
+				console_error("The [typed] script is not in your deck, or its last copy is spent.")
 			else
 				console_error("'[cmd]'?")
 
@@ -244,7 +250,7 @@
 		if (linked[O] > world.time)
 			flags += "LINKED"
 		if (web.proxy_on(O))
-			flags += "PROXY"
+			flags += "SEED"
 		else if (N.proxy_host)
 			flags += web.is_breached(O) ? "FIREWALL DOWN" : "FIREWALL"
 		if (web.proxy_covering(O))

@@ -492,7 +492,7 @@
 		if (2)
 			return "ice_hard"
 		if (3)
-			return "ice_black"
+			return cyber_hash(T, 31) % 2 ? "ice_black" : "ice_drm"
 	return "ice_mil"
 
 /proc/cyber_floor_state(turf/T)
@@ -777,9 +777,9 @@
 	lines += "DECK  [deck.integrity_percent()]%"
 	for (var/datum/cyber_proxy/P in web.proxies)
 		if (P.owner == src)
-			lines += "PROXY [P.area ? "APC" : "TERM"] [cyber_clock(P.expire - world.time)]"
+			lines += "SEED [P.area ? "APC" : "TERM"] [cyber_clock(P.expire - world.time)]"
 	if (job_target)
-		lines += "[job_kind == "breach" ? "BREACH" : "INJECT"] [cyber_bar(job_steps, job_total())]"
+		lines += "[job_kind == "breach" ? "CRACK" : "INJECT"] [cyber_bar(job_steps, job_total())]"
 	if (next_connect > world.time)
 		lines += "SYNC  [round((next_connect - world.time) / 10, 0.1)]s"
 	if (deck)
@@ -981,9 +981,9 @@
 		if (linked[O] > world.time)
 			text += " <b>LINKED</b>."
 		else if (web.proxy_covering(O))
-			text += " In proxy reach."
+			text += " In seed reach."
 		else
-			text += " Out of proxy reach."
+			text += " Out of seed reach."
 	else if (H)
 		text = "Meat with hardware in it. "
 		if (!H.cyber_ice)
@@ -992,7 +992,7 @@
 			text += "[H.cyber_ice.name]: <b>BREACHED</b>."
 		else
 			text += "[H.cyber_ice.name], [ceil(H.body_ice_left())] layer\s."
-		text += web.proxy_covering(H) ? " In proxy reach." : " Out of proxy reach."
+		text += web.proxy_covering(H) ? " In seed reach." : " Out of seed reach."
 	else if (ice)
 		text = (ice > 1) ? "Hardened ICE: a dense barrier. Nothing passes and nothing is visible beyond it." : "ICE: a frozen barrier of defensive code. Nothing passes and nothing is visible beyond it."
 	else if (T == entry_turf)

@@ -16,22 +16,22 @@
 // TURNCOAT
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/turncoat
-	name = "TURNCOAT"
+	name = "PEREKUP"
 	desc = "Rewrites the loyalty of one sentry, hunter or tracer. For twenty seconds it cuts down the others for you. Then it remembers who did this to it."
 	heat = 22
 	cooldown = 60 SECONDS
 	command = "turncoat"
-	usage = "turncoat"
-	hand = "hand_turncoat"
+	usage = "perekup"
+	hand = "hand_perekup"
 	hand_color = CYBER_TURN_COLOR
 	aim = "any"
 	schematic_weight = 5
 	schematic_power = 50
-	source = {"on "turncoat" or release(HUNTER):
-  swap(HUNTER.master, me); lasts 20s
+	source = {"on "perekup" or release(HUNTER):
+  offer(HUNTER, more); works for you 20s
   it will hunt its own pack
   miss: the heat stays, the hunter too
-// afterwards it remembers your face. be elsewhere"}
+// everybody have a price. after, it remember the face. no refund"}
 
 /obj/item/cyber_script_chip/turncoat
 	script_type = /singleton/cyber_script/turncoat
@@ -53,7 +53,7 @@
 	if (S)
 		S.turn_coat()
 	else
-		user.console_error("TURNCOAT: missed.")
+		user.console_error("PEREKUP: missed.")
 
 /singleton/cyber_script/turncoat/cast(mob/observer/cyberspace/user, turf/T, charged)
 	var/hit = user.sentry_near(T, 1)
@@ -84,14 +84,14 @@
 	runner.cyber_ring(spot, CYBER_TURN_COLOR, 3, 6)
 	runner.data_stream_fx(spot, CYBER_TURN_COLOR, 6)
 	sound_to(runner, sound('sound/machines/synth_yes.ogg', volume = 30))
-	runner.console_print("TURNCOAT: it is yours for [CYBER_TURN_TIME / 10]s.", CYBER_TURN_COLOR)
+	runner.console_print("PEREKUP: it is yours for [CYBER_TURN_TIME / 10]s.", CYBER_TURN_COLOR)
 
 /datum/cyber_entity/sentry/proc/come_to()
 	turned_until = 0
 	animate(body, color = old_color, time = 2, flags = ANIMATION_PARALLEL)
 	runner.cyber_ring(spot, CYBER_COLOR_BREACHED, 4, 6)
 	sound_to(runner, sound('sound/machines/warning-buzzer.ogg', volume = 30))
-	runner.console_error("TURNCOAT: it remembers you.")
+	runner.console_error("PEREKUP: it remembers you.")
 
 /datum/cyber_entity/sentry/tick()
 	if (!turned_until || finished || !runner || !runner.client || runner.leaving || runner.web_suspended || runner.z != spot.z)

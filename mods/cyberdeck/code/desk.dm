@@ -350,7 +350,7 @@ window.scrollTo(0, document.body.scrollHeight);
 			do_ping()
 		if ("scan", "ls")
 			console_scan()
-		if ("breach")
+		if ("breach", "crack")
 			console_breach(args_list)
 		if ("use", "open")
 			console_use(args_list)

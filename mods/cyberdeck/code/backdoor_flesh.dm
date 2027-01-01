@@ -91,7 +91,7 @@
 	was_out = FALSE
 	var/mob/living/carbon/human/H = deck ? deck.wearer() : null
 	if (H)
-		to_chat(H, "<span style='color: [CYBER_FLESH_COLOR]; font-family: monospace;'>BACKDOOR :: [label()] :: [mode]</span>")
+		to_chat(H, "<span style='color: [CYBER_FLESH_COLOR]; font-family: monospace;'>TRAINER :: [label()] :: [mode]</span>")
 		sound_to(H, sound('sound/machines/twobeep.ogg', volume = 20))
 
 /// Настал ли момент.
@@ -151,7 +151,7 @@
 	var/mob/living/carbon/human/me = body
 	if (istype(me))
 		me.verbs |= /mob/living/carbon/human/proc/cyber_trigger_backdoor
-	console_print("BACKDOOR: [B.label()], [mode] ([length(deck.backdoors)]/[deck.backdoor_max]).", CYBER_FLESH_COLOR)
+	console_print("TRAINER: [B.label()], [mode] ([length(deck.backdoors)]/[deck.backdoor_max]).", CYBER_FLESH_COLOR)
 	cyber_ring(get_turf(H), CYBER_FLESH_COLOR, 2, 6)
 	sound_to(src, sound('sound/machines/BoltsDown.ogg', volume = 30))
 	cyber_log("planted a backdoor in the [O.name] of [key_name(H)] ([mode]).", src, get_turf(H))

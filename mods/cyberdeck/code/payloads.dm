@@ -173,21 +173,21 @@
 	build_work = 500
 
 /singleton/cyber_script/hard_breach
-	name = "HARD BREACH"
+	name = "SERIAL"
 	desc = "One-shot code. Smashes a firewall at once instead of picking it. Loud, and it runs hot. Takes three layers off the ICE of an implanted body."
 	heat = 10
 	cooldown = 4 SECONDS
 	command = "breach"
-	usage = "breach hard &lt;NID&gt;"
-	hand = "hand_hammer"
+	usage = "serial &lt;NID&gt;"
+	hand = "hand_serial"
 	hand_color = "#ffb0a0"
 	aim = "device"
 	stock_max = 3
 	build_work = 700
-	source = {"// one copy, one door
-on "breach hard" NID or release(DEVICE):
-  hit it. everybody hears
-  meat with ICE on it: three layers"}
+	source = {"on "serial" NID or release(DEVICE):
+  shout it. everybody hears
+  meat with ICE on it: three layers
+// one serial, one door. they ban it the same second"}
 
 /singleton/cyber_script/hard_breach/accepts(list/args_list)
 	return length(args_list) && lowertext(args_list[1]) == "hard"
@@ -217,21 +217,21 @@ on "breach hard" NID or release(DEVICE):
 // LOGIC BOMB
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/logic_bomb
-	name = "LOGIC BOMB"
+	name = "MATRYOSHKA"
 	desc = "One-shot code. Lands where you throw it and goes off a moment later: entities, nests, hunters, mines and plain ICE within two tiles. It does not care whose code you are."
 	heat = 12
 	cooldown = 5 SECONDS
 	command = "bomb"
-	usage = "bomb"
-	hand = "hand_bomb"
+	usage = "matryoshka"
+	hand = "hand_matryoshka"
 	hand_color = "#ff5a4a"
 	aim = "any"
 	stock_max = 2
 	build_work = 900
-	source = {"on "bomb" or release(ANYWHERE):
-  wait(0.8); foreach thing within 2 tiles: overflow()
+	source = {"on "matryoshka" or release(ANYWHERE):
+  wait(0.8); unpack(unpack(unpack(x))) within 2 tiles
   plain walls crack for 30s
-// 'foreach' includes the author"}
+// 4 kb packed. everybody is equal, author also"}
 
 /singleton/cyber_script/logic_bomb/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = user.cast_turf
@@ -241,7 +241,7 @@ on "breach hard" NID or release(DEVICE):
 /singleton/cyber_script/logic_bomb/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/turf/T = user.cast_turf || user.shot_turf(user.shot_target(7)) || user.loc
 	for (var/mob/observer/cyberspace/R in user.onlookers(T))
-		var/image/I = image(CYBER_GLYPH_ICON, T, "bomb_on")
+		var/image/I = image(CYBER_GLYPH_ICON, T, "matryoshka_on")
 		I.plane = CYBER_PLANE_WEB
 		I.layer = CYBER_LAYER_FX
 		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
@@ -279,7 +279,7 @@ on "breach hard" NID or release(DEVICE):
 	for (var/mob/observer/cyberspace/R in web.runners.Copy())
 		if (!R.leaving && !R.web_suspended && R.z == T.z && get_dist(R, T) <= CYBER_BOMB_RADIUS)
 			R.stun_until = max(R.stun_until, world.time + 6)
-			R.defense_burn(R == src ? 20 : 30, 5, "LOGIC BOMB", 5)
+			R.defense_burn(R == src ? 20 : 30, 5, "MATRYOSHKA", 5)
 		if (!QDELETED(R) && !R.leaving)
 			R.refresh_view(TRUE)
 

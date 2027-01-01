@@ -310,7 +310,7 @@ var/global/list/cyber_gates = list()
 		run_script(S, T)
 	else
 		var/obj/machinery/door/airlock/D = web.gate_at(T)
-		console_error("MUTEX held by [jointext(D.cyber_gate_owners(), "/")]. No SUDO in the deck.")
+		console_error("MUTEX held by [jointext(D.cyber_gate_owners(), "/")]. No KEYGEN in the deck.")
 
 /mob/observer/cyberspace/all_stores()
 	. = ..()
@@ -336,6 +336,14 @@ var/global/list/cyber_gates = list()
 				state += side ? "_b" : "_t"
 		var/level = closeness(T) / CYBER_FADE_STEPS
 		place(shown_gates, T, T, state, CYBER_LAYER_ICE + 0.1, dept ? dept.color : CYBER_GATE_NEUTRAL, round(shut ? 130 + 125 * level : 70 + 100 * level))
+		// табличка на закрытых воротах; у двойных -- одна посередине
+		var/wide = length(D.cyber_gate_turfs) == 2
+		if (shut && (!wide || T == D.cyber_gate_turfs[1]))
+			keep["invite\ref[T]"] = TRUE
+			var/image/plate = place(shown_gates, "invite\ref[T]", T, "invite", CYBER_LAYER_ICE + 0.15, dept ? dept.color : CYBER_GATE_NEUTRAL, round(130 + 125 * level))
+			var/turf/other = wide ? D.cyber_gate_turfs[2] : T
+			plate.pixel_x = (other.x - T.x) * 16
+			plate.pixel_y = (other.y - T.y) * 16
 	prune(shown_gates, keep)
 
 /proc/get_adjusted_door_axis(obj/machinery/door/D)
@@ -350,29 +358,29 @@ var/global/list/cyber_gates = list()
 		to_chat(src, SPAN_NOTICE("MUTEX: public, nobody holds it."))
 		return
 	var/denial = gate_denial(D)
-	to_chat(src, SPAN_NOTICE("MUTEX: [web.gate_shut(T) ? "held" : "released"]. Signature: [jointext(D.cyber_gate_owners(), " / ")]. [denial ? "Your SUDO is not signed for it." : "Your SUDO opens it."]"))
+	to_chat(src, SPAN_NOTICE("MUTEX: [web.gate_shut(T) ? "held" : "released"]. Signature: [jointext(D.cyber_gate_owners(), " / ")]. [denial ? "Your KEYGEN is not signed for it." : "Your KEYGEN opens it."]"))
 
 
 // ---------------------------------------------------------------------------
 // SUDO
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/sudo
-	name = "SUDO"
+	name = "KEYGEN"
 	desc = "Releases the MUTEX over an airlock for eight seconds. Out of the box it carries no department signature: recompile it with a department's access code in the sudoc program."
 	glyph = "btn_script"
 	heat = 2
 	cooldown = 5
 	command = "sudo"
-	usage = "sudo"
-	hand = "hand_sudo"
+	usage = "keygen"
+	hand = "hand_keygen"
 	hand_color = "#bfefff"
 	aim = "any"
-	source = {"/* SUDO - releases a MUTEX.
+	source = {"/* KEYGEN - releases a MUTEX.
  * Every airlock of the ship holds one. It blocks the way and the view.
- *   sudo          releases the MUTEX in front of you
+ *   keygen        releases the MUTEX in front of you
  *   or throw it at the gate, or just walk into the gate.
  * The gate belongs to the department whose access the airlock asks for.
- * SUDO must be signed by that department. Factory build: no signatures.
+ * KEYGEN must be signed by that department. Factory build: no signatures.
  * Signing: NTOS program "sudoc", neuroport cable, the department's code.
  * Heads of staff keep the codes on paper in their offices.
  */
@@ -392,16 +400,16 @@ gate.unlock(8);"}
 /singleton/cyber_script/sudo/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/obj/machinery/door/airlock/D = pick_gate(user, target)
 	if (!D)
-		return "SUDO: no MUTEX here."
+		return "KEYGEN: no MUTEX here."
 	var/turf/T = get_turf(D)
 	if (T.z != user.z || get_dist(user, T) > CYBER_GATE_RANGE)
-		return "SUDO: the gate is out of range."
+		return "KEYGEN: the gate is out of range."
 	if (!user.web.gate_shut(T))
-		return "SUDO: that MUTEX is not held."
+		return "KEYGEN: that MUTEX is not held."
 	var/denial = user.gate_denial(D)
 	if (denial)
 		sound_to(user, sound('sound/machines/buzz-sigh.ogg', volume = 18))
-		return "SUDO: permission denied. Signature required: [denial]."
+		return "KEYGEN: permission denied. Signature required: [denial]."
 
 /singleton/cyber_script/sudo/use(mob/observer/cyberspace/user, atom/target, mode)
 	var/obj/machinery/door/airlock/D = pick_gate(user, target)
@@ -465,7 +473,7 @@ gate.unlock(8);"}
 	deck.gate_tries = 0
 	deck.gate_keys[D.id] = TRUE
 	playsound(host, 'sound/machines/twobeep.ogg', 30, FALSE)
-	to_chat(H, SPAN_NOTICE("sudoc: SUDO rebuilt. Signature added: <b><span style='color: [D.color]'>[D.id]</span></b>."))
+	to_chat(H, SPAN_NOTICE("sudoc: KEYGEN rebuilt. Signature added: <b><span style='color: [D.color]'>[D.id]</span></b>."))
 	return TOPIC_REFRESH
 
 

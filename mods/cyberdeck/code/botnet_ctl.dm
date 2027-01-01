@@ -94,7 +94,7 @@
 			var/path = text2path(href_list["code"])
 			var/singleton/cyber_script/S = ispath(path, /singleton/cyber_script) ? GET_SINGLETON(path) : null
 			if (S)
-				to_chat(H, cyber_listing("[S.name].NSC", S.source, S.hand_color))
+				to_chat(H, cyber_listing("[S.name].NFO", S.nfo(), S.hand_color))
 		if ("drop")
 			for (var/datum/cyber_bot/B in deck.bots())
 				if ("\ref[B]" == href_list["node"])

@@ -79,7 +79,7 @@
 	job_target = O
 	job_kind = "proxy"
 	job_steps = 0
-	console_print("PROXY: injecting a relay into [web.nid_of(O)]. Stay within range.")
+	console_print("SEED: injecting a relay into [web.nid_of(O)]. Stay within range.")
 
 /mob/observer/cyberspace/proc/abort_job(reason)
 	job_target = null
@@ -121,11 +121,11 @@
 	if (prob(chance))
 		web.add_proxy(new /datum/cyber_proxy(O, src))
 		cyber_sparks_hud_flash()
-		web_tell(SPAN_NOTICE("<b>PROXY ONLINE</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
+		web_tell(SPAN_NOTICE("<b>SEEDING</b> on the [N.name]. [istype(O, /obj/machinery/power/apc) ? "The whole compartment is now in reach." : "Devices within [CYBER_PROXY_RADIUS] tiles are now in reach."][istype(O, /obj/item/modular_computer) ? " The zone travels with the device." : ""]"))
 		system_voice("proxy", TRUE)
 	else
 		cyber_sparks(O, 4)
-		web_tell(SPAN_DANGER("<b>PROXY FAILED.</b> A counter-pulse scorches your deck."))
+		web_tell(SPAN_DANGER("<b>SEED FAILED.</b> A counter-pulse scorches your deck."))
 		system_voice("denied", TRUE)
 		defense_burn(10, rand(3, 8), "FIREWALL", 5)
 
@@ -138,7 +138,7 @@
 	job_target = O
 	job_kind = "breach"
 	job_steps = 0
-	console_print("BREACH/SOFT: probing the firewall of [web.nid_of(O)]. Stay within range.")
+	console_print("CRACK: probing the firewall of [web.nid_of(O)]. Stay within range.")
 
 /mob/observer/cyberspace/proc/finish_breach()
 	var/obj/O = job_target
@@ -185,7 +185,7 @@
 	if (prob(chance))
 		breach_success(O, N)
 	else
-		console_error("BREACH/HARD failed: the firewall burned back into your deck.")
+		console_error("SERIAL failed: the firewall burned back into your deck.")
 		defense_burn(5, rand(4, 9), "FIREWALL", 10)
 
 /mob/observer/cyberspace/proc/breach_success(obj/O, singleton/cyber_node/N)

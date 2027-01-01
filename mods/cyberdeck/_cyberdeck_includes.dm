@@ -82,3 +82,4 @@
 #include "code\ai_pact.dm"
 #include "code\ai_gifts.dm"
 #include "code\loadout.dm"
+#include "code\warez.dm"

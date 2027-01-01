@@ -137,6 +137,7 @@
 	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
 	cyber_draw_text(label, exposed_to["\ref[C]"] ? "ECHO?" : "[fortress ? fortress.dept : "SYS"]-CORE", 30)
 	I.overlays += label
+	I.overlays += cyber_tracker_label(spot, col)
 	// пульс чуть сбит по фазе с настоящим ядром -- единственная подсказка глазом
 	animate(I, transform = matrix(1.45, 0, 0, 0, 1.45, 0), alpha = 255, time = 9, loop = -1, easing = SINE_EASING)
 	animate(transform = matrix(1.15, 0, 0, 0, 1.15, 0), alpha = 170, time = 11, easing = SINE_EASING)

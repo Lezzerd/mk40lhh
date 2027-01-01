@@ -49,14 +49,14 @@
 
 // PROXY: ставит прокси на консоль или APC с пробитым файрволом; прокси открывает соединения
 /singleton/cyber_script/proxy
-	name = "PROXY"
+	name = "SEED"
 	desc = "One-shot code. Installs a relay on a console or an APC whose firewall is down. Through it you can link to devices: within five tiles of a console, or anywhere in an APC's compartment."
 	glyph = "btn_proxy"
 	chip_state = "chip_proxy"
 	heat = 25
 	cooldown = 20 SECONDS
 	command = "install"
-	usage = "install proxy &lt;NID&gt;"
+	usage = "seed &lt;NID&gt;"
 
 /singleton/cyber_script/proxy/accepts(list/args_list)
 	return !length(args_list) || !(lowertext(args_list[1]) in list("backdoor", "botnet"))
@@ -72,16 +72,16 @@
 /singleton/cyber_script/proxy/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	var/obj/O = target
 	if (!istype(O))
-		return "PROXY needs a console or an APC as its target."
+		return "SEED needs a console or an APC as its target."
 	var/singleton/cyber_node/N = user.web.node_for(O)
 	if (!N || !N.proxy_host)
-		return "PROXY can only be installed on a console or an APC."
+		return "SEED can only be installed on a console or an APC."
 	if (user.web.proxy_on(O))
 		return "That device already hosts a proxy."
 	if (!user.knows(O) && !(user.linked[O] > world.time))
 		return "The target is hidden. PING first."
 	if (!user.web.is_breached(O))
-		return "The [N.name]'s firewall is intact. BREACH it first."
+		return "The [N.name]'s firewall is intact. CRACK it first."
 	if (user.job_target)
 		return "Another injection is already running."
 	var/turf/OT = get_turf(O)
@@ -95,14 +95,14 @@
 
 // BREACH: пробивает файрвол консоли или APC (без этого PROXY не встаёт)
 /singleton/cyber_script/breach
-	name = "BREACH"
-	desc = "Cracks the firewall of a console or an APC so a PROXY can be installed. It is slow and quiet; the one-shot HARD BREACH code does the same at once."
+	name = "CRACK"
+	desc = "Cracks the firewall of a console or an APC so a SEED can be installed. It is slow and quiet; the one-shot SERIAL code does the same at once."
 	glyph = "btn_script"
 	chip_state = "chip"
 	heat = 10
 	cooldown = 12 SECONDS
 	command = "breach"
-	usage = "breach &lt;NID&gt;"
+	usage = "crack &lt;NID&gt;"
 
 /singleton/cyber_script/breach/accepts(list/args_list)
 	return !length(args_list) || lowertext(args_list[1]) != "hard"
@@ -120,7 +120,7 @@
 	var/obj/O = target
 	var/singleton/cyber_node/N = istype(O) ? user.web.node_for(O) : null
 	if (!N || !N.proxy_host)
-		return "BREACH works on consoles and APCs."
+		return "CRACK works on consoles and APCs."
 	if (user.web.proxy_on(O))
 		return "That device already hosts a proxy."
 	if (user.web.is_breached(O))
