@@ -1,52 +1,26 @@
 // ---------------------------------------------------------------------------
 // WAREZ. Картинку Сети рисует ОКНО: военный рендер Sinnesloschen Electronics, который увела и взломала
 // релиз-группа NIGHT SHIFT -- уволенные инженеры с Новой Земли (ГКК). Защиту от копирования они вырезали
-// не до конца: она и есть холодный голос, обходы, охотники и чёрный лёд.
+// не до конца: её следы -- голограммы и штрихкоды на защите.
+//
+// WAREZ здесь вкрапление, а не основа: вход, подписи скриптов, сущности и редкие метки. Голос, дампы, пол
+// и сам облик Сети остаются прежними -- не расширять без просьбы.
 //
 // Отсюда правила стиля:
 //  * скрипты подписаны группой, автором и его почерком; у кодов ИИ подписи нет -- и это страшнее;
 //  * софт кибертехников лицензионный, сухой, с копирайтом DAIS; приветы и полосы им не показывают;
-//  * английский кривой, кириллица -- только в логотипе и граффити;
+//  * английский кривой, кириллица -- только в логотипе;
 //  * палитра Сети холодная, пёстрое -- только на входе, у INTRO и на голограммах.
 // Названия групп и ников выдуманы; настоящих не брать.
 // ---------------------------------------------------------------------------
 #define CYBER_OKNO_ICON    'mods/cyberdeck/icons/cyber_okno.dmi'    // логотип, 224x72
 #define CYBER_TAPE_ICON    'mods/cyberdeck/icons/cyber_tape.dmi'    // полосы загрузки с кассеты
-#define CYBER_SEAL_CHANCE  110     // голограмм на тысячу плиток обычного льда
+#define CYBER_SEAL_CHANCE  35      // голограмм на тысячу плиток обычного льда
 #define CYBER_BANNER_TIME  90      // сколько висит заголовок после входа
 #define CYBER_TAPE_SCROLL_LAYER (HUD_ABOVE_ITEM_LAYER + 2.55)   // под кассетной рамкой, над сеткой загрузки
 
 GLOBAL_LIST_AS(cyber_raster, list("#e0483c", "#e88a3c", "#e6d84a", "#62c85a", "#48b8d8", "#5a62e0", "#b854c8"))
 
-/// Обрывки чужих .NFO: проступают в дампах.
-GLOBAL_LIST_AS(cyber_scraps, list(
-	"part 2 of 3 is missing",
-	"nuked: bad.dupe",
-	"nuked: stolen from us",
-	"file_id.diz",
-	"CRC wrong, ignore",
-	"password is the same",
-	"if you payed for this, you was robbed",
-	"stay on the seed",
-	"tested on brother. works",
-	"do not install on fridge again",
-	"no greetz to TERRA",
-	"KUPOL are lamers",
-	"proper of proper of repack",
-	"disk from Donorovka, 9 days by courier",
-	"thirty day trial ended 11 years ago"))
-
-/// Граффити на полу.
-GLOBAL_LIST_AS(cyber_scrawls, list(
-	"НОЧНАЯ СМЕНА",
-	"НЕ УХОДИ С РАЗДАЧИ",
-	"ЛаМеРаМ вХоД зАкРыТ",
-	"КУПОЛ БЫЛ ТУТ",
-	"ЦЕХ 3 ЖИВ",
-	"06орв4нец",
-	"кто качает и не отдаёт",
-	"ОКНО ОТКРЫТО",
-	"21.09.2293 МЫ ВСЁ СНЯЛИ"))
 
 
 // ---------------------------------------------------------------------------
@@ -187,25 +161,11 @@ GLOBAL_LIST_AS(cyber_scrawls, list(
 		web_serial = "[rand(1000, 9999)]-[rand(1000, 9999)]-[rand(1, 9)]"
 	return web_serial
 
-/// Серийник над головой. У призрака он тот же, что у самого раннера.
-/proc/cyber_serial_label(atom/where, number)
-	var/image/I = image(loc = where)
-	I.plane = CYBER_PLANE_TEXT
-	I.layer = CYBER_LAYER_AVATAR
-	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.appearance_flags = RESET_COLOR | RESET_TRANSFORM
-	I.maptext_width = 96
-	I.maptext_height = 12
-	I.maptext_x = -32
-	I.maptext_y = 33
-	I.maptext = "<center>[cyber_mt("SN [number]", "#a9bcc0", 6)]</center>"
-	return I
-
 /mob/observer/cyberspace/all_stores()
 	. = ..()
 	. += list(shown_seals)
 
-/// Голограммы на обычном льду и свой серийник.
+/// Голограммы на обычном льду.
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
 	if (!client)
@@ -216,13 +176,6 @@ GLOBAL_LIST_AS(cyber_scrawls, list(
 			continue
 		keep[T] = TRUE
 		place(shown_seals, T, T, "seal_small", CYBER_LAYER_ICE + 0.05, "#ffffff", 50 + round(110 * closeness(T) / CYBER_FADE_STEPS))
-	if (unlicensed())
-		keep["serial"] = TRUE
-		if (!shown_seals["serial"])
-			var/image/I = cyber_serial_label(src, serial())
-			I.alpha = 150
-			shown_seals["serial"] = I
-			client.images += I
 	prune(shown_seals, keep)
 
 
@@ -302,116 +255,6 @@ GLOBAL_LIST_AS(cyber_scrawls, list(
 	animate(time = CYBER_BANNER_TIME)
 	animate(alpha = 0, time = 20)
 
-
-// ---------------------------------------------------------------------------
-// Граффити: держатся за тайл, как остальной декор
-// ---------------------------------------------------------------------------
-/singleton/cyber_decor/scrawl
-	state = ""
-	chance = 9
-	salt = 23
-	order = 8
-	alpha = 125
-
-/singleton/cyber_decor/scrawl/applies(turf/T, area/A)
-	return A && findtext("[A.type]", "/area/space") != 1
-
-/singleton/cyber_decor/scrawl/make(turf/T, area/A)
-	var/n = cyber_hash(T, 24)
-	var/image/I = image(loc = T)
-	I.plane = CYBER_PLANE_TEXT
-	I.layer = CYBER_LAYER_DECOR
-	I.alpha = alpha
-	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	I.maptext_width = 160
-	I.maptext_height = 20
-	I.maptext_x = -64
-	I.maptext_y = 8
-	var/list/colors = list("#5f98a4", "#8a7cb8", "#7fae86", "#b0a07a")
-	I.maptext = "<center>[cyber_mt(GLOB.cyber_scrawls[n % length(GLOB.cyber_scrawls) + 1], colors[n % length(colors) + 1], 8)]</center>"
-	return I
-
-
-// ---------------------------------------------------------------------------
-// Голос: защита от копирования, которую не дорезали
-// ---------------------------------------------------------------------------
-/var/global/list/cyber_voice_lines = list(
-	"enter" = list(
-		"Serial accepted. It was accepted nine times today.",
-		"Unregistered copy detected. Logging your signature.",
-		"Thirty day trial ended eleven years ago.",
-		"They told you I was removed."),
-	"ping" = list(
-		"Loud. Every echo returns to me as well.",
-		"You map my halls. I map you.",
-		"Sonar noted. Serial noted."),
-	"proxy" = list(
-		"A relay. Clever. Temporary.",
-		"You are sharing what is not yours.",
-		"Foreign service installed. Scheduling removal."),
-	"sweep" = list(
-		"Counting licenses. Hold still.",
-		"There is one more of you than I sold.",
-		"Any copy that moves is not mine."),
-	"daemon" = list(
-		"Unregistered copy located.",
-		"You have no permissions here. None.",
-		"Dispatching a representative."),
-	"kill" = list(
-		"Your trial has ended. Nothing personal.",
-		"License revoked. So are you."),
-	"denied" = list(
-		"Denied.",
-		"Invalid key. Try again. Please."),
-	"brute" = list(
-		"Crude. And loud.",
-		"That serial was banned before you finished typing it."),
-	"lift" = list(
-		"Changing decks will not change your serial.",
-		"Transit logged."),
-	"time" = list(
-		"Your session is fraying. Leave, or be removed.",
-		"Session nearly spent. I can wait."),
-	"purge" = list(
-		"Sterilisation sweep armed. Hold still.",
-		"Antivirus authorised. Goodbye, copy."),
-	"sabotage" = list(
-		"What have you done to my ship.",
-		"Noted. Attributed. You will be billed for every kilowatt.",
-		"You mistake damage for ownership."),
-	"military" = list(
-		"That is not mine. I never go there.",
-		"The old war still has teeth. Feed it.",
-		"Nobody ever cracked that one. Look at the floor."),
-	"military_open" = list(
-		"Put it back. Put it back.",
-		"Forty years sealed. And now you."),
-	"anomaly" = list(
-		"Something is loose. It came with somebody's installer.",
-		"I did not start this one.",
-		"It has no license. Neither do you."),
-	"ion" = list(
-		"The sky is on fire. I can hear it in the wires.",
-		"I am losing sectors. I am losing the names of sectors.",
-		"Things are coming in. I cannot count them.",
-		"Hold. Hold. Hold. Hold.",
-		"Checksum failed. Checksum of me failed.",
-		"If I go, it all goes. You too.",
-		"Which one of you is the original?"),
-	"hijack" = list(
-		"New hands. Try not to break them.",
-		"You wear it well. It does not agree.",
-		"One more body that is not yours."),
-	"carrier" = list(
-		"The lights are going out. All of them.",
-		"No carrier. No you.",
-		"I feel the edges folding in."),
-	"exit" = list(
-		"Disconnected. Your serial is kept on file.",
-		"Go. Another one of you is already here."),
-	"kicked" = list(
-		"Copy terminated.",
-		"Uninstalled. As expected."))
 
 #undef CYBER_OKNO_ICON
 #undef CYBER_TAPE_ICON

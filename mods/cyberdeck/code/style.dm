@@ -260,8 +260,86 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 
 
 // ---------------------------------------------------------------------------
-// Голос системы: недовырезанная защита от копирования (реплики -- warez.dm). Коротко, холодно, с помехами.
+// Голос системы. Безликий демон безопасности сети: коротко, холодно, с помехами.
 // ---------------------------------------------------------------------------
+/var/global/list/cyber_voice_lines = list(
+	"enter" = list(
+		"New process detected. Logging your signature.",
+		"You are a guest here. Guests are temporary.",
+		"Handshake accepted. Every step you take is recorded.",
+		"Another one crawls in through the wires."),
+	"ping" = list(
+		"Loud. Every echo returns to me as well.",
+		"You map my halls. I map you.",
+		"Sonar noted. Origin noted."),
+	"proxy" = list(
+		"A relay. Clever. Temporary.",
+		"You have borrowed a door. I keep the keys.",
+		"Foreign service installed. Scheduling removal."),
+	"sweep" = list(
+		"Counting processes. Hold still.",
+		"The count is off by one.",
+		"Any process that moves is not mine."),
+	"daemon" = list(
+		"Unregistered process located.",
+		"You have no permissions here. None.",
+		"Dispatching a daemon."),
+	"kill" = list(
+		"Isolating the segment. Nothing personal. You are not on the list.",
+		"Termination approved."),
+	"denied" = list(
+		"Denied.",
+		"Counter-pulse delivered. Try again. Please."),
+	"brute" = list(
+		"Crude. And loud.",
+		"Hammering at the gate wakes the guards."),
+	"lift" = list(
+		"Changing decks will not change what you are.",
+		"Transit logged."),
+	"time" = list(
+		"Your link is fraying. Leave, or be removed.",
+		"Session nearly spent. I can wait."),
+	"purge" = list(
+		"Sterilisation sweep armed. Hold still.",
+		"Antivirus authorised. Goodbye, process."),
+	"sabotage" = list(
+		"What have you done to my ship.",
+		"Noted. Attributed. You will pay for every kilowatt.",
+		"You mistake damage for power."),
+	"military" = list(
+		"That is not mine. I never go there.",
+		"The old war still has teeth. Feed it.",
+		"Those guns were built to kill things faster than you."),
+	"military_open" = list(
+		"Put it back. Put it back.",
+		"Forty years sealed. And now you."),
+	"anomaly" = list(
+		"Something is loose. It has no process ID.",
+		"I did not start this one.",
+		"It answers to nobody. Not even me."),
+	"ion" = list(
+		"The sky is on fire. I can hear it in the wires.",
+		"I am losing sectors. I am losing the names of sectors.",
+		"Things are coming in. I cannot count them.",
+		"Hold. Hold. Hold. Hold.",
+		"Checksum failed. Checksum of me failed.",
+		"If I go, it all goes. You too.",
+		"Which one of you is me?"),
+	"hijack" = list(
+		"New hands. Try not to break them.",
+		"You wear it well. It does not agree.",
+		"One more body that is not yours."),
+	"carrier" = list(
+		"The lights are going out. All of them.",
+		"No carrier. No you.",
+		"I feel the edges folding in."),
+	"exit" = list(
+		"Disconnected. Your signature is kept on file.",
+		"Go. I will remember you."),
+	"kicked" = list(
+		"Process terminated.",
+		"Purged. As expected."))
+
 /// Испортить часть символов текста "помехами".
 /proc/cyber_glitch_text(text, chance)
 	if (chance <= 0)

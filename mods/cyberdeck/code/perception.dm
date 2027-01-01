@@ -283,8 +283,6 @@
 	var/mob/living/carbon/human/H = body
 	if (!istype(H))
 		return "PID ???? NO PARENT"
-	if (prob(50))
-		return pick(GLOB.cyber_scraps)
 	switch (rand(1, 7))
 		if (1)
 			return "SUBJ [uppertext(H.real_name)]"

@@ -44,8 +44,6 @@
 		"you are not alone here",
 		"i see you",
 		"turn around",
-		"same serial. same me",
-		"i bought this copy from you",
 		"this was my deck once",
 		"stay",
 		"we are still connected",
@@ -79,9 +77,6 @@
 	body.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	body.dir = get_dir(spot, runner)
 	body.alpha = 0
-	body.overlays += cyber_serial_label(spot, runner.serial())
-	body.filters += filter(type = "wave", x = 0, y = 9, size = 2, offset = 0, flags = WAVE_SIDEWAYS)
-	animate(body.filters[length(body.filters)], offset = 1, time = 7, loop = -1)
 	runner.client.images += body
 	// проявляется неровно, как плохой сигнал
 	animate(body, alpha = 70, time = 3)
