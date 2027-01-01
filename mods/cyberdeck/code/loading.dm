@@ -14,7 +14,7 @@
 //   У ИИ и энграммы глаз нет, им -- короткий переход со шторками.
 // ---------------------------------------------------------------------------
 #define CYBER_PSY_ICON       'mods/cyberdeck/icons/cyber_psy.dmi'           // 304x240, полразмера экрана 19x15
-#define CYBER_PSY_GLYPHS     'mods/cyberdeck/icons/cyber_psy_glyphs.dmi'    // 608x480, клетка символа 8x8
+#define CYBER_PSY_GLYPHS     'mods/cyberdeck/icons/cyber_psy_glyphs.dmi'    // четыре четверти по 304x240, клетка символа 8x8
 #define CYBER_PSY_W          304
 #define CYBER_PSY_H          240
 #define CYBER_PSY_FRAMES     32
@@ -146,8 +146,8 @@
 	if (!client || web_suspended || length(loading_fx) || !has_eyes() || !isturf(loc))
 		return null
 	var/list/vs = cyber_view_size(client)
-	var/hx = round(vs[1] / 2) + 1
-	var/hy = round(vs[2] / 2) + 1
+	var/hx = round(vs[1] / 2)          // ни тайла больше: предмет за краем экрана раздвинул бы карту
+	var/hy = round(vs[2] / 2)
 	var/list/ground = list()
 	var/list/top = list()
 	for (var/list/store in all_stores())
@@ -273,12 +273,17 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 			F.color = tile[5]
 		add(F, CYBER_PLANE_PSY, tile[4])
 
+/// Растянуть кусок (col, row) на его место в экране. Держится за угол, размер и место -- только transform: к тайлу из
+/// screen_loc BYOND прибавляет всю иконку, сдвиг в пикселях не учитывает и раздвигает карту, если она не влезла.
+/datum/cyber_psy/proc/span_fx(obj/screen/F, sx, sy, col = 0, row = 0)
+	F.screen_loc = "WEST,SOUTH"
+	F.transform = matrix(sx, 0, ((col + 0.5) * sx - 0.5) * CYBER_PSY_W, 0, sy, ((row + 0.5) * sy - 0.5) * CYBER_PSY_H)
+
 /// Одна из трёх карт: 32 кадра подряд, все три идут в ногу.
 /datum/cyber_psy/proc/lay_map(state, plane)
 	var/obj/screen/cyber_fx/F = new
 	F.icon = CYBER_PSY_ICON
-	cyber_center(F, CYBER_PSY_W, CYBER_PSY_H)
-	F.transform = matrix(stretch_x, 0, 0, 0, stretch_y, 0)
+	span_fx(F, stretch_x, stretch_y)
 	var/step = CYBER_PSY_END / CYBER_PSY_FRAMES
 	var/first = min(round(skip / step), CYBER_PSY_FRAMES - 1)
 	F.icon_state = "[state]_[first]"
@@ -288,12 +293,13 @@ GLOBAL_LIST_EMPTY(cyber_psy_running)            // ckey -> /datum/cyber_psy
 	return add(F, plane, 1)
 
 /datum/cyber_psy/proc/lay_glyphs()
-	var/obj/screen/cyber_fx/F = new
-	F.icon = CYBER_PSY_GLYPHS
-	F.icon_state = "glyphs"
-	cyber_center(F, CYBER_PSY_W * 2, CYBER_PSY_H * 2)
-	F.transform = matrix(stretch_x / 2, 0, 0, 0, stretch_y / 2, 0)
-	add(F, CYBER_PLANE_PSY + 4, 1)
+	for (var/col = 0 to 1)
+		for (var/row = 0 to 1)
+			var/obj/screen/cyber_fx/F = new
+			F.icon = CYBER_PSY_GLYPHS
+			F.icon_state = "glyphs_[col]_[row]"
+			span_fx(F, stretch_x / 2, stretch_y / 2, col, row)
+			add(F, CYBER_PLANE_PSY + 4, 1)
 
 /datum/cyber_psy/proc/set_filters()
 	var/atom/movable/renderer/R = watcher.GetRenderer(/atom/movable/renderer/cyber_psy)

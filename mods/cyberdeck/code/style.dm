@@ -465,17 +465,13 @@ GLOBAL_VAR_AS(cyber_sound_channel, GLOB.sound_channels.RequestChannel("CYBERSPAC
 	return "<span class='maptext' style=\"font-family: 'Small Fonts'; font-size: [size]px; color: [col]; -dm-text-outline: 1px black;\">[text]</span>"
 
 
-/// Поставить иконку w x h центром в центр экрана (через пиксельный сдвиг, без transform).
-/proc/cyber_center(obj/screen/S, w, h, dx = 0, dy = 0)
-	S.screen_loc = "CENTER:[dx - round((w - world.icon_size) / 2)],CENTER:[dy - round((h - world.icon_size) / 2)]"
-
 /// Растянуть экранный объект с иконкой w x h на весь экран с запасом ("cover", по центру).
-/// Масштаб чистый (без сдвига) -- вокруг центра иконки, которая уже стоит в центре экрана.
+/// Держится за угол: большая иконка у центра раздвинула бы карту на маленьком экране (loading.dm, span_fx).
 /proc/cyber_cover(obj/screen/S, client/C, w, h, fill = 1.2)
 	var/list/vs = cyber_view_size(C)
 	var/s = max((vs[1] + 2) * world.icon_size / w, (vs[2] + 2) * world.icon_size / h) * fill
-	cyber_center(S, w, h)
-	S.transform = matrix(s, 0, 0, 0, s, 0)
+	S.screen_loc = "WEST,SOUTH"
+	S.transform = matrix(s, 0, (vs[1] * world.icon_size - w) / 2, 0, s, (vs[2] * world.icon_size - h) / 2)
 
 
 // ---------------------------------------------------------------------------
