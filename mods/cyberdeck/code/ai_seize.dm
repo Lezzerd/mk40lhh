@@ -341,14 +341,18 @@ machine->operator = NULL; machine->will = mine;"}
 	return disk(O) ? TRUE : FALSE
 
 /singleton/cyber_use/skill/work(mob/observer/cyberspace/ai/user, obj/O)
-	var/list/names = list()
-	for (var/singleton/cyber_skill_image/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_skill_image))
-		if (S.id)
-			names["[S.name] ([S.dept])"] = S
+	var/list/names = list()                    // пишет только то, что умел кто-то из его энграмм (engram.dm)
+	for (var/datum/cyber_copy/C in user.core?.cyber_copies)
+		for (var/singleton/cyber_skill_image/S in C.skills)
+			names["[C.name]: [S.name]"] = list(S, C.skills[S], C.name)
+	if (!length(names))
+		user.console_error("SKILL: you remember nobody who could do anything.")
+		return FALSE
 	var/picked = input(user, "Which skill goes on the disk?", "SKILL") as null|anything in names
 	if (!picked || QDELETED(user) || user.use_denied(src, O))
 		return FALSE
-	if (!cyber_write_file(disk(O), cyber_skill_file(names[picked], TRUE, user.core)))
+	var/list/chosen = names[picked]
+	if (!cyber_write_file(disk(O), cyber_skill_file(chosen[1], chosen[2], user.core, chosen[3])))
 		user.console_error("SKILL: the disk is full.")
 		return FALSE
 	O.audible_message("\The [O] writes something to its disk.", hearing_distance = 3)

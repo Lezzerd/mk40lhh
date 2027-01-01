@@ -578,6 +578,8 @@
 		var/datum/cyber_bot/B = pick_n_take(bots)
 		if (!B)
 			break
+		if (istype(B, /datum/cyber_bot/core))      // aicore.dm
+			continue
 		cyber_sparks(B.target, 3)
 		qdel(B)
 		burned++
@@ -585,10 +587,17 @@
 		playsound(H, 'sound/machines/synth_yes.ogg', 35, FALSE)
 		to_chat(H, "<span style='color: [CYBER_SCHEM_COLOR]; font-family: monospace; font-size: 120%;'><b>[S.name] COMPILED.</b></span>")
 	// есть куда писать -- файл ложится туда, иначе дека выплёвывает новую флешку
-	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H ? H.cyber_data_disk() : null
+	var/obj/item/stock_parts/computer/hard_drive/portable/drive = H ? H.cyber_data_disk() : own_disk()
 	if (drive && cyber_write_file(drive, S.compiled_file()))
+		if (!H)
+			tell("[S.name] COMPILED. It is in your scratch space.", CYBER_SCHEM_COLOR, 'sound/machines/synth_yes.ogg')
+			return
 		to_chat(H, SPAN_NOTICE("The image is written to \the [drive]. [burned] bot\s burned out."))
 		cyber_log("compiled [S.name] (to \the [drive]).", H)
+		return
+	if (!H && own_disk())                              // на пол рядом с ядром не плюём
+		tell("No room in the scratch space for [S.name]. Delete something and compile it again.", CYBER_COLOR_PURGE, 'sound/machines/buzz-two.ogg')
+		loot += S
 		return
 	var/obj/item/product = new /obj/item/stock_parts/computer/hard_drive/portable/cyber(get_turf(H || src), S.type)
 	if (H)

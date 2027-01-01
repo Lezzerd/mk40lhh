@@ -67,7 +67,7 @@
 	deck.hit_taken(src)
 	if (deck.heat >= deck.max_heat && !deck.overheat_saved(src, source))
 		cyber_title("LIQUIDATED", source, CYBER_COLOR_PURGE)
-		jack_out(CYBER_EXIT_FORCED, "[source] burns through the last of your deck and cuts the link for you.")
+		web_kick(CYBER_EXIT_FORCED, "[source] burns through the last of your deck and cuts the link for you.", TRUE)
 		return
 	console_error("[source]: deck [deck.integrity_percent()]%, heat [round(deck.heat)]/[deck.max_heat].")
 

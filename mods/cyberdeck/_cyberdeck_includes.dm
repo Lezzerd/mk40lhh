@@ -102,3 +102,8 @@
 #include "code\lastcall.dm"
 #include "code\intellect.dm"
 #include "code\vulcan.dm"
+#include "code\arsenal.dm"
+#include "code\deepdive.dm"
+#include "code\aicore.dm"
+#include "code\core002.dm"
+#include "code\rubicon.dm"

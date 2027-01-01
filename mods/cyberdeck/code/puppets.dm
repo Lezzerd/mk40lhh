@@ -541,7 +541,7 @@
 
 /mob/observer/cyberspace/proc/puppet_tick()
 	if (remote && !remote.client)
-		jack_out(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
+		web_kick(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
 		return
 	var/lost = puppet_lost()
 	if (lost)

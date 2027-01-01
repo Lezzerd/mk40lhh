@@ -107,7 +107,7 @@
 		sound_to(src, sound('sound/ambience/bsd_alarm.ogg', volume = 35))
 		return
 	if (world.time >= net_lost_at)
-		jack_out(CYBER_EXIT_EMERGENCY, "NTNet is gone. The Web folds up around you and spits you out.")
+		web_kick(CYBER_EXIT_EMERGENCY, "NTNet is gone. The Web folds up around you and spits you out.")
 		return
 	if (world.time >= net_beep)   // каждую секунду сильнее рвёт картинку
 		net_beep = world.time + 1 SECOND

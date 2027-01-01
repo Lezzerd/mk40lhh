@@ -180,7 +180,7 @@
 /mob/observer/cyberspace/Logout()
 	..()
 	if (!leaving && !remote)
-		jack_out(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
+		web_kick(CYBER_EXIT_EMERGENCY, "Your connection to the Web collapses.")
 
 
 
@@ -1063,7 +1063,7 @@
 	if (!body_holds())
 		return
 	var/left = session_end - world.time
-	if (left <= 0)
+	if (left <= 0 && !deep && !sink())       // deepdive.dm
 		jack_out(CYBER_EXIT_FORCED, "The session timed out and the link collapses.")
 		return
 	if (!session_warned && left < 600)
@@ -1115,7 +1115,7 @@
 		emergency_until = world.time + 5 SECONDS
 		console_error("This will hurt. Say it again.")
 		return
-	jack_out(CYBER_EXIT_EMERGENCY, "You rip yourself out of the Web!")
+	web_kick(CYBER_EXIT_EMERGENCY, "You rip yourself out of the Web!")
 
 
 /mob/observer/cyberspace/proc/jack_out(mode = CYBER_EXIT_NORMAL, reason)

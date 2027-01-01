@@ -724,11 +724,11 @@
 
 /// Шнур: чистый выход у портала, разрыв -- если рвануть далеко и с силой.
 /mob/observer/cyberspace/proc/throw_cord(turf/T, charged)
-	if (sysop || (T == entry_turf && get_dist(src, entry_turf) <= 1))
+	if ((sysop && !deep) || (entry_turf && T == entry_turf && get_dist(src, entry_turf) <= 1))
 		request_exit()
 		return
 	if (charged && get_dist(src, T) >= 3)
-		jack_out(CYBER_EXIT_EMERGENCY, "You rip yourself out of the Web!")
+		web_kick(CYBER_EXIT_EMERGENCY, "You rip yourself out of the Web!")
 		return
 	cyber_shake(2, 3)
 	sound_to(src, sound('sound/effects/snap.ogg', volume = 25))

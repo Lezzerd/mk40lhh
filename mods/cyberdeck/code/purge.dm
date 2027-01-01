@@ -102,7 +102,7 @@
 		return
 	for (var/mob/observer/cyberspace/C in runners.Copy())
 		if (P.threatens(C))
-			C.jack_out(CYBER_EXIT_FORCED, "An antivirus purge sweeps through the Web - your link is torn apart!")
+			C.web_kick(CYBER_EXIT_FORCED, "An antivirus purge sweeps through the Web - your link is torn apart!", TRUE)
 	purge_entities(P)
 	var/turf/ST = get_turf(P.source)
 	var/radius = clamp(round(sqrt(length(P.turfs)) / 1.2), 3, 14)

@@ -3,7 +3,9 @@
 //   1. человек в сознании лежит на столе нейрореконфигурации, до которого ИИ дотягивается;
 //   2. ИИ дарит столу IMPRINT (ai_gifts.dm), человек соглашается;
 //   3. двенадцать секунд никто не встаёт и не отключает стол.
-// При жизни слепок не даёт ничего и просто лежит у ИИ.
+// При жизни он нужен ради НАВЫКОВ: слепок помнит, что человек умел, и только это ИИ может писать на дискеты
+// (SKILL в ai_seize.dm), до того же уровня. Никого не помнит -- писать нечего. Кто у него есть и что они умеют --
+// команда "engrams".
 //
 // СМЕРТЬ. Через несколько секунд человек просыпается в Сети у своего ИИ и заперт там же, где он: тот же
 // отсек, те же оковы (ai_cage.dm). Сняли их -- свободны оба. Погибнет ИИ -- погаснут все, кто у него.
@@ -82,6 +84,8 @@
 	var/ready_at = 0
 	var/waiting = FALSE
 	var/told
+	/// что человек умел, когда его сняли: /singleton/cyber_skill_image -> уровень
+	var/list/skills = list()
 
 /datum/cyber_copy/New(mob/living/carbon/human/H, mob/living/silicon/ai/A)
 	name = H.real_name
@@ -93,11 +97,25 @@
 	languages = H.languages?.Copy()
 	H.cyber_copy = src
 	A.cyber_copies += src
+	skills = H.cyber_own_skills()
 	deck = new (null)
 	var/obj/item/organ/internal/augment/active/cyberdeck/own = H.get_cyberdeck()
 	if (own)                                    // помнит то, что было в настоящей
 		deck.script_bays = own.script_bays
 		deck.scripts = own.scripts.Copy()
+
+/// Чему человек выучился сам, без чипов: от «тренированного» и выше.
+/mob/living/carbon/human/proc/cyber_own_skills()
+	. = list()
+	var/obj/item/organ/internal/augment/active/chipset/C = locate() in internal_organs
+	if (C)
+		C.quiet = TRUE
+	for (var/singleton/cyber_skill_image/S in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_skill_image))
+		var/level = S.id ? get_skill_value(S.skill) : 0
+		if (level >= SKILL_TRAINED)
+			.[S] = level
+	if (C)
+		C.quiet = FALSE
 
 /datum/cyber_copy/Destroy()
 	if (avatar)
@@ -238,7 +256,7 @@
 	cyber_passenger?.detach()                   // тело возвращается хозяину раньше, чем умрёт
 	. = ..()
 	if (cyber_copy && stat == DEAD)
-		cyber_copy.wake_in(5 SECONDS)
+		cyber_copy.wake_in(2 SECONDS)          // в призраки не успевает
 
 /mob/living/carbon/human/Destroy()
 	cyber_passenger?.detach()
@@ -259,6 +277,22 @@
 /mob/living/silicon/ai/Destroy()
 	cyber_forget()
 	return ..()
+
+
+/// "engrams": кого он помнит, где они сейчас и что умели.
+/mob/observer/cyberspace/ai/extra_command(cmd, list/args_list, raw)
+	if (cmd != "engrams")
+		return ..()
+	if (!length(core?.cyber_copies))
+		console_error("You remember nobody.")
+		return TRUE
+	for (var/datum/cyber_copy/C in core.cyber_copies)
+		var/list/known = list()
+		for (var/singleton/cyber_skill_image/S in C.skills)
+			known += "[lowertext(S.name)] [C.skills[S] >= SKILL_MASTER ? "+++" : C.skills[S] > SKILL_TRAINED ? "++" : "+"]"
+		console_print("[uppertext(C.name)]  [C.avatar ? "HERE" : C.flesh_alive() ? "ALIVE, [uppertext(cyber_area_name(C.flesh))]" : "SILENT"]", CYBER_COPY_COLOR)
+		console_print("  [length(known) ? jointext(known, ", ") : "never learned anything"]", CYBER_COLOR_LINKED)
+	return TRUE
 
 
 // ---------------------------------------------------------------------------
@@ -291,6 +325,7 @@
 	flesh_was_alive = C.flesh_alive()
 	to_chat(src, "<span style='color: [CYBER_COPY_COLOR];'><b>You died. Somebody remembered you.</b> This is where it lives, and you can go no further than it can. A blank neural chip held to its core could carry you out.</span>")
 	addtimer(new Callback(src, PROC_REF(tick)), CYBER_TICK)
+	C.keeper?.cyber_avatar?.console_print("[uppertext(C.name)] DIED. THEY ARE HERE NOW.", CYBER_COPY_COLOR)
 	cyber_log("(engram of [C.name]) woke up in the Web.", src)
 	return TRUE
 

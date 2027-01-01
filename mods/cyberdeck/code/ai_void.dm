@@ -129,7 +129,7 @@
 /mob/observer/cyberspace/tick()
 	. = ..()
 	if (!leaving && !QDELETED(src) && !jailer() && web.net_dead(anchor_turf()))
-		jack_out(CYBER_EXIT_EMERGENCY, "NO CARRIER.")
+		web_kick(CYBER_EXIT_EMERGENCY, "NO CARRIER.")
 
 
 // ---------------------------------------------------------------------------

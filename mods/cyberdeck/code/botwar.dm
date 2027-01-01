@@ -396,7 +396,7 @@
 	if (istype(H) && !H.body_ice_open())
 		return ..()
 	for (var/datum/cyber_bot/B in shuffle(deck.bots()))
-		if (!B.power())
+		if (!B.power() || istype(B, /datum/cyber_bot/core))      // ядро собой не закрывает
 			continue
 		expose(exposure)
 		lens_kick(1.2, 4)

@@ -324,7 +324,7 @@ while (powered(host)) carrier = 0;"}
 /mob/observer/cyberspace/tick()
 	. = ..()
 	if (!leaving && !QDELETED(src) && web.in_dark(anchor_turf()))
-		jack_out(CYBER_EXIT_EMERGENCY, "The light goes out from the edges in.")
+		web_kick(CYBER_EXIT_EMERGENCY, "The light goes out from the edges in.")
 
 /mob/observer/cyberspace/no_carrier(mob/living/carbon/human/H, zlevel)
 	. = ..()

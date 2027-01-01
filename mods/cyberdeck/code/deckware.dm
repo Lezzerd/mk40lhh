@@ -279,7 +279,7 @@
 	if (drive)
 		data["disk_used"] = drive.used_capacity
 		data["disk_max"] = drive.max_capacity
-		var/has_bay = !deck.sealed && deck.scripts.Find(null)
+		var/has_bay = deck.spare_bay()                     // aicore.dm
 		var/list/files = list()
 		for (var/datum/computer_file/F in drive.stored_files)
 			var/datum/computer_file/data/cyber_schematic/C = F
@@ -293,7 +293,7 @@
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = TRUE, "script" = FALSE, "need" = S ? cyber_compile_work(S) : 0, "can" = S && !deck.compiling && power > 0))
 			else if (istype(X))
 				S = GET_SINGLETON(X.script_type)
-				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (!deck.sealed && deck.code[S] < S.stock_max) : (has_bay && !deck.has_version(S)))))
+				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = TRUE, "need" = 0, "can" = S && (S.stock_max ? (deck.takes_files() && deck.code[S] < S.stock_max) : (has_bay && !deck.has_version(S)))))
 			else if (istype(F, /datum/computer_file/data/cyber_key))
 				files += list(list("uid" = F.uid, "name" = "[F.filename].[F.filetype]", "source" = FALSE, "script" = FALSE, "need" = 0, "can" = TRUE))
 			else if (istype(F, /datum/computer_file/data/cyber_specimen))
@@ -416,7 +416,7 @@
 				return "The crystal is write-protected: the source cannot be moved."
 			qdel(C)
 			deck.start_compile(S)
-		else if (act == "install" && !deck.sealed && istype(F, /datum/computer_file/data/cyber_script_file))
+		else if (act == "install" && deck.takes_files() && istype(F, /datum/computer_file/data/cyber_script_file))
 			return deck.install_file(F, drive)
 		else if (act == "install" && istype(F, /datum/computer_file/data/cyber_key))
 			return deck.install_key(F, drive)

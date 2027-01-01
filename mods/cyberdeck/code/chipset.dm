@@ -10,7 +10,8 @@
 //   2. deckware пишет образ из кэша на дискету (.SKI; образ, в отличие от скриптов, копируется);
 //   3. программа "chipburn" прошивает им пустой чип: дискета в компьютере или в руке, чип в другой руке;
 //   4. чип -- в гнездо чипсета.
-// Образ, который пишет ИИ (SKILL в ai_seize.dm), поднимает навык до предела (и не только: ai_trojan.dm).
+// Образ, который пишет ИИ (SKILL в ai_seize.dm), снят с энграммы живого человека и учит до его уровня
+// (и не только: ai_trojan.dm).
 // Энграмма на чипе -- engram.dm.
 // Новый навык: подтип /singleton/cyber_skill_image.
 // ---------------------------------------------------------------------------
@@ -282,13 +283,14 @@ CYBER_SKILL(botany, "CMD", "botany", "Botany", SKILL_BOTANY)
 /datum/computer_file/data/cyber_skill_file/calculate_size()
 	size = initial(size)
 
-/proc/cyber_skill_file(singleton/cyber_skill_image/S, master = FALSE, mob/living/silicon/ai/author)
+/// level выше «тренированного» и source -- с энграммы (engram.dm); без них -- образ из ядра отдела.
+/proc/cyber_skill_file(singleton/cyber_skill_image/S, level = SKILL_TRAINED, mob/living/silicon/ai/author, source)
 	var/datum/computer_file/data/cyber_skill_file/F = new
 	F.image_type = S.type
 	F.author = author
-	F.teaches = master ? SKILL_MASTER : SKILL_TRAINED
-	F.filename = "[master ? "mind" : "skill"]_[S.id]"
-	F.stored_data = "\[b\]SKILL IMAGE: [S.name]\[/b\]\[br\]Source: [master ? "nobody wrote this" : "[S.dept] training base"].\[br\]Burn it into a blank skill chip with chipburn."
+	F.teaches = max(level, SKILL_TRAINED)
+	F.filename = "[source ? "mind" : "skill"]_[S.id]"
+	F.stored_data = "\[b\]SKILL IMAGE: [S.name]\[/b\]\[br\]Source: [source || "[S.dept] training base"].\[br\]Burn it into a blank skill chip with chipburn."
 	return F
 
 

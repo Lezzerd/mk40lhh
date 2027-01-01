@@ -90,6 +90,11 @@
  *   code/versions.dm      сами версии скриптов, кода и протоколов
  *   code/corpware.dm      фирменные скрипты и протоколы без оригинала; закладки в устройствах
  *   code/decks.dm         деки разных фирм, их повадки, чертежи и аплинк
+ *   code/arsenal.dm       оружие раннеров: SCORCH, BUCKSHOT, HALBERD, HEATSINK, STACCATO, ROLLBACK
+ *   code/deepdive.dm      глубина: точка входа пропала, вытащить может только другой человек
+ *   code/aicore.dm        машина внутри ИИ: своя NTOS и бот на 640 TFLOPS
+ *   code/core002.dm       Morpheus 002: дека, в которой живёт второй раннер
+ *   code/rubicon.dm       Rubicon Фонда Кухулин: сущность в настоящем мире
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
