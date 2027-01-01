@@ -97,5 +97,3 @@
 #include "code\ice_brands.dm"
 #include "code\items.dm"
 #include "code\flash.dm"
-#include "code\mirror.dm"
-#include "code\residue.dm"

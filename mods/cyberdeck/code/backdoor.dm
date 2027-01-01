@@ -227,7 +227,6 @@
 		cyber_malfunction_fx(target, CYBER_BACKDOOR_COLOR, FALSE)
 		sound_to(H, sound('sound/machines/quiet_double_beep.ogg', volume = 30))
 		N.backdoor_act(target, choice, H)
-		cyber_residue(target, deck)
 		cyber_log("used a cyberdeck backdoor on \the [target]: [choice].", H, get_turf(target))
 		sleep(5)
 

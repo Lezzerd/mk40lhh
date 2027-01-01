@@ -50,11 +50,7 @@
 	if (ice_melted[T] > world.time)
 		return 0
 	if (guards[T])
-		var/hole = breaches[T]           // mirror.dm: лёд держится на настоящих стенах
-		if (!hole)
-			return guards[T]
-		if (hole == CYBER_BREACH_OPEN)
-			return 0
+		return guards[T]
 	if (istype(T, /turf/simulated/wall))
 		var/turf/simulated/wall/W = T
 		return W.reinf_material ? 2 : 1

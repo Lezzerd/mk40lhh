@@ -228,7 +228,6 @@
 // Магистрали связи: редкие, случайные, недолговечные
 #define CYBER_STREAM_LIFETIME   (60 SECONDS)
 #define CYBER_STREAM_MAX_PER_Z  3
-#define CYBER_BREACH_OPEN 1   // лёд крепости: преграды под ним нет (mirror.dm)
 #define CYBER_STREAM_TICK       50   // как часто менеджер решает, спавнить ли новую
 #define CYBER_STREAM_LEN_MIN    10
 #define CYBER_STREAM_LEN_MAX    22

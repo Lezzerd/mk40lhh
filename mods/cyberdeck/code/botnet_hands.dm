@@ -28,7 +28,6 @@
 /// Поставить бота: общая часть для Сети, датаджека и флешки.
 /obj/item/organ/internal/augment/active/cyberdeck/proc/plant_bot(obj/O)
 	var/datum/cyber_bot/B = new (O, src)
-	cyber_residue(O, src, 2)
 	var/obj/machinery/computer/C = O
 	if (istype(C))
 		LAZYADD(C.cyber_proxy_log, "[stationtime2text()] - unknown background process, processor load 80%")

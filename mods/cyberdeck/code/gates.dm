@@ -203,7 +203,7 @@ var/global/list/cyber_gates = list()
 /// Закрыт ли тайл блокировкой прямо сейчас.
 /singleton/cyber_web/proc/gate_shut(turf/T)
 	var/obj/machinery/door/airlock/D = gate_at(T)
-	return D && D.density && !(gate_open[D] > world.time) && length(D.cyber_gate_need())
+	return D && !(gate_open[D] > world.time) && length(D.cyber_gate_need())
 
 /singleton/cyber_web/proc/open_gate(obj/machinery/door/airlock/D, time = CYBER_GATE_TIME)
 	gate_open[D] = max(gate_open[D], world.time + time)
@@ -377,7 +377,6 @@ var/global/list/cyber_gates = list()
 	aim = "any"
 	source = {"/* KEYGEN - releases a MUTEX.
  * Every airlock of the ship holds one. It blocks the way and the view.
- * An open door holds nothing. Somebody is always going through a door.
  *   keygen        releases the MUTEX in front of you
  *   or throw it at the gate, or just walk into the gate.
  * The gate belongs to the department whose access the airlock asks for.
@@ -466,7 +465,7 @@ gate.unlock(8);"}
 		var/code = web.gate_code(D.id)
 		var/turf/T = D.paper_spot()
 		if (T)
-			new /obj/item/paper(T, "\[center\]\[b\][uppertext(D.name)] :: NETWORK ACCESS CODE\[/b\]\[/center\]\[hr\]\[center\]\[large\]\[b\][code]\[/b\]\[/large\]\[/center\]\[hr\]This code signs the access script of a cranial deck for every network gate of the department. Issued to the head of department. Hand it over at your own discretion; whoever knows it can walk your corridors in the network.\[br\]\[br\]The black ICE around this office is poured over the bulkheads, the glass and the door, and it runs on the office power. Keep the door shut.\[br\]\[br\]\[small\]Entered in the Neural Deck Configurator, tab \"Signatures\", with a neuroport cable connected.\[/small\]", "[D.name] network access code")
+			new /obj/item/paper(T, "\[center\]\[b\][uppertext(D.name)] :: NETWORK ACCESS CODE\[/b\]\[/center\]\[hr\]\[center\]\[large\]\[b\][code]\[/b\]\[/large\]\[/center\]\[hr\]This code signs the access script of a cranial deck for every network gate of the department. Issued to the head of department. Hand it over at your own discretion; whoever knows it can walk your corridors in the network.\[br\]\[br\]\[small\]Entered in the Neural Deck Configurator, tab \"Signatures\", with a neuroport cable connected.\[/small\]", "[D.name] network access code")
 		log_debug("Cyberspace gate code [code]: [T ? "paper at [T.x],[T.y],[T.z]" : "no office on this map"].")
 	return TRUE
 
