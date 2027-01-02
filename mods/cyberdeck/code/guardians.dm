@@ -304,7 +304,7 @@
 /datum/cyber_anomaly/guardian/escrow
 	name = "ESCROW"
 	state = "ent_escrow"
-	color = "#ffffff"
+	color = "#c9a23c"
 	desc = "Neutral third party. Nobody has ever been refunded."
 	greeting = "NEUTRAL THIRD PARTY"
 	hp = 32
@@ -389,6 +389,7 @@
 	left = 11
 	icon_from = CYBER_ICON
 	state = "coin"
+	color = "#c9a23c"
 	size = 0.9
 	var/datum/cyber_anomaly/guardian/escrow/broker
 
@@ -418,7 +419,7 @@
 /datum/cyber_anomaly/guardian/contract
 	name = "CONTRACT"
 	state = "ent_contract"
-	color = "#ffffff"
+	color = "#b9c4c8"
 	desc = "Paid in advance, by somebody who is not here any more."
 	greeting = "NOTHING PERSONAL"
 	hp = 24
@@ -503,7 +504,7 @@
 /datum/cyber_anomaly/guardian/ransom
 	name = "RANSOM"
 	state = "ent_ransom"
-	color = "#ffffff"
+	color = "#e0352a"
 	desc = "All your files. It says please, in eleven languages."
 	greeting = "YOUR FILES ARE SAFE WITH US"
 	hp = 46
@@ -591,7 +592,7 @@
 /datum/cyber_anomaly/guardian/onion
 	name = "ONION"
 	state = "ent_onion_3"
-	color = "#ffffff"
+	color = "#c0508a"
 	desc = "Peel it. There is somebody underneath."
 	greeting = "YOU WERE NOT INVITED"
 	cry = 'sound/hallucinations/growl1.ogg'

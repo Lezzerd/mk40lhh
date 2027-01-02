@@ -6,7 +6,7 @@
 | Фон/пол | `void` (тайлится на экран), `floor`, `floor_alt`, `floor_2` … `floor_11` (обрывки дампа, вариант выбирается по координатам) |
 | ICE | `ice` `ice_2` `ice_3` (обычный), `ice_hard` (усиленный), `ice_black` (крепости), `ice_mil` (военный) — анимированные |
 | Защита | `sentry` (страж, демон), `killer` (военный охотник), `tracer` (трассировщик), `mine` |
-| Сторожа тёмной сети | `ent_onion_3/2/1` (по слоям), `ent_escrow`, `ent_contract` + `_aim`, `ent_ransom` + `_due`, `coin` — цветные, 8 кадров; `trap_bomb` белый |
+| Сторожа тёмной сети | `ent_onion_3/2/1` (по слоям), `ent_escrow`, `ent_contract` + `_aim`, `ent_ransom` + `_due`, `coin`, `trap_bomb` — серые, линиями; цвет задаёт код |
 | Узлы | `node_generic` `node_door` `node_door_open` `node_power` `node_camera` `node_turret` `node_console` `node_alarm` `node_comms` `node_switch` `node_intercom` `node_proxy` `node_medical` |
 | Актёры | `avatar`, `entry` (точка входа) |
 | Лифты | `elevator_u` `elevator_d` `elevator_ud` |

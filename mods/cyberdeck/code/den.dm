@@ -466,7 +466,7 @@
 	var/image/I = image(CYBER_ICON, spot, "trap_bomb")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_PAD + 0.5
-	I.color = "#ff9a3a"
+	I.color = "#c9772c"
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = PIXEL_SCALE
 	I.transform = matrix(0.7, 0, 0, 0, 0.7, 0)
@@ -483,7 +483,7 @@
 	for (var/mob/observer/cyberspace/R in web.runners + web.watchers)
 		if (R.z != spot.z || get_dist(R, spot) > 14)
 			continue
-		R.tile_warning(range(2, spot), "#ff9a3a", CYBER_ZIP_FUSE)
+		R.tile_warning(range(2, spot), "#c9772c", CYBER_ZIP_FUSE)
 		sound_to(R, sound('sound/machines/defib_charge.ogg', volume = 30))
 		var/image/I = R.shown_defenses[src]
 		if (I)
