@@ -89,18 +89,7 @@ while (dist(you, you)) dist--;"}
 		var/turf/at = shot_turf(D)
 		if (!at || at == T || at.z != T.z)
 			continue
-		var/turf/N = get_step_towards(at, T)
-		var/datum/cyber_anomaly/A = D
-		var/datum/cyber_entity/sentry/S = D
-		var/mob/observer/cyberspace/R = D
-		if (istype(A))
-			if (web.anomaly_turf_ok(N))
-				A.hop_to(web, N, 2)
-		else if (istype(S))
-			S.glide(N)
-		else if (istype(R) && web.can_enter(N))
-			R.shoved(N)
-			R.refresh_view(TRUE)
+		put_at(D, get_step_towards(at, T))     // arsenal.dm
 
 /mob/observer/cyberspace/proc/collapse_crush(turf/T, list/caught)
 	for (var/mob/observer/cyberspace/R in onlookers(T))

@@ -650,8 +650,7 @@
 	sound_to(src, sound('sound/machines/synth_yes.ogg', volume = 40))
 	console_print("[cyber_loot_name(C || F)] is in your deck cache.", CYBER_COLOR_LINKED)
 	cyber_log("stole the military blueprint '[F.name]' from cyberspace.", src)
-	for (var/mob/observer/cyberspace/R in web.runners)
-		R.refresh_view(TRUE)
+	web.redraw_runners()
 	if (!length(M.files))
 		M.expire = min(M.expire, world.time + 20 SECONDS)   // хранилище пусто: пора бежать
 

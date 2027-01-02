@@ -382,10 +382,7 @@
 			return FALSE
 		if (!answer)
 			R.spark_fx(T, color, 1.3)
-			var/turf/N = get_step(R, get_dir(old, T))
-			if (N && web.can_enter(N) && !web.ice_level(N))
-				R.shoved(N)
-				R.refresh_view(TRUE)
+			R.shove_to(get_step(R, get_dir(old, T)))
 			sound_to(R, sound('sound/effects/bamf.ogg', volume = 25))
 			R.defense_burn(7, 1, title)
 		qdel(src)
@@ -461,10 +458,7 @@
 	sound_to(R, cyber_tone('sound/effects/sparks2.ogg', volume = 18, frequency = 0.6))
 	hp = min(max_hp * 1.5, hp + 1)
 	if (get_dist(spot, R) > 2 && pulses % 2)
-		var/turf/N = get_step(R, get_dir(R, spot))
-		if (N && web.can_enter(N) && !web.ice_level(N))
-			R.shoved(N)
-			R.refresh_view(TRUE)
+		R.shove_to(get_step(R, get_dir(R, spot)))
 	addtimer(new Callback(src, PROC_REF(drain)), CYBER_LATCH_STEP)
 	R.deck.add_heat(4)
 	if (R.deck.heat >= R.deck.max_heat || !pulses)      // последний глоток -- самый злой
@@ -570,10 +564,7 @@
 		if (!foe_ok(V) || V.network_friend() || get_dist(spot, V) > strike_reach || get_dist(spot, V) <= 2 || !web.clear_shot(spot, get_turf(V)))
 			continue
 		V.data_stream_fx(spot, color, 4)
-		var/turf/N = get_step(V, get_dir(V, spot))
-		if (N && web.can_enter(N) && !web.ice_level(N))
-			V.shoved(N)
-			V.refresh_view(TRUE)
+		V.shove_to(get_step(V, get_dir(V, spot)))
 
 /datum/cyber_anomaly/screamer/stagger(time)
 	fronts = 0
@@ -653,10 +644,7 @@
 		V.stun_to(world.time + 4)
 		V.lens_kick(2, 8)
 		V.command_flash()
-		var/turf/N = get_step(V, get_dir(from, V))
-		if (N && web.can_enter(N) && !web.ice_level(N))
-			V.shoved(N)
-			V.refresh_view(TRUE)
+		V.shove_to(get_step(V, get_dir(from, V)))
 		V.defense_burn(9, 2, name)
 	addtimer(new Callback(src, PROC_REF(front), from, r + 1, quiet, struck), CYBER_SCREAM_PACE)
 

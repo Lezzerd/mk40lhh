@@ -266,9 +266,7 @@
 		if (QDELETED(src) || leaving)
 			return
 	if (web.ice_level(last) && web.ice_hit(last, 1))
-		for (var/mob/observer/cyberspace/R in web.runners)
-			R.ice_shatter_fx(last)
-			R.refresh_view(TRUE)
+		web.shatter_at(last)
 	addtimer(new Callback(src, PROC_REF(drill), S, left - 1), CYBER_BUR_STEP)
 
 
@@ -927,18 +925,7 @@ while (n++ < 3 && (next = nearest(spot, 4))) arc(spot, next);"}
 setpoint = 75; while (temp < setpoint) pump(HEAT, IN);"}
 
 /singleton/cyber_script/protocol/winter/banya/fire(obj/O, turf/T, area/A)
-	var/list/done = list()
-	for (var/turf/simulated/F in A)
-		if (F.density)
-			continue
-		var/datum/gas_mixture/G = F.return_air()
-		if (G && !done[G])
-			done[G] = TRUE
-			if (G.temperature < CYBER_BANYA_TEMP)
-				G.temperature = CYBER_BANYA_TEMP
-				G.update_values()
-		if (prob(18))
-			new /obj/effect/smoke/illumination(F, 40, 2, 0.4, "#ffd0a0")
+	set_air(A, CYBER_BANYA_TEMP, FALSE, 18, 40, "#ffd0a0")
 	playsound(T, 'sound/effects/smoke.ogg', 70, FALSE)
 	for (var/mob/living/M in cyber_area_mobs(A))
 		to_chat(M, SPAN_DANGER("The vents roar. The air turns thick and hot, and every metal thing in the room is suddenly a stove!"))

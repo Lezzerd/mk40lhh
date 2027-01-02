@@ -107,8 +107,7 @@
 	D.radius = radius
 	D.setup(src, T, site)
 	dens += D
-	for (var/mob/observer/cyberspace/R in runners)
-		R.refresh_view(TRUE)
+	redraw_runners()
 	cyber_log("An abandoned data fortress stands here.", null, T)
 	return D
 

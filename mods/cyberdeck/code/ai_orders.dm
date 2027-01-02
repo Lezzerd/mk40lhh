@@ -86,16 +86,10 @@
 	return ..()
 
 /datum/cyber_anomaly/order/tick()
-	if (dead)
-		return
-	if (world.time >= expire || QDELETED(goal) || goal.stat == DEAD)
+	if (!dead && (QDELETED(goal) || goal.stat == DEAD))
 		vanish()
 		return
-	var/caged = caged_until > world.time
-	if (caged != was_caged)
-		was_caged = caged
-		redraw()
-	if (caged || !isturf(goal.loc))        // ядро унесли: ждёт
+	if (on_hold() || !isturf(goal.loc))        // ядро унесли: ждёт
 		return
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	var/turf/T = goal.loc

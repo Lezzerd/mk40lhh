@@ -148,15 +148,7 @@
 
 /// Общий такт только следит за сроком и клеткой: живёт он быстрее.
 /datum/cyber_anomaly/wizard/tick()
-	if (dead)
-		return
-	if (world.time >= expire)
-		vanish()
-		return
-	var/caged = caged_until > world.time
-	if (caged != was_caged)
-		was_caged = caged
-		redraw()
+	on_hold()
 
 /datum/cyber_anomaly/wizard/light_apc(obj/machinery/power/apc/A)
 	return

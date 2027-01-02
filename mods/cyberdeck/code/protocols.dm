@@ -284,7 +284,8 @@ for (d = doors; *d; d++) { slam(*d); bolt(*d); }"}
  */
 setpoint = -45; while (temp > setpoint) pump(HEAT, OUT);"}
 
-/singleton/cyber_script/protocol/winter/fire(obj/O, turf/T, area/A)
+/// Довести воздух отсека до нужной температуры: cold -- остудить, иначе нагреть.
+/singleton/cyber_script/protocol/winter/proc/set_air(area/A, goal, cold, haze, haze_time, haze_color)
 	var/list/done = list()
 	for (var/turf/simulated/F in A)
 		if (F.density)
@@ -292,11 +293,14 @@ setpoint = -45; while (temp > setpoint) pump(HEAT, OUT);"}
 		var/datum/gas_mixture/G = F.return_air()
 		if (G && !done[G])
 			done[G] = TRUE
-			if (G.temperature > CYBER_WINTER_TEMP)
-				G.temperature = CYBER_WINTER_TEMP
+			if (cold ? G.temperature > goal : G.temperature < goal)
+				G.temperature = goal
 				G.update_values()
-		if (prob(12))
-			new /obj/effect/smoke/illumination(F, 30, 2, 0.4, "#bfe8ff")
+		if (prob(haze))
+			new /obj/effect/smoke/illumination(F, haze_time, 2, 0.4, haze_color)
+
+/singleton/cyber_script/protocol/winter/fire(obj/O, turf/T, area/A)
+	set_air(A, CYBER_WINTER_TEMP, TRUE, 12, 30, "#bfe8ff")
 	playsound(T, 'sound/effects/glass_crack1.ogg', 70, FALSE)
 	for (var/mob/living/M in cyber_area_mobs(A))
 		to_chat(M, SPAN_DANGER("The vents inhale. Frost runs across the walls and your breath freezes in front of you!"))

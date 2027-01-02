@@ -195,11 +195,6 @@
 			return TRUE
 	return vault_holding(T) ? TRUE : FALSE
 
-/singleton/cyber_web/proc/redraw_runners()
-	for (var/mob/observer/cyberspace/R in runners)
-		R.refresh_view(TRUE)
-
-
 // ---------------------------------------------------------------------------
 // Раннер
 // ---------------------------------------------------------------------------

@@ -38,10 +38,6 @@
 	return clamp(round(100 - (damage * 100 / max_damage)), 0, 100)
 
 
-/obj/item/organ/internal/augment/active/cyberdeck/proc/status_text()
-	return "Cyberdeck: heat [round(heat)]/[max_heat], integrity [integrity_percent()]%."
-
-
 /obj/item/organ/internal/augment/active/cyberdeck/activate()
 	return
 

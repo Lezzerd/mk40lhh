@@ -82,15 +82,7 @@
 
 /// Общий такт только следит за сроком и клеткой.
 /datum/cyber_anomaly/guardian/tick()
-	if (dead)
-		return
-	if (world.time >= expire)                // убрал админ
-		vanish()
-		return
-	var/caged = caged_until > world.time
-	if (caged != was_caged)
-		was_caged = caged
-		redraw()
+	on_hold()
 
 /datum/cyber_anomaly/guardian/light_apc(obj/machinery/power/apc/A)
 	return
@@ -552,8 +544,7 @@
 				spare = TRUE
 		if (!spare)
 			web.raise_temp_ice(N, CYBER_RANSOM_LOCK)
-	for (var/mob/observer/cyberspace/V in web.runners)
-		V.refresh_view(TRUE)
+	web.redraw_runners()
 
 /datum/cyber_anomaly/guardian/ransom/proc/chain(list/line)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)

@@ -623,21 +623,7 @@
 		if (!T || get_dist(src, T) <= 1)
 			return
 		var/turf/N = get_step_towards(T, src)
-		if (!N || web.ice_level(N))
-			return
-		var/datum/cyber_anomaly/A = D
-		var/datum/cyber_entity/sentry/S = D
-		var/mob/observer/cyberspace/R = D
-		if (istype(A))
-			if (!web.anomaly_turf_ok(N) || web.guards[N])
-				return
-			A.hop_to(web, N, 2)
-		else if (istype(S))
-			S.glide(N)
-		else if (istype(R) && web.can_enter(N))
-			R.shoved(N)
-			R.refresh_view(TRUE)
-		else
+		if (!put_at(D, N))                   // arsenal.dm
 			return
 
 

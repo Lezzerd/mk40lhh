@@ -111,8 +111,7 @@
 	var/atom/S = P.source
 	if (S && !QDELETED(S))
 		cyber_sparks(S, 4)
-	for (var/mob/observer/cyberspace/C in runners)
-		C.refresh_view(TRUE)   // снять красную зону у оставшихся
+	redraw_runners()   // снять красную зону у оставшихся
 	qdel(P)
 
 

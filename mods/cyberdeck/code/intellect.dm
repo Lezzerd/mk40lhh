@@ -815,7 +815,7 @@
 	out_until = 0
 	riding = H
 	H.cyber_rider = src
-	swap_players(H)
+	cyber_trade_places(H)
 	verbs -= /mob/living/cyber_pilot/mind/proc/take_body
 	verbs |= /mob/living/cyber_pilot/mind/proc/take_back
 	H.verbs |= /mob/living/carbon/human/proc/cyber_let_go
@@ -837,33 +837,13 @@
 	verbs -= /mob/living/cyber_pilot/mind/proc/take_back
 	if (host)
 		verbs |= /mob/living/cyber_pilot/mind/proc/take_body
-	swap_players(H)
+	cyber_trade_places(H)
 	if (H.stat != DEAD && world.time < out_until)   // он всё это время был без сознания
 		H.Paralyse(max(2, round((out_until - world.time) / (2 SECONDS))))
 	out_until = 0
 	gaze()
 	to_chat(H, "<span style='color: [CYBER_MIND_COLOR];'><b>You are yourself again.</b></span>")
 	to_chat(src, "<span style='color: [CYBER_MIND_COLOR];'><b>You are the suit again.</b></span>")
-
-/mob/living/cyber_pilot/mind/proc/swap_players(mob/living/carbon/human/H)
-	var/theirs = H.ckey
-	var/mine = ckey
-	var/datum/mind/their_mind = H.mind
-	var/datum/mind/my_mind = mind
-	var/mob/cyber_between/B = new (null)
-	if (theirs)
-		B.ckey = theirs
-	H.mind = my_mind
-	if (mine)
-		H.ckey = mine
-	mind = their_mind
-	if (theirs)
-		ckey = theirs
-	if (my_mind)
-		my_mind.current = H
-	if (their_mind)
-		their_mind.current = src
-	qdel(B)
 
 /mob/living/cyber_pilot/mind/proc/take_back()
 	set name = "Take It Back"

@@ -127,32 +127,6 @@
 
 
 // ---------------------------------------------------------------------------
-// Глитч-рамка: анимированный оверлей на весь экран (поверх Веба, под кнопками HUD).
-// Спрайт задан в CYBER_GLITCH_W x CYBER_GLITCH_H, поэтому его растягивают на размер вида
-// клиента (fit). Масштаб идёт вокруг центра иконки, отсюда компенсирующий сдвиг.
-// ---------------------------------------------------------------------------
-/obj/screen/cyber_glitch
-	name = ""
-	icon = CYBER_GLITCH_ICON
-	icon_state = "border"
-	screen_loc = "WEST,SOUTH"
-	plane = HUD_PLANE
-	layer = HUD_BASE_LAYER
-	alpha = 200
-	mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-	var/last_view
-
-/obj/screen/cyber_glitch/proc/fit(client/C)
-	if (!C || C.view == last_view)
-		return
-	last_view = C.view
-	var/list/vs = getviewsize(C.view)
-	var/sx = vs[1] * world.icon_size / CYBER_GLITCH_W
-	var/sy = vs[2] * world.icon_size / CYBER_GLITCH_H
-	transform = matrix(sx, 0, (sx - 1) * CYBER_GLITCH_W / 2, 0, sy, (sy - 1) * CYBER_GLITCH_H / 2)
-
-
-// ---------------------------------------------------------------------------
 // Текстовые панели HUD (maptext)
 // ---------------------------------------------------------------------------
 /obj/screen/cyber_text

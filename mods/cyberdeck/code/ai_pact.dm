@@ -20,8 +20,6 @@
 /datum/cyber_pact
 	var/dept
 	var/name
-	/// кто подписал; null -- ИИ взял сам
-	var/signer
 
 /mob/living/silicon/ai
 	/// отдел -> договор
@@ -172,7 +170,6 @@
 	var/datum/cyber_pact/P = new
 	P.dept = F.dept
 	P.name = F.name
-	P.signer = who
 	cyber_pacts[F.dept] = P
 	cyber_pact_areas |= F.pact_areas()
 	for (var/area/A in cyber_pact_areas)

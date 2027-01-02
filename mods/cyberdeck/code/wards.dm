@@ -95,8 +95,7 @@
 	web.wards += src
 	web.refresh_apc_button(apc)
 	begun(web)
-	for (var/mob/observer/cyberspace/R in web.runners)
-		R.refresh_view(TRUE)
+	web.redraw_runners()
 	addtimer(new Callback(src, PROC_REF(beat)), CYBER_WARD_TICK)
 
 /datum/cyber_ward/Destroy()

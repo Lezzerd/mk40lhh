@@ -146,8 +146,7 @@
 	view_rev++
 	for (var/obj/machinery/camera/C in A)
 		C.update_coverage()
-	for (var/mob/observer/cyberspace/R in runners)
-		R.refresh_view(TRUE)
+	redraw_runners()
 
 /singleton/cyber_web/in_void(turf/T)
 	return gapped(T) || ..()

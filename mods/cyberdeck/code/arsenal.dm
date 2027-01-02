@@ -267,9 +267,7 @@
 	for (var/turf/T in cone)
 		if (web.ice_level(T))
 			if (left % 2 && prob(40) && web.ice_hit(T, 1))      // лёд тает, но нехотя
-				for (var/mob/observer/cyberspace/R in web.runners)
-					R.ice_shatter_fx(T)
-					R.refresh_view(TRUE)
+				web.shatter_at(T)
 		else if (!web.gate_shut(T))
 			open += T
 	flame_fx(open)
@@ -411,9 +409,7 @@
 		if (get_dist(src, T) != 2 || !web.ice_level(T))
 			continue
 		if (web.ice_hit(T, 1))
-			for (var/mob/observer/cyberspace/R in web.runners)
-				R.ice_shatter_fx(T)
-				R.refresh_view(TRUE)
+			web.shatter_at(T)
 		for (var/mob/observer/cyberspace/R in onlookers(T))
 			R.ice_shards(T, 2, 12)
 
@@ -535,9 +531,7 @@
 	for (var/turf/N in range(1, T))
 		if (web.ice_level(N))
 			if (web.ice_hit(N, 1))
-				for (var/mob/observer/cyberspace/R in web.runners)
-					R.ice_shatter_fx(N)
-					R.refresh_view(TRUE)
+				web.shatter_at(N)
 		else if (N == T || prob(50))
 			web.ignite(N, src)
 	for (var/datum/D in shot_targets(world.maxx))

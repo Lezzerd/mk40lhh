@@ -218,8 +218,7 @@
 		/datum/cyber_defense/service/relay,
 		/datum/cyber_defense/service/relay,
 		/datum/cyber_defense/service/seized), free, 2)
-	for (var/mob/observer/cyberspace/R in runners)
-		R.refresh_view(TRUE)
+	redraw_runners()
 	return TRUE
 
 

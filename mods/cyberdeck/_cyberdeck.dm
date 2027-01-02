@@ -101,17 +101,12 @@
  *   code/darkweb.dm       тёмная сеть руин: скрытые сервисы, заказы, вид
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
- *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
  */
 
 #define CYBER_ICON 'mods/cyberdeck/icons/cyberweb.dmi'
 /// скрипт брошен, но раннер ещё выбирает, в какую из целей тайла (targets.dm)
 #define CYBER_CAST_PENDING "pending"
 #define CYBER_BOT_HEAT     12            // жар деки за одного бота
-// Экранная глитч-рамка (из GIF: tools/gif_to_dmi.py). Размер КАДРА в пикселях -- нужен для подгонки под вид.
-#define CYBER_GLITCH_ICON 'mods/cyberdeck/icons/glitch_border.dmi'
-#define CYBER_GLITCH_W 640
-#define CYBER_GLITCH_H 360
 
 // ---------------------------------------------------------------------------
 // Рендер. Плоскости 1-12 заняты движком, 6-8 -- модом bloom_light, 700+ -- служебные.
@@ -170,8 +165,6 @@
 #define CYBER_ICE_ALPHA_FAR     120   // лёд на краю экрана
 #define CYBER_FLOOR_ALPHA_NEAR  210
 #define CYBER_FLOOR_ALPHA_FAR   90
-/// Глитч-рамка по краям экрана (старый оверлей). Выключена, код оставлен -- будет заменена.
-#define CYBER_GLITCH_OVERLAY    FALSE
 
 // Консоль и взлом файрвола (code/console.dm)
 #define CYBER_CONSOLE_LINES     5               // строк в экранной панели консоли
@@ -298,7 +291,6 @@
 #define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
 #define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу
 #define CYBER_SENTRY_WAKE       (10 SECONDS)            // от тревоги до выхода стражей из ядра
-#define CYBER_SENTRY_STEP       (0.8 SECONDS)
 #define CYBER_SENTRY_LIFE       (90 SECONDS)
 #define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
 #define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)

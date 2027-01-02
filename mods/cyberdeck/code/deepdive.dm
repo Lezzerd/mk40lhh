@@ -27,7 +27,6 @@
 /mob/observer/cyberspace
 	/// точки входа больше нет
 	var/deep = FALSE
-	var/deep_since = 0
 	var/next_rot = 0
 	var/next_deep_hurt = 0
 	var/next_find = 0
@@ -42,7 +41,6 @@
 	if (!can_sink() || !link_ok())
 		return FALSE
 	deep = TRUE
-	deep_since = world.time
 	next_rot = world.time + CYBER_DEEP_GRACE
 	next_find = world.time + CYBER_DEEP_FIND / 2
 	session_end = world.time

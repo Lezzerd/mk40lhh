@@ -95,19 +95,22 @@
 // ---------------------------------------------------------------------------
 // Жизнь сущности
 // ---------------------------------------------------------------------------
-/datum/cyber_anomaly/proc/tick()
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+/// Срок и клетка. TRUE -- на этом такте сущность ничего не делает.
+/datum/cyber_anomaly/proc/on_hold()
 	if (dead)
-		return
+		return TRUE
 	if (world.time >= expire)
 		vanish()
-		return
-	var/caged = caged_until > world.time
-	if (caged != was_caged)
-		was_caged = caged
+		return TRUE
+	. = caged_until > world.time
+	if (. != was_caged)
+		was_caged = .
 		redraw()
-	if (caged)
+
+/datum/cyber_anomaly/proc/tick()
+	if (on_hold())
 		return
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	prowl(web)
 	touch_runners(web)
 	if (world.time >= next_fault)
@@ -629,8 +632,7 @@
 	user.data_stream_fx(R.loc, "#6cd8b8", 6)
 	R.console_error("Something heavy closes over the way you came in.")
 	sound_to(R, sound('sound/machines/BoltsDown.ogg', volume = 45))
-	for (var/mob/observer/cyberspace/V in user.web.runners)
-		V.refresh_view(TRUE)
+	user.web.redraw_runners()
 
 /datum/cyber_anomaly
 	/// каким файлом она становится в архиве; null -- в файл не лезет

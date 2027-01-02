@@ -100,8 +100,6 @@
 	// HUD
 	var/obj/screen/cyber_void/hud_void
 	var/obj/screen/cyber_void/backdrop/hud_backdrop
-	var/obj/screen/cyber_glitch/hud_glitch
-	var/glitch_flash_until = 0
 	var/list/hud_dust
 	var/obj/screen/cyber_text/status/hud_status
 	var/obj/screen/cyber_button/stop/hud_stop
@@ -292,11 +290,6 @@
 	client.screen += hud_backdrop
 	hud_void = new
 	client.screen += hud_void
-#if CYBER_GLITCH_OVERLAY   // глитч-рамка выключена: будет заменена новым оверлеем
-	hud_glitch = new
-	hud_glitch.fit(client)
-	client.screen += hud_glitch
-#endif
 	var/list/vsz = cyber_view_size(client)
 	hud_dust = list()
 	for (var/i = 1 to round(14 * vsz[1] * vsz[2] / 225))   // плотность как раньше на 15x15
@@ -329,7 +322,6 @@
 			client.images -= I
 		client.screen -= hud_backdrop
 		client.screen -= hud_void
-		client.screen -= hud_glitch
 		client.screen -= hud_status
 		client.screen -= hud_stop
 		for (var/obj/screen/D in hud_dust)
@@ -344,7 +336,6 @@
 	hover_turf = null
 	QDEL_NULL(hud_backdrop)
 	QDEL_NULL(hud_void)
-	QDEL_NULL(hud_glitch)
 	QDEL_NULL(hud_status)
 	QDEL_NULL(hud_stop)
 	QDEL_NULL_LIST(hud_dust)
@@ -770,20 +761,10 @@
 		stop_device_session()
 
 
-/// Яркость глитч-рамки растёт с нагревом деки: перегретая дека "сыплется" сильнее.
-/mob/observer/cyberspace/proc/glitch_alpha()
-	var/ratio = (deck && deck.max_heat) ? clamp(deck.heat / deck.max_heat, 0, 1) : 0
-	return 150 + round(105 * ratio)
-
-
 /mob/observer/cyberspace/proc/cyber_sparks_hud_flash()
 	if (hud_void)
 		animate(hud_void, color = "#88e4e8", time = 1)
 		animate(color = "#ffffff", time = 5)
-	if (hud_glitch)
-		glitch_flash_until = world.time + 10
-		animate(hud_glitch, alpha = 255, time = 1)
-		animate(alpha = glitch_alpha(), time = 8)
 
 
 /proc/cyber_bar(value, max_value, length_chars = 10)
@@ -833,10 +814,6 @@
 /mob/observer/cyberspace/proc/refresh_cyber_hud()
 	if (!client || !deck)
 		return
-	if (hud_glitch)
-		hud_glitch.fit(client)
-		if (world.time > glitch_flash_until)
-			hud_glitch.alpha = glitch_alpha()
 	show_danger(danger_seconds())
 	console_hud_tick()
 

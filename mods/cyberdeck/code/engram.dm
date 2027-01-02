@@ -27,7 +27,6 @@
 #define CYBER_COPY_COLOR     "#ffd9a0"
 #define CYBER_COPY_REBUILD   (60 SECONDS)
 #define CYBER_COPY_RETRY     (10 SECONDS)
-#define CYBER_COPY_STEPS     6
 #define CYBER_COPY_WRITE     (6 SECONDS)
 #define CYBER_RAISE_LOCK     (60 SECONDS)     // столько носитель не может забрать поднятое тело
 #define CYBER_GHOST_REACH    3                // как далеко фигура отходит от носителя
@@ -632,18 +631,12 @@
 	to_chat(src, "<span style='color: [CYBER_COPY_COLOR];'><b>Dark.</b></span>")
 
 /// Поменять игроков местами. Разум переходит вместе с игроком.
-/mob/living/cyber_engram/proc/swap()
-	var/mob/living/carbon/human/H = host
-	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	for (var/mob/observer/cyberspace/R in web.runners.Copy())
-		if (R.body == H)                        // тот, кто вёл тело, ушёл в Сеть
-			R.jack_out(CYBER_EXIT_EMERGENCY, "Your body calls you back.")
+/mob/living/proc/cyber_trade_places(mob/living/carbon/human/H)
 	var/theirs = H.ckey
 	var/mine = ckey
 	var/datum/mind/their_mind = H.mind
 	var/datum/mind/my_mind = mind
 	var/mob/cyber_between/B = new (null)
-	hide_figure()
 	if (theirs)
 		B.ckey = theirs
 	H.mind = my_mind
@@ -657,6 +650,15 @@
 	if (their_mind)
 		their_mind.current = src
 	qdel(B)
+
+/mob/living/cyber_engram/proc/swap()
+	var/mob/living/carbon/human/H = host
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	for (var/mob/observer/cyberspace/R in web.runners.Copy())
+		if (R.body == H)                        // тот, кто вёл тело, ушёл в Сеть
+			R.jack_out(CYBER_EXIT_EMERGENCY, "Your body calls you back.")
+	hide_figure()
+	cyber_trade_places(H)
 	swapped = !swapped
 	raised_until = 0
 	gaze()
@@ -920,7 +922,6 @@
 #undef CYBER_COPY_COLOR
 #undef CYBER_COPY_REBUILD
 #undef CYBER_COPY_RETRY
-#undef CYBER_COPY_STEPS
 #undef CYBER_COPY_WRITE
 #undef CYBER_RAISE_LOCK
 #undef CYBER_GHOST_REACH

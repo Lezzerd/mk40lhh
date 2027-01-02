@@ -444,18 +444,6 @@
 	refresh_around(at)
 	return A
 
-/singleton/cyber_web/proc/nearest_nest(turf/T, reach)
-	var/best = reach + 1
-	for (var/datum/cyber_nest/N in nests)
-		var/turf/at = get_turf(N.host)
-		if (!at || at.z != T.z)
-			continue
-		var/d = get_dist(T, at)
-		if (d < best)
-			best = d
-			. = N
-
-
 // ---------------------------------------------------------------------------
 // Чем лечат
 // ---------------------------------------------------------------------------

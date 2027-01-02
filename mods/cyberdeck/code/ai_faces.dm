@@ -11,11 +11,9 @@
 #define CYBER_FACES         9
 #define CYBER_FACE_PLAIN    0
 #define CYBER_FACE_SCREAM   1
-#define CYBER_FACE_BLIND    2
 #define CYBER_FACE_SWARM    3
 #define CYBER_FACE_SPLIT    4
 #define CYBER_FACE_SLEEP    5
-#define CYBER_FACE_SKULL    6
 #define CYBER_FACE_TRIO     7
 #define CYBER_FACE_HALO     8
 #define CYBER_FACE_HOLD     (4 SECONDS)       // сколько держится лицо, вызванное событием
@@ -122,11 +120,9 @@
 #undef CYBER_FACES
 #undef CYBER_FACE_PLAIN
 #undef CYBER_FACE_SCREAM
-#undef CYBER_FACE_BLIND
 #undef CYBER_FACE_SWARM
 #undef CYBER_FACE_SPLIT
 #undef CYBER_FACE_SLEEP
-#undef CYBER_FACE_SKULL
 #undef CYBER_FACE_TRIO
 #undef CYBER_FACE_HALO
 #undef CYBER_FACE_HOLD

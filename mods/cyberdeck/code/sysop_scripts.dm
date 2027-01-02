@@ -107,8 +107,7 @@
 		R.cyber_ring(T, CYBER_COLOR_ICE, 2, 5)
 		R.ice_shards(T, 6, 14, CYBER_COLOR_ICE)
 	sound_to(user, sound('sound/effects/phasein.ogg', volume = 20))
-	for (var/mob/observer/cyberspace/R in web.runners)
-		R.refresh_view(TRUE)
+	web.redraw_runners()
 
 /singleton/cyber_script/tech/mend/use(mob/observer/cyberspace/user, atom/target, mode)
 	if (isturf(target))
@@ -129,8 +128,7 @@
 				regrown++
 	user.console_print("MEND: [regrown] block\s of ICE regrown, [sealed] crack\s sealed.", CYBER_COLOR_ICE)
 	sound_to(user, sound('sound/effects/phasein.ogg', volume = 20))
-	for (var/mob/observer/cyberspace/R in web.runners)
-		R.refresh_view(TRUE)
+	web.redraw_runners()
 
 
 /singleton/cyber_script/tech/scrub
@@ -165,8 +163,7 @@
 			web.breached -= key
 			walls++
 	user.console_print("SCRUB: [proxies] foreign prox[proxies == 1 ? "y" : "ies"] wiped, [walls] firewall\s restored.", CYBER_COLOR_LINKED)
-	for (var/mob/observer/cyberspace/R in web.runners)
-		R.refresh_view(TRUE)
+	web.redraw_runners()
 
 
 /singleton/cyber_script/tech/trace

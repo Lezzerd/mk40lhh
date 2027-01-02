@@ -61,16 +61,6 @@
 	return 0
 
 
-/// Вырастить кольцо льда (радиус r) вокруг объекта высокой значимости. Для будущих систем.
-/singleton/cyber_web/proc/add_guard_ring(atom/center, radius, level = 2)
-	var/turf/C = get_turf(center)
-	if (!C)
-		return
-	for (var/turf/T in range(radius, C))
-		if (T != C && !(T.density))
-			guards[T] = level
-
-
 /// Временно растопить лёд на тайле (для скриптов-ледоколов).
 /singleton/cyber_web/proc/melt_ice(turf/T, duration)
 	ice_melted[T] = world.time + duration
@@ -318,10 +308,6 @@
 	else
 		revealed[O] = list(start, end)
 
-/singleton/cyber_web/proc/is_revealed(obj/O)
-	var/list/R = revealed[O]
-	return R && world.time >= R[1] && world.time < R[2]
-
 /// Конец показа узла, 0 если он не раскрыт.
 /singleton/cyber_web/proc/reveal_end(obj/O)
 	var/list/R = revealed[O]
@@ -491,6 +477,24 @@
 			idx = list()
 			stream_index[T] = idx
 		idx[S] = tiles[T]
+
+
+/singleton/cyber_web/proc/redraw_runners()
+	for (var/mob/observer/cyberspace/R in runners)
+		R.refresh_view(TRUE)
+
+/// Лёд на тайле разбит: осколки и новая картинка тем, кто рядом.
+/singleton/cyber_web/proc/shatter_at(turf/T)
+	for (var/mob/observer/cyberspace/R in runners)
+		R.ice_shatter_fx(T)
+	refresh_around(T)
+
+/// Сдвинуть раннера на тайл, если туда можно.
+/mob/observer/cyberspace/proc/shove_to(turf/N)
+	if (!N || !web.can_enter(N))
+		return
+	shoved(N)
+	refresh_view(TRUE)
 
 
 /singleton/cyber_web/proc/drop_stream(datum/cyber_stream/S)
