@@ -66,7 +66,7 @@
 	for (var/path in cyber_wild_anomalies() + /datum/cyber_anomaly/wizard + subtypesof(/datum/cyber_anomaly/guardian))
 		var/datum/cyber_anomaly/A = path
 		out += "[act_link(initial(A.name), "anomaly_[path]")] "
-	out += "<br>[act_link("Source fragment", "schematic")] [act_link("Military segment", "milbase")] [act_link("Abandoned fortress", "den")] [act_link("Purge here", "purge")]"
+	out += "<br>[act_link("Source fragment", "schematic")] [act_link("Military segment", "milbase")] [act_link("Abandoned fortress", "den")] [act_link("Dark web here", "dark")] [act_link("Purge here", "purge")]"
 	out += "<br>[act_link("Clear entities", "clear")] ([length(web.anomalies)]) "
 	out += web.ion_level() ? act_link("Stop the ion storm", "ion_off") : act_link("Start an ion storm", "ion_on")
 	out += "<hr><b>SESSIONS</b> ([length(web.runners)]) [act_link("Refresh", "refresh")]"
@@ -134,6 +134,8 @@
 				done = T && web.can_enter(T) && web.spawn_schematic(T.z, T)
 			if ("milbase")
 				done = T && web.spawn_milbase(T.z, T)
+			if ("dark")
+				done = T && web.dark_corner(T)
 			if ("den")
 				done = T && web.raise_den(T, list(T.z), force = TRUE)
 			if ("purge")

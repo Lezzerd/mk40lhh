@@ -98,6 +98,7 @@
  *   code/hunters.dm       как дерутся стражи, трассировщики, демоны и летальный лёд
  *   code/guardians.dm     сторожа тёмной сети: ESCROW, CONTRACT, RANSOM, ONION
  *   code/den.dm           сеть выездных карт: заброшенная крепость, её добыча и ловушки
+ *   code/darkweb.dm       тёмная сеть руин: скрытые сервисы, заказы, вид
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
