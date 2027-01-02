@@ -7,7 +7,7 @@
 //   правый, Shift, Ctrl -- флажок;
 //   щелчок по цифре, вокруг которой флажков сколько надо, -- вскрыть остальных её соседей.
 // Первая ячейка всегда чиста: заряды раскладываются вокруг неё. Подрыв жжёт деку и будит охотников,
-// CYBER_FIELD_STRIKES подрывов -- сегмент стирает себя. Вскрыты все чистые ячейки или помечены ровно все заряды --
+// CYBER_FIELD_STRIKES подрывов -- сегмент стирает себя (заброшенная крепость начинает заново: lockout() в den.dm). Вскрыты все чистые ячейки или помечены ровно все заряды --
 // хранилище открыто. Скриптов, которые решают поле за игрока, нет и быть не должно.
 // ---------------------------------------------------------------------------
 #define CYBER_FIELD_SIDE     9
@@ -210,6 +210,11 @@
 				R.close_petals()
 		milbase_unlock(M)
 
+/// Ошибок больше, чем прощают. Может выбросить раннера: вызывать последним.
+/datum/cyber_fortress/military/proc/lockout(mob/observer/cyberspace/runner)
+	runner.cyber_title("LOCKOUT", "INTRUDER CONFIRMED // ERASING", CYBER_COLOR_MIL)
+	collapse("LOCKOUT. ERASING.")
+
 /mob/observer/cyberspace/proc/field_blast(datum/cyber_fortress/military/M)
 	M.strikes++
 	for (var/mob/observer/cyberspace/R in onlookers(M.core) | src)
@@ -217,8 +222,7 @@
 		R.ice_shards(M.core, 10, 40, "#ff5a3a")
 		sound_to(R, cyber_tone('sound/effects/bamf.ogg', volume = 40, frequency = 0.7))
 	if (M.strikes >= M.field_strikes)
-		cyber_title("LOCKOUT", "INTRUDER CONFIRMED // ERASING", CYBER_COLOR_MIL)
-		M.collapse("LOCKOUT. ERASING.")
+		M.lockout(src)
 		return
 	console_error("CHARGE DETONATED ([M.strikes]/[M.field_strikes]).")
 	M.alarmed -= "\ref[src]"

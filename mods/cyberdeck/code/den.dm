@@ -130,13 +130,20 @@
 	var/awake = FALSE
 	var/doze_at = 0
 	/// кто ещё жив: тип -> прочность (0 -- цел)
-	var/list/garrison = list(
+	var/list/garrison
+	/// они же, пока крепость не спит
+	var/list/guardians = list()
+
+/datum/cyber_fortress/military/den/New()
+	..()
+	garrison = initial_garrison()
+
+/datum/cyber_fortress/military/den/proc/initial_garrison()
+	return list(
 		/datum/cyber_anomaly/guardian/onion = 0,
 		/datum/cyber_anomaly/guardian/escrow = 0,
 		/datum/cyber_anomaly/guardian/contract = 0,
 		/datum/cyber_anomaly/guardian/ransom = 0)
-	/// они же, пока крепость не спит
-	var/list/guardians = list()
 
 /datum/cyber_fortress/military/den/deal_files(singleton/cyber_web/web)
 	var/list/prizes = list()
@@ -183,6 +190,25 @@
 		if (!O.dead)
 			return "The core does not answer. Something in here answers for it."
 
+/// Себя крепость не стирает: поле раскладывается заново, а все сторожа, и убитые тоже, возвращаются.
+/datum/cyber_fortress/military/den/lockout(mob/observer/cyberspace/runner)
+	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
+	strikes = 0
+	cells = null
+	charges = null
+	for (var/mob/observer/cyberspace/R in web.runners)
+		if (R.petal_anchor == core)
+			R.close_petals()
+		if (R.z == core.z && get_dist(R, core) <= 14)
+			R.cyber_title("LOCKOUT", "STARTING OVER", color)
+			R.cyber_ring(core, color, 12, 14)
+			sound_to(R, sound('sound/effects/cascade.ogg', volume = 35))
+	garrison = initial_garrison()
+	muster(web)
+	alarmed -= "\ref[runner]"
+	alarm(runner)
+	runner.defense_burn(16, 4, "CHARGE", 0)
+
 /datum/cyber_fortress/military/den/collapse(reason, backlash = TRUE)
 	if (collapsed)
 		return
@@ -196,7 +222,18 @@
 	if (awake || collapsed)
 		return
 	awake = TRUE
-	for (var/path in garrison.Copy())
+	muster(web)
+
+/// Вывести всех, кто в списке живых, но ещё не стоит на месте.
+/datum/cyber_fortress/military/den/proc/muster(singleton/cyber_web/web)
+	var/list/missing = garrison.Copy()
+	for (var/datum/cyber_anomaly/guardian/G in guardians.Copy())
+		if (G.dead)                          // ещё гаснет: чтобы не вычеркнул нового
+			guardians -= G
+			G.den = null
+		else
+			missing -= G.type
+	for (var/path in missing)
 		var/turf/T = post_for(web, path)
 		if (!T)
 			continue
