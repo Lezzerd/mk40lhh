@@ -393,15 +393,33 @@
 /datum/cyber_anomaly/proc/settled()
 	return
 
+/singleton/cyber_web
+	/// технические туннели корабля
+	var/list/tunnels
+
+/// Случайное место в туннелях корабля.
+/singleton/cyber_web/proc/tunnel_spot()
+	if (!tunnels)
+		tunnels = list()
+		for (var/area/maintenance/A in world)
+			if (A.apc && aboard(A.apc.z))
+				tunnels += A
+	for (var/i = 1 to 8)
+		if (!length(tunnels))
+			return null
+		var/list/spots = list()
+		for (var/turf/simulated/floor/T in pick(tunnels))
+			if (aboard(T.z) && anomaly_den_ok(T))
+				spots += T
+		if (length(spots))
+			return pick(spots)
+	return null
+
 /// Выпустить сущность. Без места -- случайный техтуннель, без типа -- случайный вид. quiet -- без
 /// объявлений: в ионную бурю их слишком много (signal.dm).
 /singleton/cyber_web/proc/spawn_anomaly(path, turf/at, quiet = FALSE)
 	if (!at)
-		for (var/i = 1 to 4000)                  // туннели узкие, почти все попытки мимо
-			var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), pick(GLOB.using_map.station_levels))
-			if (anomaly_den_ok(T))
-				at = T
-				break
+		at = tunnel_spot()
 	if (!at || !anomaly_turf_ok(at))
 		return null
 	if (!path)

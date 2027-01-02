@@ -39,6 +39,23 @@
 /mob/observer/cyberspace/proc/storm_level()
 	return web.aboard(z) ? web.ion_level() : 0
 
+/singleton/cyber_web
+	/// "z" -> работающие реле. Спрашивают о каждом тайле экрана, поэтому список живёт один такт
+	var/list/relay_cache = list()
+	var/relay_cache_until = 0
+
+/singleton/cyber_web/proc/relays_on(zlevel)
+	if (world.time >= relay_cache_until)
+		relay_cache_until = world.time + CYBER_TICK
+		relay_cache.Cut()
+	. = relay_cache["[zlevel]"]
+	if (!.)
+		. = list()
+		for (var/obj/machinery/ntnet_relay/R in ntnet_global.relays)
+			if (R.z == zlevel && R.operable())
+				. += R
+		relay_cache["[zlevel]"] = .
+
 /// Насколько плох сигнал на тайле без бури: 0 -- чистый, 1 -- его нет.
 /singleton/cyber_web/proc/signal_loss_at(turf/T)
 	. = 0
@@ -52,9 +69,8 @@
 	if (aboard(T.z) || (T.z in GLOB.using_map.contact_levels) || !ntnet_global)
 		return
 	var/near = INFINITY
-	for (var/obj/machinery/ntnet_relay/R in ntnet_global.relays)
-		if (R.z == T.z && R.operable())
-			near = min(near, get_dist(R, T))
+	for (var/obj/machinery/ntnet_relay/R in relays_on(T.z))
+		near = min(near, get_dist(R, T))
 	. = max(., clamp((near - CYBER_STATION_CLEAR) / CYBER_STATION_FADE, 0, 0.9))
 
 

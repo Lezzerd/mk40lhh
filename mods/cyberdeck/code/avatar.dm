@@ -553,7 +553,7 @@
 			var/image/was = shown_ice[T]
 			place(shown_ice, T, T, (was && ice <= 1 && copytext(was.icon_state, 1, 6) != "ice_h") ? was.icon_state : cyber_ice_state(T, ice), CYBER_LAYER_ICE, col, look[2])
 			continue
-		if (!web.can_enter(T))
+		if (cyber_is_void(T) ? !web.can_enter(T) : web.in_void(T))    // льда здесь нет, это уже проверено
 			continue
 		keep_floor[T] = TRUE
 		// отсек под прокси APC подсвечивается; по свежей плитке пускаем волну
