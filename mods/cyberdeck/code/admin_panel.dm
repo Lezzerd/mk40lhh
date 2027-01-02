@@ -66,7 +66,7 @@
 	for (var/path in cyber_wild_anomalies() + /datum/cyber_anomaly/wizard + subtypesof(/datum/cyber_anomaly/guardian))
 		var/datum/cyber_anomaly/A = path
 		out += "[act_link(initial(A.name), "anomaly_[path]")] "
-	out += "<br>[act_link("Source fragment", "schematic")] [act_link("Military segment", "milbase")] [act_link("Abandoned fortress", "den")] [act_link("Dark web here", "dark")] [act_link("Purge here", "purge")]"
+	out += "<br>[act_link("Source fragment", "schematic")] [act_link("Military segment", "milbase")] [act_link("Abandoned fortress", "den")] [act_link("Dark web here", "dark")] [act_link("Load a ruin and go there", "ruin")] [act_link("Purge here", "purge")]"
 	out += "<br>[act_link("Clear entities", "clear")] ([length(web.anomalies)]) "
 	out += web.ion_level() ? act_link("Stop the ion storm", "ion_off") : act_link("Start an ion storm", "ion_on")
 	out += "<hr><b>SESSIONS</b> ([length(web.runners)]) [act_link("Refresh", "refresh")]"
@@ -134,6 +134,9 @@
 				done = T && web.can_enter(T) && web.spawn_schematic(T.z, T)
 			if ("milbase")
 				done = T && web.spawn_milbase(T.z, T)
+			if ("ruin")
+				load_ruin(web)
+				return
 			if ("dark")
 				done = T && web.dark_corner(T)
 			if ("den")
@@ -157,6 +160,51 @@
 		to_chat(M, SPAN_WARNING("It can not appear here: entities need a floor in a compartment with an APC, a military segment needs room, and there can be only one."))
 		return
 	cyber_log("(ADMIN) panel: [act].", M, T)
+
+/// Поставить выездную карту посреди раунда, перенести туда админа и дать уровню NTNet.
+/datum/cyber_panel/proc/load_ruin(singleton/cyber_web/web)
+	if (GAME_STATE < RUNLEVEL_GAME)
+		to_chat(owner.mob, SPAN_WARNING("Wait for the round to start."))
+		return
+	var/list/names = list()
+	for (var/name in SSmapping.away_sites_templates)
+		var/datum/map_template/ruin/away_site/S = SSmapping.away_sites_templates[name]
+		if (!S.loaded)
+			names += name
+	var/choice = input(owner.mob, "The server freezes for a while. Casino is large, has air and nobody hostile.", "Ruin", ("Casino" in names) ? "Casino" : null) as null|anything in names
+	var/datum/map_template/ruin/away_site/site = choice ? SSmapping.away_sites_templates[choice] : null
+	if (!site || site.loaded || !owner || !check_rights(R_FUN))
+		return
+	log_and_message_admins("is loading the away site [choice] from the cyberspace panel.")
+	var/first = world.maxz + 1
+	if (!site.load_new_z(FALSE))
+		to_chat(owner.mob, SPAN_WARNING("[choice] failed to load."))
+		return
+	// место у APC: с воздухом и без врагов рядом, если такое есть
+	var/turf/best
+	var/best_score = -1
+	for (var/area/A in world)
+		if (!A.apc || A.apc.z < first)
+			continue
+		for (var/turf/simulated/floor/T in range(1, A.apc))
+			if (T.loc != A || !T.Adjacent(A.apc) || !web.can_enter(T))
+				continue
+			var/datum/gas_mixture/air = T.return_air()
+			var/score = (air && air.return_pressure() > 60) ? 2 : 0
+			if (!(locate(/mob/living/simple_animal/hostile) in range(9, T)))
+				score++
+			if (score > best_score)
+				best_score = score
+				best = T
+		CHECK_TICK
+	if (!best || !owner)
+		to_chat(owner?.mob, SPAN_WARNING("[choice] is loaded, but there is not a single APC in it: no Web here."))
+		return
+	var/obj/machinery/ntnet_relay/portable/P = new (best)
+	P.cell = new /obj/item/cell/infinite(P)
+	P.boot()
+	owner.mob.forceMove(best)
+	to_chat(owner.mob, SPAN_NOTICE("[choice] is ready, its network settles in a few seconds.[best_score < 2 ? " There is no air here!" : ""][web.site_inhabited(list(best.z)) ? " Players spawn on this map, so its Web is an ordinary one." : ""]"))
 
 /datum/cyber_panel/proc/session_act(mob/observer/cyberspace/R, act)
 	var/mob/M = owner.mob

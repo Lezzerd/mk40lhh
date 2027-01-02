@@ -50,6 +50,8 @@
 		zs += z
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	web.away_sites += list(zs)
+	if (GAME_STATE >= RUNLEVEL_GAME)         // поставили посреди раунда: начало раунда её уже не подхватит
+		addtimer(new Callback(web, TYPE_PROC_REF(/singleton/cyber_web, settle_site), zs), 2 SECONDS)
 
 /hook/roundstart/proc/cyber_start_dens()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
