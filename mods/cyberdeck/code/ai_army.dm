@@ -291,11 +291,11 @@
 	var/list/shown_contacts = list()
 	var/list/shown_units = list()
 
-/mob/observer/cyberspace/ai/sigil_start(list/off)
+/mob/observer/cyberspace/ai/drag_start(list/off)
 	clear_box()
 	box_from = off
 
-/mob/observer/cyberspace/ai/sigil_drag(list/off)
+/mob/observer/cyberspace/ai/drag_move(list/off)
 	if (!box_from)
 		return
 	if (!box_to && max(abs(off[1] - box_from[1]), abs(off[2] - box_from[2])) < CYBER_BOX_MIN)
@@ -304,13 +304,27 @@
 	wipe_box()
 	var/list/b = list(box_to[1], box_from[2])
 	var/list/d = list(box_from[1], box_to[2])
-	box_images = list(sigil_line(box_from, b), sigil_line(b, box_to), sigil_line(box_to, d), sigil_line(d, box_from))
-	for (var/image/I in box_images)
-		I.color = CYBER_ARMY_COLOR
-		I.plane = CYBER_PLANE_TEXT
+	box_images = list(box_line(box_from, b), box_line(b, box_to), box_line(box_to, d), box_line(d, box_from))
+
+/// Сторона рамки между двумя точками экрана.
+/mob/observer/cyberspace/ai/proc/box_line(list/a, list/b)
+	var/dx = b[1] - a[1]
+	var/dy = b[2] - a[2]
+	var/image/I = image(CYBER_ICON, loc, "thread")
+	I.plane = CYBER_PLANE_TEXT
+	I.layer = CYBER_LAYER_DECOR + 0.5
+	I.color = CYBER_ARMY_COLOR
+	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	var/matrix/M = matrix()
+	M.Scale(max(1, sqrt(dx * dx + dy * dy)) / 32, 2)
+	M.Turn(-arctan(dx, dy))
+	M.Translate(a[1] + dx / 2, a[2] + dy / 2)
+	I.transform = M
+	client.images += I
+	return I
 
 /// TRUE -- это была рамка, щелчком она не считается.
-/mob/observer/cyberspace/ai/sigil_finish()
+/mob/observer/cyberspace/ai/drag_finish()
 	var/list/a = box_from
 	var/list/b = box_to
 	clear_box()
@@ -325,10 +339,6 @@
 			found += M
 	select_units(found)
 	return TRUE
-
-/// Росчерков у него нет, и подсказывать их незачем.
-/mob/observer/cyberspace/ai/sigil_hint_tick()
-	return
 
 /mob/observer/cyberspace/ai/proc/wipe_box()
 	for (var/image/I in box_images)

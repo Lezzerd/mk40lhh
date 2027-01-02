@@ -106,7 +106,7 @@
 // Состояние
 // ---------------------------------------------------------------------------
 /mob/observer/cyberspace
-	/// null / "press" (зажат аватар) / "drag" (глиф сорван) / "sigil"
+	/// null / "press" (зажат аватар) / "drag" (глиф сорван) / "box" (рамка ИИ)
 	var/grip
 	var/grip_since = 0
 	/// что выбрано на орбите или тянется: /singleton/cyber_script или CYBER_CORD
@@ -483,8 +483,19 @@
 		grip_entry = null
 		addtimer(new Callback(src, PROC_REF(open_ring), grip_since), CYBER_RING_DELAY)
 		return TRUE
-	grip = "sigil"
-	sigil_start(off)
+	grip = "box"
+	drag_start(off)
+	return FALSE
+
+/// Кнопку потянули по полу. У ИИ это рамка (ai_army.dm), раннеру тянуть нечего.
+/mob/observer/cyberspace/proc/drag_start(list/off)
+	return
+
+/mob/observer/cyberspace/proc/drag_move(list/off)
+	return
+
+/// TRUE -- это была рамка, щелчком она не считается.
+/mob/observer/cyberspace/proc/drag_finish()
 	return FALSE
 
 /mob/observer/cyberspace/proc/tear_off(entry, list/off)
@@ -503,8 +514,8 @@
 	var/list/off = cursor_offset(params)
 	if (!off)
 		return
-	if (grip == "sigil")
-		sigil_drag(off)
+	if (grip == "box")
+		drag_move(off)
 		return
 	if (grip == "drag")
 		move_windup(off)
@@ -521,9 +532,9 @@
 	if (!grip || leaving)
 		return FALSE
 	var/list/off = cursor_offset(params)
-	if (grip == "sigil")
+	if (grip == "box")
 		grip = null
-		if (sigil_finish())
+		if (drag_finish())
 			no_click_until = world.time + 2
 		return FALSE
 	no_click_until = world.time + 2
@@ -572,7 +583,7 @@
 /// Пока орбита раскрыта, время вязнет.
 /mob/observer/cyberspace/step_delay()
 	. = ..()
-	if (grip && grip != "sigil" && !web_suspended)
+	if (grip && grip != "box" && !web_suspended)
 		. += 1
 
 
