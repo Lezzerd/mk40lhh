@@ -227,7 +227,7 @@
 	next_tech_warning = world.time + CYBER_TECH_WARN_COOLDOWN
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (R.leaving || !R.sysop_rights())
+		if (R.leaving || !R.sysop_rights() || !R.same_net(core))
 			continue
 		R.console_print("!! [headline] !! [details]", color)
 		sound_to(R, sound('sound/misc/notice1.ogg', volume = 50))

@@ -23,7 +23,7 @@
 /singleton/cyber_web/proc/ntnet_on(zlevel)
 	if (!ntnet_global || !ntnet_global.check_function())
 		return FALSE
-	if ((zlevel in GLOB.using_map.station_levels) || (zlevel in GLOB.using_map.contact_levels))
+	if (aboard(zlevel) || (zlevel in GLOB.using_map.contact_levels))
 		return TRUE
 	var/list/connected = GetConnectedZlevels(zlevel)
 	for (var/obj/machinery/ntnet_relay/R in ntnet_global.relays)

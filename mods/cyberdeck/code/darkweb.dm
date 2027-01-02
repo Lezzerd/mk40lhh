@@ -622,6 +622,8 @@
 				break
 
 /singleton/cyber_web/proc/send_contract(mob/observer/cyberspace/R, weakref/W)
+	if (contracts[W])                        // уже идут
+		return
 	if (R.leaving || R.web_suspended || !R.deck || !R.client || length(R.loading_fx))
 		return
 	var/list/spots = list()

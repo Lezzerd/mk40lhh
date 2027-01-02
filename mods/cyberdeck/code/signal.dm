@@ -35,6 +35,10 @@
 		return 0
 	return clamp(min(world.time - ion_from, ion_until - world.time) / CYBER_ION_RAMP, 0.25, 1)
 
+/// Буря там, где раннер: она бьёт по кораблю, до выездных карт не достаёт.
+/mob/observer/cyberspace/proc/storm_level()
+	return web.aboard(z) ? web.ion_level() : 0
+
 /// Насколько плох сигнал на тайле без бури: 0 -- чистый, 1 -- его нет.
 /singleton/cyber_web/proc/signal_loss_at(turf/T)
 	. = 0
@@ -45,7 +49,7 @@
 		. = CYBER_LOSS_VOID
 	else if (A.area_flags & AREA_FLAG_RAD_SHIELDED)
 		. = CYBER_LOSS_SHIELDED
-	if ((T.z in GLOB.using_map.station_levels) || (T.z in GLOB.using_map.contact_levels) || !ntnet_global)
+	if (aboard(T.z) || (T.z in GLOB.using_map.contact_levels) || !ntnet_global)
 		return
 	var/near = INFINITY
 	for (var/obj/machinery/ntnet_relay/R in ntnet_global.relays)
@@ -67,7 +71,8 @@
 	if (!ion_level())
 		ion_from = world.time
 		for (var/mob/observer/cyberspace/R in runners)
-			R.ion_strike()
+			if (aboard(R.z))
+				R.ion_strike()
 	ion_until = max(ion_until, world.time + time)
 	cyber_log("An ion storm has hit cyberspace for [round((ion_until - world.time) / 600, 0.1)] min: network entities will swarm.")
 
@@ -90,11 +95,12 @@
 		if (A.ion_born)
 			A.expire = min(A.expire, world.time + rand(2, 20) SECONDS)
 	for (var/mob/observer/cyberspace/R in runners)
-		R.ion_calm()
+		if (aboard(R.z))
+			R.ion_calm()
 
 /// Техтуннель поодаль от раннера, но на его экране.
 /singleton/cyber_web/proc/ion_spot(mob/observer/cyberspace/R)
-	if (R.leaving || !(R.z in GLOB.using_map.station_levels))
+	if (R.leaving || !aboard(R.z))
 		return null
 	for (var/i = 1 to 25)
 		var/turf/T = locate(R.x + rand(-11, 11), R.y + rand(-9, 9), R.z)
@@ -159,7 +165,7 @@
 		signal_tick()
 
 /mob/observer/cyberspace/proc/signal_tick()
-	var/storm = web.ion_level()
+	var/storm = storm_level()
 	var/goal = max(web.signal_loss_at(loc), storm * 0.8)
 	signal_loss += (goal - signal_loss) * 0.25
 	if (signal_loss < 0.02)
@@ -371,7 +377,7 @@
 
 /mob/observer/cyberspace/strain_target()
 	. = ..()
-	. = max(., web.ion_level() * 0.8)
+	. = max(., storm_level() * 0.8)
 
 /mob/observer/cyberspace/place_label(key, obj/at, text, col, alpha_val)
 	if (signal_loss > 0.3 && prob(signal_loss * 12))

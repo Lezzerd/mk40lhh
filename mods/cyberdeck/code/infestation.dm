@@ -436,11 +436,12 @@
 	var/area/AR = at.loc
 	A.light_apc(AR.apc)
 	for (var/mob/observer/cyberspace/R in runners)
-		R.console_print("[A.name] has hatched near [cyber_area_name(at)].", A.color)
+		if (R.same_net(at))
+			R.console_print("[A.name] has hatched near [cyber_area_name(at)].", A.color)
 		if (R.z == at.z)
 			R.cyber_ring(at, A.color, 7, 9)
 			sound_to(R, sound(A.cry, volume = 25))
-		R.refresh_view(TRUE)
+	refresh_around(at)
 	return A
 
 /singleton/cyber_web/proc/nearest_nest(turf/T, reach)

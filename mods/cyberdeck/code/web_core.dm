@@ -252,6 +252,17 @@
 	return T ? nearest_enterable(T) : null
 
 
+/// Сеть самого корабля. Магистрали, блокировки отделов, обрывки исходников, архивы и ионные бури бывают только в ней:
+/// на выездных картах нет ни отделов, ни их связи.
+/singleton/cyber_web/proc/aboard(zlevel)
+	return zlevel in GLOB.using_map.station_levels
+
+/// Слышно ли раннеру то, что творится в Сети рядом с A: весь корабль -- одна сеть, выездная карта -- другая.
+/mob/observer/cyberspace/proc/same_net(atom/A)
+	var/where = get_z(A)
+	return where == z || (web.aboard(where) && web.aboard(z))
+
+
 // ---------------------------------------------------------------------------
 // Реестры
 // ---------------------------------------------------------------------------
@@ -415,7 +426,8 @@
 
 	var/list/active_z = list()
 	for (var/mob/observer/cyberspace/C in runners)
-		active_z["[C.z]"] = C.z
+		if (aboard(C.z))
+			active_z["[C.z]"] = C.z
 	for (var/key in active_z)
 		var/zlevel = active_z[key]
 		var/count = 0

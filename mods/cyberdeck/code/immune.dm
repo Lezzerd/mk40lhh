@@ -153,6 +153,11 @@
 		notice = max(0, notice - CYBER_NOTICE_FADE)
 	if (length(loading_fx))
 		return
+	if (web.wild_z["[z]"])                 // в руинах сторожей нет: на шум приходит тот, кому за это платят
+		if (notice >= 100)
+			notice = 50
+			web.send_contract(src, weakref(body))
+		return
 	if (notice >= 100)
 		process_kill()
 		return

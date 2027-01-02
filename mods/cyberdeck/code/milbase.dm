@@ -361,7 +361,7 @@
 	// архивы лежат в сети самого корабля: раннер на выезде их не разбудит
 	var/list/aboard = list()
 	for (var/mob/observer/cyberspace/R in runners)
-		if (R.z in GLOB.using_map.station_levels)
+		if (aboard(R.z))
 			aboard += R
 	if (!length(aboard))
 		return

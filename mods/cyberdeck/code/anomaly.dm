@@ -172,7 +172,7 @@
 /datum/cyber_anomaly/proc/report()
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
-		if (!R.leaving && R.sysop_rights())
+		if (!R.leaving && R.sysop_rights() && R.same_net(spot))
 			R.console_print("NETWORK WATCH: [name] in [cyber_area_name(spot)]. [desc]", color)
 			sound_to(R, sound('sound/misc/notice1.ogg', volume = 40))
 
@@ -411,16 +411,16 @@
 	var/area/AR = at.loc
 	A.light_apc(AR.apc)
 	A.settled()
+	refresh_around(at)
 	if (quiet)
-		for (var/mob/observer/cyberspace/R in runners)
-			R.refresh_view(TRUE)
 		return A
 	for (var/mob/observer/cyberspace/R in runners)
+		if (!R.same_net(at))
+			continue
 		R.console_print("Something without a signature has entered the Web near [cyber_area_name(at)].", A.color)
 		R.system_voice("anomaly", TRUE)
 		if (R.z == at.z)
 			sound_to(R, sound(A.cry, volume = 25))
-		R.refresh_view(TRUE)
 	cyber_log("A network entity ([A.name]) appeared in cyberspace.", null, at)
 	return A
 
@@ -516,7 +516,7 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	for (var/mob/observer/cyberspace/R in web.runners)
 		R.drop_anomaly_image(src)
-		R.refresh_view(TRUE)
+	web.refresh_around(spot)
 
 /mob/observer/cyberspace/proc/drop_anomaly_image(datum/cyber_anomaly/A)
 	var/image/I = shown_anomalies[A]

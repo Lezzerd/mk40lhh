@@ -191,6 +191,7 @@ var/global/list/cyber_gates = list()
 	/// отдел -> код раунда
 	var/list/gate_codes
 
+/// Блокировки держат отделы корабля: чужие шлюзы на выездных картах для Сети просто двери.
 /singleton/cyber_web/proc/gate_at(turf/T)
 	var/obj/machinery/door/airlock/D = cyber_gates[T]
 	if (!D)
@@ -198,7 +199,7 @@ var/global/list/cyber_gates = list()
 	if (QDELETED(D))
 		cyber_gates -= T
 		return null
-	return D
+	return aboard(T.z) ? D : null
 
 /// Закрыт ли тайл блокировкой прямо сейчас.
 /singleton/cyber_web/proc/gate_shut(turf/T)

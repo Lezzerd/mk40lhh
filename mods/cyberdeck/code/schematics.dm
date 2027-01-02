@@ -92,7 +92,7 @@
 		if (R.grab_target == src)
 			R.grab_target = null
 			R.console_error("GRAB: the fragment has decayed.")
-		R.refresh_view(TRUE)
+	web.refresh_around(spot)
 	spot = null
 	return ..()
 
@@ -116,8 +116,9 @@
 	if (!length(runners) || world.time < next_schematic || length(schematics) >= CYBER_SCHEM_MAX)
 		return
 	var/mob/observer/cyberspace/lucky = pick(runners)
-	var/away = !(lucky.z in GLOB.using_map.station_levels)
-	next_schematic = world.time + rand(CYBER_SCHEM_GAP_MIN, CYBER_SCHEM_GAP_MAX) / (away ? 2 : 1)
+	if (!aboard(lucky.z))                  // на выезде свои находки: den.dm, darkweb.dm
+		return
+	next_schematic = world.time + rand(CYBER_SCHEM_GAP_MIN, CYBER_SCHEM_GAP_MAX)
 	spawn_schematic(lucky.z)
 
 /// Исходники, которых ещё никто не забрал и которые сейчас нигде не лежат.
@@ -166,7 +167,7 @@
 		if (R.z == at.z && get_dist(R, at) <= CYBER_PING_RANGE * 2)
 			R.console_print("Your deck catches a stray checksum: unsigned source code is drifting nearby.", CYBER_SCHEM_COLOR)
 			sound_to(R, sound('sound/machines/sensors/newcontact.ogg', volume = 25))
-		R.refresh_view(TRUE)
+	refresh_around(at)
 	return F
 
 
