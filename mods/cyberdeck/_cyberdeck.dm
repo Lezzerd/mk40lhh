@@ -6,105 +6,18 @@
  * только у него. Отрисовка идёт через два опциональных рендерера (плоскости 13/14),
  * поэтому остальной игре нечего перегружать.
  *
- * Карта файлов:
- *   code/augments.dm      кибердека (3 слота скриптов), нейропорт, чипы скриптов
- *   code/datajack.dm      датаджек и подключение к APC
- *   code/web_core.dm      /singleton/cyber_web: ICE, видимость, лифты, общее состояние Веба, магистрали
- *   code/web_nodes.dm     реестр узлов (какая машинерия доступна раннеру)
- *   code/proxy.dm         прокси, соединения, брутфорс, лог консоли
- *   code/devices.dm       камеры (просмотр) и интеркомы (слух и речь)
- *   code/web_channels.dm  каналы отделов, линии трафика, прослушка
- *   code/web_decor.dm     декоративное наполнение (реестр)
- *   code/web_render.dm    рендереры и экранные объекты (HUD)
- *   code/avatar.dm        аватар: движение, обзор, клики, сессия, выход
- *   code/scripts.dm       реестр скриптов (ping, breach) и эффекты в реальном мире
- *   code/hacking.dm       люди с имплантами: видимость, взлом, отключение по одному
- *   code/body_ice.dm      лёд имплантов: виды, ответы раннеру, дискеты, лёд при появлении
- *   code/hackfx.dm        как взлом имплантов выглядит в Сети и в реальном мире
- *   code/overclock.dm     разгон органов и протезов: бонусы и расплата
- *   code/reconfig_table.dm стол реконфигурации, сервисный датаджек, расстановка
- *   code/purge.dm         сброс: антивирус (программа консоли, кнопка на APC с прокси)
- *   code/style.dm         стиль: ЭЛТ-экран, анимации, переходы, голос системы, звук
- *   code/fortress_ops.dm операции корня: ивенты билда и базы данных по отделам
- *   code/spectacle.dm    общие эффекты крупных событий: надписи, кольца, потоки данных
- *   code/milbase.dm      военные сегменты: охотники, кража чертежей
- *   code/anomaly.dm      сетевые сущности и QUARANTINE
- *   code/infestation.dm  повадки сущностей: охота, гнёзда, укусы имплантов
- *   code/warez.dm        стиль WAREZ: ОКНО, релиз-группы и .NFO, загрузочный экран
- *   code/perception.dm   рыбий глаз, перегрузка восприятия, обрывки чужой памяти
- *   code/immune.dm       иммунитет Сети: заметность, обход, демоны, ликвидация
- *   code/network.dm      покрытие NTNet, полёт над пустотой, портативная нет-станция
- *   code/tapeworm.dm     червь: тихая дыра во льду и шрам с подписью деки
- *   code/backdoor.dm     бэкдоры: управление устройством из реального мира
- *   code/backdoor_flesh.dm бэкдор в чужом протезе; ключ .KEY -- передача бэкдора другой деке
- *   code/schematics.dm   схематики скриптов, ботнет, сборка
- *   code/cipher.dm       неизвестный код и его расшифровка в deckware
- *   code/sysop_scripts.dm скрипты кресла сисопа: MEND, SCRUB, TRACE
- *   code/puppets.dm      перехват машин: боты, борги-оболочки, экзокостюмы
- *   code/hands.dm        орбита скриптов, бросок, скрипт в ладони, шнур выхода
- *   code/castfx.dm       маленький глитч там, где скрипт сработал
- *   code/quirks.dm       эксперименты: причуда заряда (жребий раунда)
- *   code/petals.dm       лепестки действий на устройствах, лифтах, ядрах; портал
- *   code/minefield.dm     сапёр на ядре военного сегмента
- *   code/presence.dm     состояние раннера на его аватаре и ход взлома на целях
- *   code/deckware.dm      дека за компьютером: гнёзда, дискеты, сборка; программа NTOS и кабель нейропорта
- *   code/targets.dm       выбор цели, если на тайле их несколько
- *   code/signal.dm        плохой сигнал и ионная аномалия
- *   code/combat.dm        бой с сущностями: повадки и удары
- *   code/vulcan.dm        пулемёт сисопа
- *   code/duel.dm          оружие и защита раннера: SHIV, PARRY, AEGIS, HOOK, LANCE; летящие снаряды
- *   code/core_room.dm     ключ от ядер, убранство крепостей, блэкаут отдела
- *   code/payloads.dm      код -- расходники деки и их сборка ботнетом
- *   code/botnet_ctl.dm    программа NTOS "botctl": ботнет и сборка кода
- *   code/botnet_hands.dm  бот без Сети: через датаджек и с флешки
- *   code/botwar.dm        режимы ботнета, майнинг, война ботнетов; FUSE, GOSTINETS, PODNOZHKA
- *   code/artillery.dm     тяжёлые орудия кресла: HOWITZER, STEAMROLLER, RECALL; питание кресла
- *   code/ice_brands.dm    лёд имплантов от разных фирм
- *   code/desk.dm          взлом с терминала модульного компьютера без деки: команда rsh
- *   code/gates.dm         MUTEX -- сетевые двери над шлюзами, KEYGEN, коды отделов и вкладка Signatures в deckware
- *   code/listen.dm        прослушка магистралей: эфир отдела на тайле линии
- *   code/protocols.dm     протоколы: сильный одноразовый код для взломанных устройств
- *   code/aimed.dm         протоколы с прицелом: DRUZHBA и LIMELIGHT
- *   code/chipset.dm       чипсет в голове, чипы навыков, образы из ядер и программа "chipburn"
- *   code/ai_runner.dm     Искусственный Интеллект: сессия без тела, аватар, вход в ядре
- *   code/ai_scripts.dm    скрипты, код и протоколы ИИ
- *   code/ai_collapse.dm   ОБРУШЕНИЕ СЕТИ и орбита ИИ
- *   code/ai_void.dm       ПУСТОТА, которую оно оставляет: дыра в Сети без NTNet
- *   code/ai_room.dm       отсек, в котором стоит ИИ: всё в нём его, пока он там
- *   code/items.dm         как выглядят предметы: наклейки чипов, занятые гнёзда чипсета
- *   code/flash.dm         флешка: имя, цвет, обмен файлами; лёд и сервисный режим стола файлами
- *   code/loading.dm       вход и выход: оцифровка, картинка рассыпается в символы, из них -- Сеть или мир
- *   code/ai_seize.dm      SEIZE: ИИ захватывает машины и работает ими по-своему; окно
- *   code/ai_pact.dm       договор: ИИ подключают к цитадели отдела; подпись главы, отсеки
- *   code/ai_gifts.dm      дары ядер: зрение, облучение, щит, порталы, двигатели, печать, тело Machine
- *   code/ai_trojan.dm     закладки ИИ в том, что он дарит экипажу: тело через чип навыка
- *   code/ai_rig.dm        вещи из захваченного автолата, подрыв импланта, удар по мозгу; strings и pull
- *   code/ai_orders.dm     приказы глав ядру: курьер, запал, программа "corectl"
- *   code/wards.dm         стационарные протоколы: ECLIPSE
- *   code/netwizard.dm     платный антивирус и волшебник
- *   code/ai_faces.dm      девять лиц ИИ и их смена
- *   code/countersec.dm    против охраны баз данных: TURNCOAT
- *   code/admin_deck.dm    админская дека: неуязвимая, со всеми скриптами
- *   code/sources.dm      исходники скриптов -- единственная справка по командам
- *   code/brands.dm        фирмы: чужие версии скриптов, их цвет и правила
- *   code/versions.dm      сами версии скриптов, кода и протоколов
- *   code/corpware.dm      фирменные скрипты и протоколы без оригинала; закладки в устройствах
- *   code/decks.dm         деки разных фирм, их повадки, чертежи и аплинк
- *   code/arsenal.dm       оружие раннеров: VSESOZHZHENIE, BUCKSHOT, HALBERD, HEATSINK, STACCATO, ROLLBACK
- *   code/deepdive.dm      глубина: точка входа пропала, вытащить может только другой человек
- *   code/aicore.dm        машина внутри ИИ: своя NTOS и бот на 640 TFLOPS
- *   code/core002.dm       Morpheus 002: дека, в которой живёт второй раннер
- *   code/rubicon.dm       Rubicon Фонда Кухулин: сущность в настоящем мире
- *   code/hunters.dm       как дерутся стражи, трассировщики, демоны и летальный лёд
- *   code/guardians.dm     сторожа тёмной сети: ESCROW, CONTRACT, RANSOM, ONION
- *   code/den.dm           сеть выездных карт: заброшенная крепость, её добыча и ловушки
- *   code/darkweb.dm       тёмная сеть руин: скрытые сервисы, заказы, вид
- *   code/loadout.dm       выбор в лодауте (раздел Augments)
+ * Карта файлов (внутри каждого -- свои разделы, список в его начале):
+ *   code/web.dm       Сеть: деки и кабель, лёд и видимость, аватар, консоль, вид, крепости отделов
+ *   code/runner.dm    жизнь раннера: сущности, военные сегменты, бэкдоры, руки и лепестки, импланты, заметность, сигнал
+ *   code/combat.dm    бой, ядра, код и ботнет, двери Сети, прослушка, протоколы, чипсет
+ *   code/ai.dm        Искусственный Интеллект целиком; энграммы, стационарные протоколы, волшебник, терминал, пульт админа
+ *   code/gear.dm      фирмы и версии, деки, война ботнетов, артиллерия, флешка, вещи отделов
+ *   code/depths.dm    цифровой разум, оружие раннеров, глубина, Morpheus и Rubicon, охотники, заброшенные крепости, тёмная сеть
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  */
 
 #define CYBER_ICON 'mods/cyberdeck/icons/cyberweb.dmi'
-/// скрипт брошен, но раннер ещё выбирает, в какую из целей тайла (targets.dm)
+/// скрипт брошен, но раннер ещё выбирает, в какую из целей тайла («targets»)
 #define CYBER_CAST_PENDING "pending"
 #define CYBER_BOT_HEAT     12            // жар деки за одного бота
 
@@ -112,7 +25,7 @@
 // Рендер. Плоскости 1-12 заняты движком, 6-8 -- модом bloom_light, 700+ -- служебные.
 // 13 и 14 свободны и лежат над сценой, но под HUD (группа SCREEN).
 // ---------------------------------------------------------------------------
-/// Предметов сквозь стены раннер не получает: их сотни, а Сеть рисуется на тайлах и людях (pin() в web_render.dm).
+/// Предметов сквозь стены раннер не получает: их сотни, а Сеть рисуется на тайлах и людях (pin() в «web_render»).
 #define CYBER_SIGHT (SEE_TURFS | SEE_MOBS | SEE_SELF)
 #define CYBER_PLANE_VOID 13   // чёрная пустота + пыль
 #define CYBER_PLANE_WEB  14   // всё содержимое Веба (на нём bloom)
@@ -166,7 +79,7 @@
 #define CYBER_FLOOR_ALPHA_NEAR  210
 #define CYBER_FLOOR_ALPHA_FAR   90
 
-// Консоль и взлом файрвола (code/console.dm)
+// Консоль и взлом файрвола («console»)
 #define CYBER_CONSOLE_LINES     5               // строк в экранной панели консоли
 #define CYBER_CONSOLE_HISTORY   200             // строк в окне консоли
 #define CYBER_CONSOLE_FADE      (10 SECONDS)    // панель гаснет без новых строк
@@ -176,12 +89,12 @@
 #define CYBER_BREACH_TIME       (4 MINUTES)     // сколько файрвол остаётся снятым
 #define CYBER_BREACH_HARD_HEAT  20              // доп. нагрев жёсткого BREACH
 
-// Призрак Веба (code/entities.dm)
+// Призрак Веба («entities»)
 #define CYBER_PHANTOM_CHANCE    0.2             // % за тик (тик = CYBER_TICK), в среднем раз в ~4 мин
 #define CYBER_PHANTOM_COOLDOWN  (3 MINUTES)
 #define CYBER_PHANTOM_GRACE     (60 SECONDS)    // не раньше, чем через минуту после входа
 
-// Вспышки команд (code/style.dm)
+// Вспышки команд («style»)
 // Кольцо волны отдельной крупной иконкой: тайловый спрайт при растяжении на экран рассыпался на кубики.
 // Масштаб в тайлах задавать только через CYBER_RING_SCALE (иконка крупнее тайла, её надо центрировать).
 #define CYBER_RING_ICON         'mods/cyberdeck/icons/cyber_ring.dmi'
@@ -189,24 +102,24 @@
 #define CYBER_GLITCH_FX_ICON    'mods/cyberdeck/icons/cyber_glitch_fx.dmi'
 #define CYBER_GLITCH_FX_W       320
 #define CYBER_GLITCH_FX_H       180
-// Знаки скриптов на орбите, в руке и в полёте (hands.dm, 32x32) и глитчи на целях (castfx.dm, 32x32).
+// Знаки скриптов на орбите, в руке и в полёте («hands», 32x32) и глитчи на целях («castfx», 32x32).
 // Состояния -- по имени глифа hand_* без приставки, цвет запечён
 #define CYBER_GLYPH_ICON        'mods/cyberdeck/icons/cyber_glyphs.dmi'
 #define CYBER_CAST_ICON         'mods/cyberdeck/icons/cyber_cast.dmi'
-// Убранство крепостей (core_room.dm) и выстрелы (combat.dm): белые, красит код. Нимб ядра -- 96x96
+// Убранство крепостей («core_room») и выстрелы («combat»): белые, красит код. Нимб ядра -- 96x96
 #define CYBER_AI_ICON           'mods/cyberdeck/icons/cyber_ai.dmi'     // аватар ИИ, 96x96
 #define CYBER_FACE_STEP         6                                       // сколько длится сборка или распад лица ИИ
 #define CYBER_CORE_ICON         'mods/cyberdeck/icons/cyber_core.dmi'
 #define CYBER_ITEM_ICON         'mods/cyberdeck/icons/cyber_items.dmi'  // предметы реального мира, цвет запечён
 #define CYBER_HALO_ICON         'mods/cyberdeck/icons/cyber_halo.dmi'
-#define CYBER_PLANE_PSY         20     // и ещё семь за ней: вход в Сеть и выход (loading.dm)
+#define CYBER_PLANE_PSY         20     // и ещё семь за ней: вход в Сеть и выход («loading»)
 
-// Рыбий глаз и перегрузка восприятия (code/perception.dm)
+// Рыбий глаз и перегрузка восприятия («perception»)
 #define CYBER_PLANE_LENS        16     // карта искажения, сама на экран не попадает
 #define CYBER_LENS              0.16   // сила рыбьего глаза у краёв экрана: 0 -- выключен, больше 0.3 -- картинка заворачивается
 #define CYBER_LENS_FLAT         0.8    // до какой доли экрана искажения нет вовсе (1 -- середина края)
 
-// Стиль (code/style.dm)
+// Стиль («style»)
 #define CYBER_CRT               TRUE   // сканлайны, виньетка, полоса помех
 #define CYBER_CHROMA            FALSE  // хроматические кромки на содержимом Веба
 #define CYBER_PULSE_PERIOD      (6 SECONDS)
@@ -275,18 +188,18 @@
 	desc = "Изменения ебать!"
 	author = "ебать"
 
-// Инфопомехи: блуждающие облака шума (entities.dm)
+// Инфопомехи: блуждающие облака шума («entities»)
 #define CYBER_NOISE_MAX         4               // сколько облаков вокруг раннера
 #define CYBER_NOISE_RANGE       9               // где они живут (тайлов от раннера)
 #define CYBER_NOISE_STEP        (1.5 SECONDS)   // как часто облако сдвигается
 #define CYBER_NOISE_HIT_COOLDOWN (4 SECONDS)
 
-// Ледокол и крепости данных (fortress.dm)
+// Ледокол и крепости данных («fortress»)
 #define CYBER_ICE_HP_1          3               // ударов ледокола: обычный лёд
 #define CYBER_ICE_HP_2          5               // укреплённый
 #define CYBER_ICE_HP_3          9               // чёрный лёд крепости
-#define CYBER_ICE_HP_4          14              // военный лёд заброшенных баз (milbase.dm)
-#define CYBER_ICE_HP_5          18              // лёд заброшенных дата-крепостей (den.dm)
+#define CYBER_ICE_HP_4          14              // военный лёд заброшенных баз («milbase»)
+#define CYBER_ICE_HP_5          18              // лёд заброшенных дата-крепостей («den»)
 #define CYBER_ICE_REGROW        (2 MINUTES)     // через сколько разбитый лёд нарастает
 #define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
 #define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу
