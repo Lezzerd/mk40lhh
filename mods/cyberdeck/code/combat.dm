@@ -20,7 +20,6 @@
 #define CYBER_FIGHT_WINDUP   7
 #define CYBER_FIGHT_MEMORY   (15 SECONDS)    // столько помнит обидчика, до которого не дотянуться
 #define CYBER_FIGHT_REST     (20 SECONDS)    // отстала -- сама не полезет
-#define CYBER_SENTRY_WOUNDS  6               // урона, чтобы срубить охотника
 #define CYBER_NEST_WOUNDS    6
 #define CYBER_FIGHT_BREAK    5               // урон, который сбивает замах
 #define CYBER_FIGHT_PARRY    6               // столько получает тот, чей удар отбили
@@ -920,9 +919,7 @@
 		return
 	var/datum/cyber_entity/sentry/S = D
 	if (istype(S))
-		S.wounds += amount
-		if (S.wounds >= CYBER_SENTRY_WOUNDS)
-			S.cut_down()
+		if (S.take(amount))
 			console_print("[weapon]: hunter cut down.", CYBER_COLOR_LINKED)
 		return
 	var/datum/cyber_nest/N = D
@@ -1008,7 +1005,6 @@
 #undef CYBER_FIGHT_WINDUP
 #undef CYBER_FIGHT_MEMORY
 #undef CYBER_FIGHT_REST
-#undef CYBER_SENTRY_WOUNDS
 #undef CYBER_NEST_WOUNDS
 #undef CYBER_FIGHT_BREAK
 #undef CYBER_FIGHT_PARRY

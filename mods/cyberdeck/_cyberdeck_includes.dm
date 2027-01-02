@@ -107,3 +107,6 @@
 #include "code\aicore.dm"
 #include "code\core002.dm"
 #include "code\rubicon.dm"
+#include "code\hunters.dm"
+#include "code\guardians.dm"
+#include "code\den.dm"

@@ -165,7 +165,7 @@
 
 /// Есть ли на тайле что нажать.
 /mob/observer/cyberspace/proc/tile_busy(turf/T)
-	return T == loc || length(tile_targets(T)) || web.defense_at(T) || (web.milbase && web.milbase.core && get_dist(T, web.milbase.core) <= 1)
+	return T == loc || length(tile_targets(T)) || web.defense_at(T) || web.vault_near(T, 1)
 
 /// Тайл под курсором. На нём пусто, а курсор у самой кромки соседа с узлом -- значит, целились в узел.
 /mob/observer/cyberspace/proc/snap_turf(list/off)

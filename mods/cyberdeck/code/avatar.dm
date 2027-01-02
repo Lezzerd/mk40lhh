@@ -481,7 +481,7 @@
 	var/list/look = fade_cache[key]
 	if (!look)
 		var/t = level / CYBER_FADE_STEPS
-		var/base = (ice > 3) ? CYBER_COLOR_MIL : (ice > 2) ? CYBER_COLOR_ICE_BLACK : (hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE)
+		var/base = (ice > 4) ? CYBER_COLOR_DARK : (ice > 3) ? CYBER_COLOR_MIL : (ice > 2) ? CYBER_COLOR_ICE_BLACK : (hard ? CYBER_COLOR_ICE_HARD : CYBER_COLOR_ICE)
 		var/near_alpha = hard ? 255 : CYBER_ICE_ALPHA_NEAR
 		look = list(
 			BlendRGB(CYBER_COLOR_FAR, base, 0.3 + 0.7 * t),

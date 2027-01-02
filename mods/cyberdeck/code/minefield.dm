@@ -26,6 +26,8 @@
 	/// номера ячеек с зарядами; null -- ещё не разложены
 	var/list/charges
 	var/strikes = 0
+	var/field_mines = CYBER_FIELD_MINES
+	var/field_strikes = CYBER_FIELD_STRIKES
 
 /datum/cyber_fortress/military/proc/field_near(i)
 	. = list()
@@ -55,7 +57,7 @@
 		free += i
 	free -= first
 	free -= field_near(first)
-	for (var/i = 1 to CYBER_FIELD_MINES)
+	for (var/i = 1 to field_mines)
 		charges += pick_n_take(free)
 
 /// Вскрыть ячейку и всё пустое вокруг. Номер заряда, если нарвались, иначе 0.
@@ -109,7 +111,13 @@
 	return ..()
 
 /mob/observer/cyberspace/proc/open_field(datum/cyber_fortress/military/M)
-	if (leaving || web_suspended || !M || M != web.milbase || M.unlocked || M.collapsed || !begin_petals(M.core))
+	if (leaving || web_suspended || !M || M.unlocked || M.collapsed)
+		return
+	var/shut = M.sealed_by()
+	if (shut)
+		console_error("[M.name]: [shut]")
+		return
+	if (!begin_petals(M.core))
 		return
 	M.field_start()
 	petals_until = M.expire
@@ -164,7 +172,7 @@
 				P.overlays += D
 
 /mob/observer/cyberspace/proc/field_click(datum/cyber_fortress/military/M, i, list/mods)
-	if (leaving || M != web.milbase || M.unlocked || M.collapsed || !M.contains(src) || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
+	if (leaving || QDELETED(M) || M.unlocked || M.collapsed || !M.contains(src) || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
 		close_petals()
 		return
 	var/hit = 0
@@ -208,11 +216,11 @@
 		R.cyber_ring(M.core, CYBER_COLOR_MIL, 5, 6)
 		R.ice_shards(M.core, 10, 40, "#ff5a3a")
 		sound_to(R, cyber_tone('sound/effects/bamf.ogg', volume = 40, frequency = 0.7))
-	if (M.strikes >= CYBER_FIELD_STRIKES)
+	if (M.strikes >= M.field_strikes)
 		cyber_title("LOCKOUT", "INTRUDER CONFIRMED // ERASING", CYBER_COLOR_MIL)
 		M.collapse("LOCKOUT. ERASING.")
 		return
-	console_error("CHARGE DETONATED ([M.strikes]/[CYBER_FIELD_STRIKES]).")
+	console_error("CHARGE DETONATED ([M.strikes]/[M.field_strikes]).")
 	M.alarmed -= "\ref[src]"
 	M.alarm(src)
 	defense_burn(16, 4, "CHARGE", 0)

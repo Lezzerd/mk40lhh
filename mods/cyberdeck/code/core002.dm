@@ -466,12 +466,6 @@ you do not run it. you ask."}
 /obj/item/device/augment_implanter/cyberdeck/core002
 	augment = /obj/item/organ/internal/augment/active/cyberdeck/core002
 
-/datum/uplink_item/item/augment/cyber_deck_core002
-	name = "Morpheus 002 Cyberdeck (head)"
-	desc = "No script bays. One sealed hyperintellect core: a netrunner of your own, who lives in your head, talks to you and goes into the Web through any APC you stand next to. Somebody has to agree to be it."
-	item_cost = 40
-	path = /obj/item/device/augment_implanter/cyberdeck/core002
-
 #undef CYBER_CORE_COLOR
 #undef CYBER_CORE_REACH
 #undef CYBER_CORE_LEASH

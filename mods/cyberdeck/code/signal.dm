@@ -81,7 +81,7 @@
 	if (world.time >= ion_until)
 		end_ion_storm()
 		return
-	if (length(anomalies) < CYBER_ION_SWARM && prob(40 + 45 * ion_level()))
+	if (loose_anomalies() < CYBER_ION_SWARM && prob(40 + 45 * ion_level()))
 		ion_spawn()
 
 /singleton/cyber_web/proc/end_ion_storm()

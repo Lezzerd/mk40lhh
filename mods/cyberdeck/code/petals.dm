@@ -221,8 +221,8 @@
 	if (petal_anchor && get_turf(petal_anchor) == T)
 		close_petals()
 		return TRUE
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (M && M.core && M.core.z == z && get_dist(T, M.core) <= (M.unlocked ? 1 : 0))
+	var/datum/cyber_fortress/military/M = web.vault_near(T, 1)
+	if (M && (M.unlocked || T == M.core))
 		var/index = M.unlocked ? floppy_at(M, params) : 0
 		if (index)
 			console_take(index)
@@ -238,6 +238,8 @@
 	if (D && D.visible_to(src))
 		if (istype(D, /datum/cyber_defense/mine) && get_dist(src, T) <= 1)
 			console_defuse()
+			return TRUE
+		if (get_dist(src, T) <= 1 && D.touched(src))
 			return TRUE
 	for (var/datum/cyber_schematic/S in web.schematics)
 		if (S.spot == T)

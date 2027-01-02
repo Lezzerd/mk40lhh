@@ -92,8 +92,7 @@
 	if (!T || T.z != z || (petal_anchor && get_turf(petal_anchor) == T))
 		return FALSE
 	// у военного ядра свои щелчки: поле и дискеты
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (M && M.core && M.core.z == z && get_dist(T, M.core) <= 1)
+	if (web.vault_near(T, 1))
 		return FALSE
 	var/list/mods = params2list(params)
 	var/list/found = tile_targets(T)

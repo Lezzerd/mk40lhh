@@ -31,6 +31,8 @@
 			return CYBER_ICE_HP_2
 		if (4)
 			return CYBER_ICE_HP_4
+		if (5)
+			return CYBER_ICE_HP_5
 	return CYBER_ICE_HP_3
 
 /// 0..1 -- насколько блок разбит (для отрисовки трещин).
@@ -305,7 +307,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Стражи крепости: охотятся на раннера, при касании жгут деку и исчезают
+// Стражи крепости: вид, шаг и смерть. Как дерутся -- hunters.dm
 // ---------------------------------------------------------------------------
 /datum/cyber_entity/sentry
 	var/datum/cyber_fortress/fortress
@@ -348,20 +350,7 @@
 	if (!runner || !runner.client || runner.leaving || runner.web_suspended || runner.z != spot.z || world.time > expire)
 		fade()
 		return
-	var/turf/R = get_turf(runner)
-	if (get_dist(spot, R) <= 1)
-		switch (runner.deflects(spot))
-			if ("parry")
-				cut_down()
-			if ("aegis")                         // отлетает от щита
-				var/turf/back = get_step_away(spot, R)
-				if (back)
-					glide(back)
-			else
-				strike()
-		return
-	// жадный шаг к цели по проходимому Вебу (чёрный лёд стражу не помеха)
-	walk_to_turf(R)
+	fight(get_turf(runner))                     // hunters.dm
 
 /datum/cyber_entity/sentry/proc/walk_to_turf(turf/R)
 	var/d = get_dir(spot, R)
@@ -382,18 +371,6 @@
 	body.pixel_x = dx
 	body.pixel_y = dy
 	animate(body, pixel_x = 0, pixel_y = 0, time = CYBER_TICK, flags = ANIMATION_PARALLEL)
-
-/datum/cyber_entity/sentry/proc/strike()
-	finished = TRUE
-	var/mob/observer/cyberspace/C = runner
-	animate(body, transform = matrix(2, 0, 0, 0, 2, 0), color = "#ffffff", alpha = 0, time = 3)
-	C.cyber_shake(5, 8)
-	C.command_flash()
-	C.purge_flash()
-	sound_to(C, sound('sound/effects/bsd_zap_1.ogg', volume = 45))
-	QDEL_IN(src, 4)
-	C.console_error("KEY CHECK: it is reading your serial from inside the deck.")
-	C.defense_burn(CYBER_SENTRY_HEAT, CYBER_SENTRY_DAMAGE, "KEY CHECK", 10)
 
 /// Срублен.
 /datum/cyber_entity/sentry/proc/cut_down()

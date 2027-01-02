@@ -364,7 +364,7 @@
 	addtimer(new Callback(src, PROC_REF(anomaly_tick)), CYBER_ANOM_TICK)   // первым: ошибка в сущности не остановит цикл
 	for (var/datum/cyber_anomaly/A in anomalies.Copy())
 		A.tick()
-	if (world.time >= next_anomaly && length(anomalies) < CYBER_ANOM_MAX)
+	if (world.time >= next_anomaly && loose_anomalies() < CYBER_ANOM_MAX)
 		next_anomaly = world.time + rand(CYBER_ANOM_GAP_MIN, CYBER_ANOM_GAP_MAX)
 		spawn_anomaly()
 

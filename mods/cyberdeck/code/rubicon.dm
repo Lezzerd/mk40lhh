@@ -215,12 +215,6 @@ count(30);           // do not stop counting"}
 /obj/item/device/augment_implanter/cyberdeck/rubicon
 	augment = /obj/item/organ/internal/augment/active/cyberdeck/rubicon
 
-/datum/uplink_item/item/augment/cyber_deck_rubicon
-	name = "Rubicon Cyberdeck (head)"
-	desc = "A sealed three-script cyberdeck of the Cuchulain Foundation. One of the scripts lets a network entity out into the real world for half a minute, and it goes for psionics. A neuroport is sold separately."
-	item_cost = 36
-	path = /obj/item/device/augment_implanter/cyberdeck/rubicon
-
 #undef CYBER_RITE_LIFE
 #undef CYBER_RITE_SCENT
 #undef CYBER_RITE_BLINK

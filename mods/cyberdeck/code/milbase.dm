@@ -53,7 +53,7 @@
 	D.shortname = name
 	var/obj/item/I = build_path
 	D.item_name = initial(I.name)
-	D.desc = "Recovered [faction == "FLEET" ? "SCG Fleet" : "Hephaestus Industries"] military blueprint. [initial(I.desc)]"
+	D.desc = "[faction == "DARK" ? "Blueprint of no known origin" : "Recovered [faction == "FLEET" ? "SCG Fleet" : "Hephaestus Industries"] military blueprint"]. [initial(I.desc)]"
 	D.id = "mil_[ckey(name)]"
 	D.build_path = build_path
 	D.build_type = PROTOLATHE
@@ -162,10 +162,18 @@
 // В списке web.fortresses его нет (без area_type build() возвращает FALSE).
 // ---------------------------------------------------------------------------
 /datum/cyber_fortress/military
-	name = "MILITARY SEGMENT"
+	name = "SCG FLEET ARCHIVE"
 	dept = "MIL"
 	color = CYBER_COLOR_MIL
 	var/faction = "FLEET"
+	/// подпись над ядром
+	var/label = "FLEET"
+	/// уровень льда периметра
+	var/ice = 4
+	/// сколько живёт; INFINITY -- пока не обчистят
+	var/life = CYBER_MIL_LIFE
+	/// мин внутри
+	var/traps = 2
 	var/expire = 0
 	var/warned = 0
 	/// turf -> TRUE: пространство внутри периметра
@@ -186,17 +194,25 @@
 	area = center.loc
 	interior = site["inside"]
 	ring = site["ring"]
-	expire = world.time + CYBER_MIL_LIFE
-	// "Гефест" из свободного спавна убран: его чертежи (faction = "HEPH") ждут своего места
-	faction = "FLEET"
-	name = (faction == "FLEET") ? "SCG FLEET ARCHIVE" : "HEPHAESTUS WEAPONS VAULT"
+	expire = world.time + life
 	for (var/turf/T in ring)
-		web.guards[T] = 4
+		web.guards[T] = ice
 		web.fortress_turfs[T] = src
 		web.ice_melted -= T
 		web.ice_damage -= T
 	web.fortress_turfs[core] = src
-	// добыча: два-три разных чертежа этой фракции
+	deal_files(web)
+	// мины внутри
+	var/list/free = list()
+	for (var/turf/T in interior)
+		if (T != core && web.can_enter(T) && get_dist(T, core) >= 1)
+			free += T
+	for (var/i = 1 to traps)
+		if (length(free))
+			web.add_defense(/datum/cyber_defense/mine, pick_n_take(free), src)
+
+/// Добыча: два-три разных чертежа этой фракции. "Гефест" (faction = "HEPH") ждёт своего места.
+/datum/cyber_fortress/military/proc/deal_files(singleton/cyber_web/web)
 	var/list/pool = list()
 	for (var/singleton/cyber_mil_file/M in GET_SINGLETON_SUBTYPE_LIST(/singleton/cyber_mil_file))
 		if (M.faction == faction && !(M.source && (GET_SINGLETON(M.source) in web.taken_code)))
@@ -207,14 +223,10 @@
 		var/singleton/cyber_mil_file/M = pickweight(pool)
 		pool -= M
 		files += M
-	// мины внутри
-	var/list/free = list()
-	for (var/turf/T in interior)
-		if (T != core && web.can_enter(T) && get_dist(T, core) >= 1)
-			free += T
-	for (var/i = 1 to 2)
-		if (length(free))
-			web.add_defense(/datum/cyber_defense/mine, pick_n_take(free), src)
+
+/// Почему ядро сейчас не отвечает; null -- отвечает.
+/datum/cyber_fortress/military/proc/sealed_by()
+	return null
 
 /// Тревога: охотники против нарушителя, кем бы он ни был. Экипаж корабля о ней не знает.
 /datum/cyber_fortress/military/alarm(mob/observer/cyberspace/runner)
@@ -243,9 +255,9 @@
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
 	if (web.milbase == src)
 		web.milbase = null
-	web.next_milbase = world.time + rand(CYBER_MIL_GAP_MIN, CYBER_MIL_GAP_MAX)
+		web.next_milbase = world.time + rand(CYBER_MIL_GAP_MIN, CYBER_MIL_GAP_MAX)
 	for (var/turf/T in ring)
-		if (web.guards[T] == 4)
+		if (web.guards[T] == ice)
 			web.guards -= T
 		web.fortress_turfs -= T
 		web.ice_melted -= T
@@ -268,9 +280,9 @@
 			for (var/turf/T in ring)
 				if (R.shown_ice[T])
 					R.ice_shatter_fx(T)
-			R.cyber_ring(core, CYBER_COLOR_MIL, 12, 14)
+			R.cyber_ring(core, color, 12, 14)
 			R.cyber_ring(core, "#ffffff", 7, 8)
-			R.console_print("[name]: [reason]", CYBER_COLOR_MIL)
+			R.console_print("[name]: [reason]", color)
 			sound_to(R, sound('sound/effects/cascade.ogg', volume = 35))
 		if (contains(R) && backlash)
 			R.mil_backlash()
@@ -287,9 +299,34 @@
 	var/datum/cyber_fortress/military/milbase
 	var/next_milbase = 0
 
-/// Цвет пола, если тайл особенный (внутри военного сегмента).
+/// Все хранилища, что сейчас стоят: военный сегмент и заброшенные крепости (den.dm).
+/singleton/cyber_web/proc/vaults()
+	. = dens.Copy()
+	if (milbase)
+		. += milbase
+
+/// Хранилище, внутри которого стоит A.
+/singleton/cyber_web/proc/vault_holding(atom/A)
+	if (milbase?.contains(A))
+		return milbase
+	for (var/datum/cyber_fortress/military/M in dens)
+		if (M.contains(A))
+			return M
+
+/// Хранилище, чьё ядро не дальше reach от тайла.
+/singleton/cyber_web/proc/vault_near(turf/T, reach)
+	for (var/datum/cyber_fortress/military/M in vaults())
+		if (M.core && T && M.core.z == T.z && get_dist(T, M.core) <= reach)
+			return M
+
+/// Цвет пола, если тайл особенный (внутри хранилища).
 /singleton/cyber_web/proc/floor_tint(turf/T)
-	return (milbase && milbase.interior[T]) ? "#8a1a14" : null
+	if (milbase?.interior[T])
+		return "#8a1a14"
+	for (var/datum/cyber_fortress/military/M in dens)
+		if (M.interior[T])
+			return "#34135e"
+	return null
 
 /singleton/cyber_web/stream_tick()
 	. = ..()
@@ -361,7 +398,7 @@
 	return M
 
 /// Подходит ли место. list("inside", "ring") или null. force -- не придираться к тесноте.
-/singleton/cyber_web/proc/milbase_site(turf/C, force = FALSE)
+/singleton/cyber_web/proc/milbase_site(turf/C, force = FALSE, radius = CYBER_MIL_RADIUS)
 	if (!can_enter(C))
 		return null
 	var/area/A = C.loc
@@ -369,17 +406,17 @@
 		return null
 	var/list/inside = list()
 	var/list/edge = list()
-	for (var/turf/T in range(CYBER_MIL_RADIUS, C))
+	for (var/turf/T in range(radius, C))
 		if (guards[T] || fortress_turfs[T] || istype(T, /turf/space) || istype(T, /turf/simulated/open))
 			return null
-		if (get_dist(T, C) == CYBER_MIL_RADIUS)
+		if (get_dist(T, C) == radius)
 			edge += T
 		else
 			inside[T] = TRUE
-	if (length(edge) + length(inside) < (CYBER_MIL_RADIUS * 2 + 1) ** 2)
+	if (length(edge) + length(inside) < (radius * 2 + 1) ** 2)
 		return null   // край карты
 	for (var/mob/observer/cyberspace/R in runners)
-		if (R.z == C.z && (get_dist(R, C) <= CYBER_MIL_RADIUS + 1 || (R.entry_turf && get_dist(R.entry_turf, C) <= CYBER_MIL_RADIUS + 1)))
+		if (R.z == C.z && (get_dist(R, C) <= radius + 1 || (R.entry_turf && get_dist(R.entry_turf, C) <= radius + 1)))
 			return null   // не замуровываем раннера и его выход
 	// от ядра изнутри должен быть путь к тайлам периметра, за которыми открытый Веб
 	var/list/reach = list(C)
@@ -407,7 +444,7 @@
 
 
 // ---------------------------------------------------------------------------
-// Охотник: страж, который бьёт и по телу
+// Охотник: страж, который бьёт и по телу (hunters.dm)
 // ---------------------------------------------------------------------------
 /datum/cyber_entity/sentry/killer/start()
 	. = ..()
@@ -420,17 +457,6 @@
 	if (istype(M) && length(M.ring))
 		spot = pick(M.ring)
 		body.loc = spot
-
-/datum/cyber_entity/sentry/killer/strike()
-	var/mob/observer/cyberspace/C = runner
-	var/mob/living/carbon/human/H = C.body
-	if (istype(H))
-		H.adjustBrainLoss(4)
-	sound_to(C, sound('sound/effects/screech.ogg', volume = 30))
-	C.console_error("LETHAL ICE: neural feedback. You taste blood.")
-	..()
-	if (!QDELETED(C) && !C.leaving)
-		C.defense_burn(10, 4, "LICENSE CHECK", 0)
 
 /mob/observer/cyberspace/proc/spawn_killer(datum/cyber_fortress/F)
 	var/datum/cyber_entity/sentry/killer/K = new (src)
@@ -472,9 +498,10 @@
 	if (!client)
 		return
 	var/list/keep = list()
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (M && M.core && M.core.z == z && visible[M.core])
-		var/key = "[M.unlocked ? "open" : "shut"][length(M.files)]"   // вид меняется -- картинка строится заново
+	for (var/datum/cyber_fortress/military/M in web.vaults())
+		if (!M.core || M.core.z != z || !visible[M.core])
+			continue
+		var/key = "\ref[M][M.unlocked ? "open" : "shut"][length(M.files)]"   // вид меняется -- картинка строится заново
 		keep[key] = TRUE
 		if (!shown_mil[key])
 			var/image/I = milbase_image(M)
@@ -486,14 +513,14 @@
 	var/image/I = image(CYBER_ICON, M.core, "mil_core")
 	I.plane = CYBER_PLANE_WEB
 	I.layer = CYBER_LAYER_NODE
-	I.color = M.unlocked ? "#e6bc46" : CYBER_COLOR_MIL
+	I.color = M.unlocked ? "#e6bc46" : M.color
 	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
 	I.appearance_flags = PIXEL_SCALE
 	var/image/label = image(loc = M.core)
 	label.plane = CYBER_PLANE_TEXT
 	label.color = I.color
 	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-	cyber_draw_text(label, M.faction == "FLEET" ? "FLEET" : "HEPHAESTUS", 34)
+	cyber_draw_text(label, M.label, 34)
 	I.overlays += label
 	if (M.unlocked)   // дискеты оставшихся чертежей висят над ядром
 		for (var/i = 1 to length(M.files))
@@ -511,22 +538,25 @@
 /// Первый шаг внутрь: надпись и тяжёлый гул.
 /mob/observer/cyberspace/cyber_step(direction)
 	. = ..()
-	var/now = web.milbase ? web.milbase.contains(src) : FALSE
+	if (QDELETED(src) || leaving)
+		return
+	var/datum/cyber_fortress/military/now = web.vault_holding(src)
 	if (now && !mil_inside)
-		cyber_title("RESTRICTED", web.milbase.name, CYBER_COLOR_MIL, 16)
+		cyber_title("RESTRICTED", now.name, now.color, 16)
 		sound_to(src, sound(pick('sound/ambience/ominous1.ogg', 'sound/ambience/ominous2.ogg', 'sound/ambience/ominous3.ogg'), volume = 45))
-		console_print("You are inside.", CYBER_COLOR_MIL)
-	mil_inside = now
+		console_print("You are inside.", now.color)
+	mil_inside = !!now
 
 /mob/observer/cyberspace/console_access()
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (!M || M.core.z != z || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
+	var/datum/cyber_fortress/military/M = web.vault_near(get_turf(src), CYBER_ACCESS_RANGE)
+	if (!M)
 		return ..()
 	if (!M.contains(src))
 		console_error("[M.name]: you are outside the perimeter.")
 		return
-	console_print("===== [M.name] // CLEARANCE BLACK =====", CYBER_COLOR_MIL)
-	console_print("Self-erase in [cyber_clock(M.expire - world.time)].", CYBER_COLOR_MIL)
+	console_print("===== [M.name] // [M.life == INFINITY ? M.label : "CLEARANCE BLACK"] =====", M.color)
+	if (M.expire < INFINITY)
+		console_print("Self-erase in [cyber_clock(M.expire - world.time)].", M.color)
 	if (M.unlocked)
 		milbase_list(M)
 		return
@@ -540,8 +570,8 @@
 
 /// Ядро рядом, раннер внутри, сегмент жив. Иначе -- ошибка в консоль и null.
 /mob/observer/cyberspace/proc/at_milbase()
-	var/datum/cyber_fortress/military/M = web.milbase
-	if (!M || !M.contains(src) || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
+	var/datum/cyber_fortress/military/M = web.vault_holding(src)
+	if (!M || get_dist(src, M.core) > CYBER_ACCESS_RANGE)
 		console_error("No military core within reach.")
 		return null
 	return M

@@ -295,7 +295,7 @@
 
 /datum/cyber_anomaly/proc/lay_nest(atom/movable/host)
 	var/singleton/cyber_web/web = GET_SINGLETON(/singleton/cyber_web)
-	if (dead || broods <= 0 || host.cyber_nest || length(web.nests) >= CYBER_NEST_MAX || length(web.anomalies) + length(web.nests) >= CYBER_SWARM_MAX)
+	if (dead || broods <= 0 || host.cyber_nest || length(web.nests) >= CYBER_NEST_MAX || web.loose_anomalies() + length(web.nests) >= CYBER_SWARM_MAX)
 		return FALSE
 	if (growth < (generation ? CYBER_GROWTH_SPAWN : CYBER_GROWTH_ADULT))
 		return FALSE

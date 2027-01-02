@@ -190,22 +190,26 @@
 		keep[S] = TRUE
 		if (shown_schematics[S])
 			continue
-		var/image/I = image(CYBER_ICON, S.spot, "schematic")
-		I.plane = CYBER_PLANE_WEB
-		I.layer = CYBER_LAYER_NODE
-		I.color = CYBER_CIPHER_COLOR
-		I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
-		var/image/label = image(loc = S.spot)
-		label.plane = CYBER_PLANE_TEXT
-		label.color = CYBER_CIPHER_COLOR
-		label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
-		cyber_draw_text(label, "UNKNOWN", 30)
-		I.overlays += label
+		var/image/I = schematic_image(S.spot)
 		shown_schematics[S] = I
 		client.images += I
-		animate(I, pixel_y = 5, time = 12, loop = -1, easing = SINE_EASING)
-		animate(pixel_y = -2, time = 12, easing = SINE_EASING)
 	prune(shown_schematics, keep)
+
+/mob/observer/cyberspace/proc/schematic_image(turf/T)
+	var/image/I = image(CYBER_ICON, T, "schematic")
+	I.plane = CYBER_PLANE_WEB
+	I.layer = CYBER_LAYER_NODE
+	I.color = CYBER_CIPHER_COLOR
+	I.mouse_opacity = MOUSE_OPACITY_UNCLICKABLE
+	var/image/label = image(loc = T)
+	label.plane = CYBER_PLANE_TEXT
+	label.color = CYBER_CIPHER_COLOR
+	label.appearance_flags = RESET_COLOR | RESET_TRANSFORM | PIXEL_SCALE
+	cyber_draw_text(label, "UNKNOWN", 30)
+	I.overlays += label
+	animate(I, pixel_y = 5, time = 12, loop = -1, easing = SINE_EASING)
+	animate(pixel_y = -2, time = 12, easing = SINE_EASING)
+	return I
 
 /mob/observer/cyberspace/proc/schematic_bearings()
 	for (var/datum/cyber_schematic/S in web.schematics)
@@ -246,6 +250,10 @@
 			S = X
 			break
 	if (!S)
+		for (var/turf/T in range(1, src))
+			var/datum/cyber_defense/D = web.defense_at(T)
+			if (D?.touched(src))
+				return
 		console_error("Nothing to grab. Stand right next to a source fragment.")
 		return
 	if (grab_target)

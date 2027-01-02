@@ -90,11 +90,14 @@
  *   code/versions.dm      сами версии скриптов, кода и протоколов
  *   code/corpware.dm      фирменные скрипты и протоколы без оригинала; закладки в устройствах
  *   code/decks.dm         деки разных фирм, их повадки, чертежи и аплинк
- *   code/arsenal.dm       оружие раннеров: SCORCH, BUCKSHOT, HALBERD, HEATSINK, STACCATO, ROLLBACK
+ *   code/arsenal.dm       оружие раннеров: VSESOZHZHENIE, BUCKSHOT, HALBERD, HEATSINK, STACCATO, ROLLBACK
  *   code/deepdive.dm      глубина: точка входа пропала, вытащить может только другой человек
  *   code/aicore.dm        машина внутри ИИ: своя NTOS и бот на 640 TFLOPS
  *   code/core002.dm       Morpheus 002: дека, в которой живёт второй раннер
  *   code/rubicon.dm       Rubicon Фонда Кухулин: сущность в настоящем мире
+ *   code/hunters.dm       как дерутся стражи, трассировщики, демоны и летальный лёд
+ *   code/guardians.dm     сторожа тёмной сети: ESCROW, CONTRACT, RANSOM, ONION
+ *   code/den.dm           сеть выездных карт: заброшенная крепость, её добыча и ловушки
  *   code/loadout.dm       выбор в лодауте (раздел Augments)
  *   icons/cyberweb.dmi    placeholder-спрайты (генератор: tools/gen_placeholders.py)
  *   icons/glitch_border.dmi  глитч-рамка по краям экрана (из GIF: tools/gif_to_dmi.py)
@@ -257,6 +260,7 @@
 #define CYBER_COLOR_ICE_HARD  "#cf9f5c"
 #define CYBER_COLOR_ICE_BLACK "#d0358a"   // лёд крепости данных
 #define CYBER_COLOR_MIL       "#ff2b1c"   // военный сегмент: лёд, ядро, охотники
+#define CYBER_COLOR_DARK      "#8a4dff"   // заброшенные крепости выездных карт и их сторожа
 #define CYBER_COLOR_NODE      "#6fd0dc"
 #define CYBER_COLOR_DEAD      "#5d6b78"
 #define CYBER_COLOR_DETECTED  "#c8eef4"
@@ -288,14 +292,13 @@
 #define CYBER_ICE_HP_2          5               // укреплённый
 #define CYBER_ICE_HP_3          9               // чёрный лёд крепости
 #define CYBER_ICE_HP_4          14              // военный лёд заброшенных баз (milbase.dm)
+#define CYBER_ICE_HP_5          18              // лёд заброшенных дата-крепостей (den.dm)
 #define CYBER_ICE_REGROW        (2 MINUTES)     // через сколько разбитый лёд нарастает
 #define CYBER_ICE_FORGET        (30 SECONDS)    // трещины затягиваются без новых ударов
 #define CYBER_FORTRESS_SENTRIES 2               // стражей на тревогу
 #define CYBER_SENTRY_WAKE       (10 SECONDS)            // от тревоги до выхода стражей из ядра
 #define CYBER_SENTRY_STEP       (0.8 SECONDS)
 #define CYBER_SENTRY_LIFE       (90 SECONDS)
-#define CYBER_SENTRY_HEAT       15              // нагрев деки при касании стража
-#define CYBER_SENTRY_DAMAGE     6               // урон деке при касании стража
 #define CYBER_ACCESS_RANGE      2               // ACCESS: с какого расстояния до ядра (изнутри крепости)
 #define CYBER_TECH_WARN_COOLDOWN (45 SECONDS)
 

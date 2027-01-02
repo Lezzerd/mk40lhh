@@ -127,7 +127,7 @@
 	next_blow = world.time + CYBER_TURN_GAP
 	runner.cyber_ring(prey.spot, CYBER_TURN_COLOR, 2, 4)
 	sound_to(runner, sound('sound/effects/bsd_zap_2.ogg', volume = 30))
-	prey.cut_down()
+	prey.take(6)
 
 
 #undef CYBER_TURN_TIME

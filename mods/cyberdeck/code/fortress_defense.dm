@@ -6,8 +6,8 @@
 //    свои). Проявленную мину можно разминировать: DEFUSE рядом с ней и не двигаться
 //    CYBER_MINE_DEFUSE_TIME; шаг в сторону во время разминирования -- подрыв.
 //  * СМОЛА -- вязкий код вокруг ядра: шаг по ней втрое медленнее.
-//  * ТРАССИРОВЩИК -- выходит из ядра по тревоге, медленно идёт за раннером и не
-//    бьёт; догнал -- местоположение ТЕЛА раннера уходит инфотехнику. Гусар рубит и его.
+//  * ТРАССИРОВЩИК -- выходит из ядра по тревоге, держится поодаль и светит лучом: три
+//    засечки -- местоположение ТЕЛА раннера уходит инфотехнику (hunters.dm).
 //
 // Защиту ставит сама крепость при постройке, а инфотехник-сисоп может расставлять
 // мины и смолу где угодно (см. infotech.dm). Всё хранится в Вебе, общее для всех.
@@ -214,11 +214,11 @@
 		var/datum/cyber_defense/D = web.defense_at(T)
 		if (!D)
 			continue
-		if (istype(D, /datum/cyber_defense/mine) && !D.revealed_to[key])
+		if (D.hidden && !D.revealed_to[key])
 			D.revealed_to[key] = TRUE
 			found++
 	if (found)
-		console_print("PING: [found] logic mine\s exposed.", CYBER_COLOR_PURGE)
+		console_print("PING: [found] trap\s exposed.", CYBER_COLOR_PURGE)
 
 /mob/observer/cyberspace/sync_fortresses()
 	. = ..()
@@ -301,38 +301,8 @@
 
 
 // ---------------------------------------------------------------------------
-// ТРАССИРОВЩИК: медленный страж без удара; догнал -- тело раннера раскрыто.
+// Трассировщик: сам он в hunters.dm
 // ---------------------------------------------------------------------------
-/datum/cyber_entity/sentry/tracer
-	var/slow_toggle = FALSE
-
-/datum/cyber_entity/sentry/tracer/start()
-	. = ..()
-	if (!.)
-		return
-	body.color = "#e6bc46"
-	body.icon_state = "tracer"
-	expire = world.time + CYBER_SENTRY_LIFE * 2
-
-/datum/cyber_entity/sentry/tracer/tick()
-	slow_toggle = !slow_toggle
-	if (slow_toggle && !finished && world.time <= expire)
-		return   // ходит через тик
-	return ..()
-
-/datum/cyber_entity/sentry/tracer/strike()
-	finished = TRUE
-	var/mob/observer/cyberspace/C = runner
-	animate(body, transform = matrix(3, 0, 0, 0, 3, 0), alpha = 0, time = 5)
-	C.console_error("TRACE COMPLETE: your physical location was reported to the system operator.")
-	sound_to(C, sound('sound/machines/sensors/newcontact.ogg', volume = 50))
-	C.traced_until = world.time + 5 MINUTES
-	C.expose(30)
-	if (fortress)
-		var/where = C.body ? cyber_area_name(C.body) : "unknown"
-		fortress.warn_technicians("TRACE COMPLETE", "Tracer from the [lowertext(fortress.name)] caught a runner. Their BODY is in: [where] (jacked into the APC there).", TRUE)
-	QDEL_IN(src, 6)
-
 /mob/observer/cyberspace
 	var/traced_until = 0
 

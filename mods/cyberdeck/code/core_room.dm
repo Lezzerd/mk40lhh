@@ -13,8 +13,9 @@
 // ---------------------------------------------------------------------------
 // Ключ
 // ---------------------------------------------------------------------------
+/// В чужой сети выездной карты ключ ничего не открывает (den.dm).
 /mob/observer/cyberspace/proc/core_key()
-	return sysop
+	return sysop && !web.wild_z["[z]"]
 
 /datum/cyber_fortress/alarm(mob/observer/cyberspace/runner)
 	if (runner && runner.core_key())

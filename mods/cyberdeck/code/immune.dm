@@ -34,7 +34,7 @@
 
 /// Сеть считает раннера своим.
 /mob/observer/cyberspace/proc/network_friend()
-	return sysop_rights()
+	return sysop_rights() && (!web.wild_z["[z]"] || has_admin_deck())
 
 /mob/observer/cyberspace/proc/expose(amount)
 	if (leaving || network_friend())
@@ -96,6 +96,10 @@
 			body?.adjustBrainLoss(1)
 			sound_to(src, sound('sound/effects/bsd_zap_1.ogg', volume = 35))
 			defense_burn(12, 3, "MILITARY ICE", 6)
+		if (5)
+			body?.adjustBrainLoss(2)
+			sound_to(src, sound('sound/effects/bsd_zap_1.ogg', volume = 35))
+			defense_burn(16, 4, "ICE", 6)
 
 
 // ---------------------------------------------------------------------------
@@ -247,11 +251,6 @@
 	. = ..()
 	if (stub && !stub.area)
 		qdel(stub)
-
-/datum/cyber_entity/sentry/daemon/strike()
-	runner.lose_notice(30)   // своё он получил: Сеть на время отстаёт
-	runner.stun_until = max(runner.stun_until, world.time + 5)
-	return ..()
 
 /mob/observer/cyberspace/proc/spawn_daemon()
 	var/list/walls = list()

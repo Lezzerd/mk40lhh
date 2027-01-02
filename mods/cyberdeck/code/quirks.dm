@@ -193,7 +193,7 @@
 	for (var/datum/cyber_fortress/F in fortresses)
 		if (F.contains(T))
 			return TRUE
-	return (milbase && milbase.contains(T)) ? TRUE : FALSE
+	return vault_holding(T) ? TRUE : FALSE
 
 /singleton/cyber_web/proc/redraw_runners()
 	for (var/mob/observer/cyberspace/R in runners)

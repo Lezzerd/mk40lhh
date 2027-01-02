@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // АРСЕНАЛ. Оружие для драк в Сети: раннер на раннера и раннер на сущность. Чертежи плавают в Сети, как прочие.
-//  SCORCH    огнемёт: конус, который держится на одном курсе, пока владелец ходит; за ним остаётся огонь.
+//  VSESOZHZHENIE  огнемёт: конус, который держится на одном курсе, пока владелец ходит; за ним остаётся огонь.
 //  BUCKSHOT  дробовик: шесть дробин веером, вплотную ложатся все и отбрасывают.
 //  HALBERD   алебарда: замах, потом дуга. Бьёт остриём -- на втором тайле; вплотную только отпихивает древком.
 //  HEATSINK  огненный шар из собственного жара деки: чем горячее дека, тем он злее. Холодной декой не бросить.
@@ -224,20 +224,20 @@
 
 
 // ---------------------------------------------------------------------------
-// SCORCH
+// VSESOZHZHENIE
 // ---------------------------------------------------------------------------
 /singleton/cyber_script/arms/scorch
-	name = "SCORCH"
+	name = "VSESOZHZHENIE"
 	desc = "A cone of burning garbage for as long as two breaths. You can walk while it runs, but not turn it. What it touches keeps burning, and the fire has no idea whose it is."
 	heat = 22
 	cooldown = 8 SECONDS
-	command = "scorch"
-	usage = "scorch"
+	command = "vsesozhzhenie"
+	usage = "vsesozhzhenie"
 	hand = "hand_scorch"
 	hand_color = CYBER_FIRE_COLOR
 	schematic_weight = 7
 	schematic_power = 35
-	source = {"on "scorch" or release(DIRECTION):
+	source = {"on "vsesozhzhenie" or release(DIRECTION):
   for (2.4s): write(random(), everything in the cone)
   wherever it lands: leave it burning
 // tested indoors. no more indoors"}
@@ -245,7 +245,7 @@
 /singleton/cyber_script/arms/scorch/can_use(mob/observer/cyberspace/user, atom/target, mode)
 	. = ..()
 	if (!. && user.scorching)
-		return "SCORCH is still burning."
+		return "VSESOZHZHENIE is still burning."
 
 /singleton/cyber_script/arms/scorch/use(mob/observer/cyberspace/user, atom/target, mode)
 	user.scorching = TRUE
